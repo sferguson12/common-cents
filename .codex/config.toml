@@ -1,8 +1,2 @@
 model = "gpt-6-luna"
 model_reasoning_effort = "high"
-
-[features]
-prefer_mxc = true
-
-[windows]
-sandbox = "elevated"
