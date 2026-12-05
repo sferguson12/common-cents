@@ -1,0 +1,102 @@
+# Common Cents — Agent Instructions
+
+## Project context
+
+Common Cents is a self-hosted, Google Sheets-based personal finance management platform built around **spend less than you earn**. Financial independence begins with understanding where your money goes.
+
+The project aims to make tracking, understanding, and managing personal finances simple and extensible while keeping financial data, credentials, and supporting infrastructure under the user's control.
+
+This is a greenfield project. No application implementation, development tooling, or repository structure has been established.
+
+## Architectural principles
+
+- Preserve user ownership of financial data, credentials, and infrastructure.
+- Keep the platform self-hosted: no centralized application service or multi-tenant architecture. Users provision and manage their own cloud infrastructure.
+- Use Google Sheets as the primary financial data store and reporting platform.
+- Prefer the simplest solution that satisfies established requirements. Introduce complexity only for an actual requirement.
+- Support extensibility through consistent data schemas and shared capabilities when justified by approved requirements.
+- Treat financial data as sensitive. Minimize permissions, credential exposure, and external trust dependencies.
+- Build and validate functionality in small, independently verifiable steps.
+- Favor readable, conventional, maintainable implementations over clever solutions or unnecessary abstractions.
+
+## Established technology decisions
+
+- Application language: TypeScript for Google Apps Script and Node.js components.
+- Spreadsheet platform: Google Sheets.
+- Spreadsheet integration: Google Apps Script with the V8 runtime; transpile TypeScript to JavaScript.
+- Cloud platform: Google Cloud Platform (GCP).
+- Cloud compute: primarily Cloud Run functions using Node.js 24.
+- Infrastructure management: infrastructure as code.
+
+Google Apps Script and Node.js are distinct execution environments. Apps Script code must not assume Node.js APIs or Node.js-specific dependencies are available. Shared code must be compatible with every execution environment in which it is used.
+
+Package managers, build tools, bundlers, frameworks, testing libraries, linting and formatting tools, infrastructure-as-code tooling, and repository structure remain undecided. Do not treat any of these as selected.
+
+## Project direction
+
+The following objectives guide future discussions; they do not authorize implementation:
+
+- Establish a clean spreadsheet architecture and canonical data model.
+- Centralize dynamic column discovery to avoid hardcoded column positions.
+- Support manual transaction entry, CSV imports, and automated financial institution synchronization.
+- Support posted transactions only.
+- Incrementally introduce budgeting, categorization, balance tracking, and financial reporting.
+- Preserve the option of an open-source release without making public distribution an immediate requirement.
+
+## Requirements and design decisions
+
+- Derive functionality from explicit requirements, not assumptions about what a personal finance platform should provide.
+- Discuss architectural and design decisions before implementing them. Obtain human approval before implementing architectural decisions.
+- Clearly distinguish established requirements and approved decisions from proposed designs.
+- Explicitly identify assumptions, uncertainties, and unresolved decisions.
+- Do not introduce speculative features, premature abstractions, unnecessary dependencies, or designs for hypothetical future requirements.
+- Verify technical claims against authoritative documentation rather than relying on assumptions.
+
+## Implementation
+
+- Work through implementation decisions one step at a time.
+- Keep changes narrowly scoped to the requested task. Do not expand scope without approval.
+- Follow established project conventions as they emerge.
+- Avoid unrelated refactoring, formatting changes, and dependency upgrades.
+- Do not introduce compatibility layers or migration mechanisms without an established requirement.
+- Do not suppress compiler, linter, or test failures merely to make validation pass.
+- Never commit credentials, secrets, personal financial data, or sensitive environment-specific configuration.
+- Evaluate correctness, simplicity, security, performance, and maintainability as well as functional behavior.
+
+## Validation and human review
+
+- Use the project's established validation tooling once it exists.
+- Claim verification only for checks actually performed. Explicitly report failed or incomplete validation.
+- Architectural decisions require human review and approval before implementation.
+- Implementations require human review before merging.
+- Do not commit, push, merge, deploy, or provision infrastructure without explicit authorization.
+
+## Communication
+
+- Address the specific question or task under discussion.
+- Keep responses concise, technically precise, and actionable.
+- Clearly identify assumptions, uncertainties, blockers, and unresolved decisions.
+- Report what changed, why it changed, and how it was validated.
+- Never apologize to the user. When acknowledging a correction or failure, state the concrete error and respond with corrective action or a direct factual answer.
+
+## Maintaining these instructions
+
+- Treat this file as a living document. Record development conventions and architectural constraints as they are approved.
+- Do not document proposed decisions as established requirements.
+- Keep instructions concise, durable, and actionable.
+- Reference detailed project documentation rather than duplicating it.
+- Introduce directory-specific agent instructions only when materially different requirements justify them.
+
+## Bootstrap scope
+
+The bootstrap task creates only this root `AGENTS.md`. It does not authorize:
+
+- Initializing a Git repository.
+- Selecting additional technologies or tools.
+- Establishing repository or application directory structure.
+- Installing dependencies or creating application code.
+- Configuring TypeScript, build, testing, linting, or formatting tools.
+- Creating CI/CD workflows.
+- Configuring or provisioning cloud infrastructure.
+
+Stop after creating this file and summarize what was established. Make remaining decisions incrementally through subsequent discussions; later work requires its own explicit task authorization.
