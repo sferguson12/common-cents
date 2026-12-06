@@ -55,6 +55,7 @@ The following objectives guide future discussions; they do not authorize impleme
 ## GitHub access
 
 - An explicit request to perform a GitHub action, including a request that invokes a GitHub skill, authorizes the GitHub access and mutations needed to complete that action. Do not ask the user to repeat that authorization.
+- Assign newly created issues to the current user by default unless the user specifies a different assignee.
 - If a GitHub integration denies access, distinguish the integration's permissions from the user's authorization. Use the authenticated workspace GitHub CLI as a fallback when available, requesting sandbox escalation for network access when needed.
 - Do not treat network restrictions in the agent's sandbox as a reason to skip an already authorized GitHub action, and do not infer that the user's GitHub login is invalid from a failed check in the agent environment.
 
@@ -92,17 +93,3 @@ The following objectives guide future discussions; they do not authorize impleme
 - Keep instructions concise, durable, and actionable.
 - Reference detailed project documentation rather than duplicating it.
 - Introduce directory-specific agent instructions only when materially different requirements justify them.
-
-## Bootstrap scope
-
-The bootstrap task creates only this root `AGENTS.md`. It does not authorize:
-
-- Initializing a Git repository.
-- Selecting additional technologies or tools.
-- Establishing repository or application directory structure.
-- Installing dependencies or creating application code.
-- Configuring TypeScript, build, testing, linting, or formatting tools.
-- Creating CI/CD workflows.
-- Configuring or provisioning cloud infrastructure.
-
-Stop after creating this file and summarize what was established. Make remaining decisions incrementally through subsequent discussions; later work requires its own explicit task authorization.
