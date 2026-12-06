@@ -1,4 +1,7 @@
 {
+  "terminal.integrated.env.linux": {
+    "GH_CONFIG_DIR": "${env:HOME}/.config/gh-common-cents"
+  },
   "editor.formatOnSaveMode": "file",
   "[json]": {
     "editor.defaultFormatter": "oxc.oxc-vscode",
