@@ -52,6 +52,12 @@ The following objectives guide future discussions; they do not authorize impleme
 - Do not introduce speculative features, premature abstractions, unnecessary dependencies, or designs for hypothetical future requirements.
 - Verify technical claims against authoritative documentation rather than relying on assumptions.
 
+## GitHub access
+
+- An explicit request to perform a GitHub action, including a request that invokes a GitHub skill, authorizes the GitHub access and mutations needed to complete that action. Do not ask the user to repeat that authorization.
+- If a GitHub integration denies access, distinguish the integration's permissions from the user's authorization. Use the authenticated workspace GitHub CLI as a fallback when available, requesting sandbox escalation for network access when needed.
+- Do not treat network restrictions in the agent's sandbox as a reason to skip an already authorized GitHub action, and do not infer that the user's GitHub login is invalid from a failed check in the agent environment.
+
 ## Implementation
 
 - Work through implementation decisions one step at a time.
