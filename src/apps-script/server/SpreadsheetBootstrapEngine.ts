@@ -1491,15 +1491,14 @@ function installValidations_(
     const target = resolveTargetRange_(definition, validation.target, plan.sheets, layout);
     const builder = buildValidation_(validation, definition, plan.sheets, layout, spreadsheet);
     const expected = builder.build();
-    const current = target.getDataValidations();
-    for (let rowIndex = 0; rowIndex < current.length; rowIndex += 1) {
-      for (const rule of current[rowIndex]) {
-        if (rule && !sameValidation_(rule, expected, rowIndex)) {
-          throw new Error(`Validation ${validation.id} conflicts with an existing rule.`);
-        }
-      }
+    // The configured validation applies to this range as a unit; compare its anchor rule.
+    const existingRule = target.getDataValidation();
+    if (existingRule && !sameValidation_(existingRule, expected)) {
+      throw new Error(
+        `Validation ${validation.id} conflicts with the existing rule at ${target.getA1Notation()}.`,
+      );
     }
-    if (current.some((row) => row.some((rule) => !rule))) target.setDataValidation(expected);
+    if (!existingRule) target.setDataValidation(expected);
   }
 
   for (const setting of definition.settings) {
@@ -1609,7 +1608,6 @@ function buildValidation_(
 function sameValidation_(
   left: GoogleAppsScript.Spreadsheet.DataValidation,
   right: GoogleAppsScript.Spreadsheet.DataValidation,
-  rowOffset = 0,
 ): boolean {
   if (
     String(left.getCriteriaType()) !== String(right.getCriteriaType()) ||
@@ -1625,10 +1623,7 @@ function sameValidation_(
     const actualFormula = leftValues[0];
     const expectedFormula = rightValues[0];
     if (typeof actualFormula !== "string" || typeof expectedFormula !== "string") return false;
-    return (
-      actualFormula === expectedFormula ||
-      actualFormula === shiftValidationFormulaRows_(expectedFormula, rowOffset)
-    );
+    return actualFormula === expectedFormula;
   }
 
   const normalize = (rule: GoogleAppsScript.Spreadsheet.DataValidation): string =>
@@ -1645,25 +1640,6 @@ function sameValidation_(
       helpText: rule.getHelpText(),
     });
   return normalize(left) === normalize(right);
-}
-
-function shiftValidationFormulaRows_(formula: string, rowOffset: number): string {
-  if (rowOffset === 0) return formula;
-  return formula.replace(
-    /"(?:[^"]|"")*"|(^|[^A-Za-z0-9_])(\$?)([A-Z]{1,3})(\$?)([1-9][0-9]*)(?![A-Za-z0-9_]|\s*\()/g,
-    (
-      match,
-      prefix: string | undefined,
-      absoluteColumn: string | undefined,
-      column: string | undefined,
-      absoluteRow: string | undefined,
-      row: string | undefined,
-    ) => {
-      if (!column || !row) return match;
-      const shiftedRow = absoluteRow ? Number(row) : Number(row) + rowOffset;
-      return `${prefix ?? ""}${absoluteColumn ?? ""}${column}${absoluteRow ?? ""}${shiftedRow}`;
-    },
-  );
 }
 
 function resolveSettingRow_(
@@ -1960,14 +1936,12 @@ function verifyAppliedRules_(
       layout,
       spreadsheet,
     ).build();
-    if (
-      target
-        .getDataValidations()
-        .some((row, rowIndex) =>
-          row.some((rule) => !rule || !sameValidation_(rule, expected, rowIndex)),
-        )
-    ) {
-      throw new Error(`Applied validation ${validation.id} was changed or removed.`);
+    // Custom-formula references are anchored to the configured range, not checked per row.
+    const actual = target.getDataValidation();
+    if (!actual || !sameValidation_(actual, expected)) {
+      throw new Error(
+        `Applied validation ${validation.id} is missing or differs from the configured rule at ${target.getA1Notation()}.`,
+      );
     }
   }
   for (const setting of definition.settings) {
