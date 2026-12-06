@@ -1,6 +1,6 @@
 {
   "formatVersion": 1,
-  "revision": "initial-3",
+  "revision": "initial-8",
   "presentation": {
     "fontFamily": "Overpass",
     "fontSize": 10,
@@ -18,13 +18,13 @@
       "name": "Tab Layout",
       "minimumDataRows": 1000,
       "columns": [
-        { "id": "tab", "header": "Tab", "ownership": "application" },
-        { "id": "tabName", "header": "Tab Name", "ownership": "application" },
-        { "id": "column", "header": "Column", "ownership": "application" },
-        { "id": "header", "header": "Header", "ownership": "application" },
-        { "id": "columnIndex", "header": "Column Index", "ownership": "formula" },
-        { "id": "columnLetter", "header": "Column Letter", "ownership": "formula" },
-        { "id": "reference", "header": "Reference", "ownership": "formula" }
+        { "id": "tab", "header": "Tab", "ownership": "application", "widthPixels": 150, "horizontalAlignment": "left" },
+        { "id": "tabName", "header": "Tab Name", "ownership": "application", "widthPixels": 150, "horizontalAlignment": "left" },
+        { "id": "column", "header": "Column", "ownership": "application", "widthPixels": 150, "horizontalAlignment": "left" },
+        { "id": "header", "header": "Header", "ownership": "application", "widthPixels": 150, "horizontalAlignment": "left" },
+        { "id": "columnIndex", "header": "Column Index", "ownership": "formula", "widthPixels": 100, "horizontalAlignment": "left" },
+        { "id": "columnLetter", "header": "Column Letter", "ownership": "formula", "widthPixels": 100, "horizontalAlignment": "left" },
+        { "id": "reference", "header": "Reference", "ownership": "formula", "widthPixels": 200, "horizontalAlignment": "left" }
       ]
     },
     {
@@ -32,15 +32,15 @@
       "name": "Transactions",
       "minimumDataRows": 1000,
       "columns": [
-        { "id": "date", "header": "Date", "ownership": "input" },
-        { "id": "description", "header": "Description", "ownership": "input" },
-        { "id": "note", "header": "Note", "ownership": "input" },
-        { "id": "category", "header": "Category", "ownership": "input" },
-        { "id": "amount", "header": "Amount", "ownership": "input" },
-        { "id": "tags", "header": "Tags", "ownership": "input" },
-        { "id": "hours", "header": "Hours", "ownership": "input" },
-        { "id": "account", "header": "Account", "ownership": "input" },
-        { "id": "accountNumber", "header": "Account #", "ownership": "input", "numberFormat": "@" },
+        { "id": "date", "header": "Date", "ownership": "input", "widthPixels": 100, "horizontalAlignment": "left", "numberFormat": "m/d/yyyy" },
+        { "id": "description", "header": "Description", "ownership": "input", "widthPixels": 300, "horizontalAlignment": "left" },
+        { "id": "note", "header": "Note", "ownership": "input", "widthPixels": 250, "horizontalAlignment": "left" },
+        { "id": "category", "header": "Category", "ownership": "input", "widthPixels": 150, "horizontalAlignment": "left" },
+        { "id": "amount", "header": "Amount", "ownership": "input", "widthPixels": 100, "horizontalAlignment": "right", "numberFormat": "$#,##0.00" },
+        { "id": "tags", "header": "Tags", "ownership": "input", "widthPixels": 150, "horizontalAlignment": "left" },
+        { "id": "hours", "header": "Hours", "ownership": "input", "widthPixels": 100, "horizontalAlignment": "right", "numberFormat": "0.00" },
+        { "id": "account", "header": "Account", "ownership": "input", "widthPixels": 200, "horizontalAlignment": "left" },
+        { "id": "accountNumber", "header": "Account #", "ownership": "input", "numberFormat": "@", "widthPixels": 100, "horizontalAlignment": "left" },
         { "id": "accountId", "header": "Account ID", "ownership": "input", "numberFormat": "@" },
         {
           "id": "transactionId",
@@ -55,61 +55,63 @@
           "ownership": "input",
           "numberFormat": "@"
         },
-        { "id": "institution", "header": "Institution", "ownership": "input" },
-        { "id": "month", "header": "Month", "ownership": "input" },
-        { "id": "week", "header": "Week", "ownership": "input" },
+        { "id": "institution", "header": "Institution", "ownership": "input", "widthPixels": 200, "horizontalAlignment": "left" },
+        { "id": "month", "header": "Month", "ownership": "input", "widthPixels": 100, "horizontalAlignment": "left", "numberFormat": "m/d/yyyy" },
+        { "id": "week", "header": "Week", "ownership": "input", "widthPixels": 100, "horizontalAlignment": "left", "numberFormat": "m/d/yyyy" },
         {
           "id": "checkNumber",
           "header": "Check Number",
           "ownership": "input",
-          "numberFormat": "@"
+          "numberFormat": "@",
+          "widthPixels": 100,
+          "horizontalAlignment": "left"
         },
-        { "id": "fullDescription", "header": "Full Description", "ownership": "input" },
-        { "id": "statementDate", "header": "Statement Date", "ownership": "input" },
+        { "id": "fullDescription", "header": "Full Description", "ownership": "input", "widthPixels": 300, "horizontalAlignment": "left" },
+        { "id": "statementDate", "header": "Statement Date", "ownership": "input", "widthPixels": 100, "horizontalAlignment": "left", "numberFormat": "m/d/yyyy" },
         { "id": "transferId", "header": "Transfer ID", "ownership": "input", "numberFormat": "@" },
-        { "id": "metadata", "header": "Metadata", "ownership": "input" },
-        { "id": "dateAdded", "header": "Date Added", "ownership": "input" }
+        { "id": "dateAdded", "header": "Date Added", "ownership": "input", "widthPixels": 100, "horizontalAlignment": "left", "numberFormat": "m/d/yyyy" },
+        { "id": "metadata", "header": "Metadata", "ownership": "input", "widthPixels": 300, "horizontalAlignment": "left" }
       ],
-      "hiddenColumns": ["accountId", "transactionId", "source", "sourceTransactionId", "transferId"]
+      "hiddenColumns": ["accountId", "transactionId", "source", "sourceTransactionId", "transferId", "metadata"]
     },
     {
       "id": "accounts",
       "name": "Accounts",
       "minimumDataRows": 1000,
       "columns": [
-        { "id": "name", "header": "Name", "ownership": "input" },
-        { "id": "accountNumber", "header": "Account #", "ownership": "input", "numberFormat": "@" },
-        { "id": "accountId", "header": "Account ID", "ownership": "input", "numberFormat": "@" },
+        { "id": "name", "header": "Name", "ownership": "input", "widthPixels": 200, "horizontalAlignment": "left" },
+        { "id": "accountNumber", "header": "Account #", "ownership": "input", "numberFormat": "@", "widthPixels": 100, "horizontalAlignment": "left" },
+        { "id": "accountId", "header": "Account ID", "ownership": "input", "numberFormat": "@", "widthPixels": 150, "horizontalAlignment": "left" },
         { "id": "institution", "header": "Institution", "ownership": "input" },
-        { "id": "sourceType", "header": "Source Type", "ownership": "input" },
-        { "id": "type", "header": "Type", "ownership": "input" },
-        { "id": "class", "header": "Class", "ownership": "input" },
-        { "id": "group", "header": "Group", "ownership": "input" },
-        { "id": "visibility", "header": "Visibility", "ownership": "input" },
-        { "id": "source", "header": "Source", "ownership": "input" },
+        { "id": "sourceType", "header": "Source Type", "ownership": "input", "widthPixels": 100, "horizontalAlignment": "left" },
+        { "id": "type", "header": "Type", "ownership": "input", "widthPixels": 100, "horizontalAlignment": "left" },
+        { "id": "class", "header": "Class", "ownership": "input", "widthPixels": 100, "horizontalAlignment": "left" },
+        { "id": "group", "header": "Group", "ownership": "input", "widthPixels": 100, "horizontalAlignment": "left" },
+        { "id": "visibility", "header": "Visibility", "ownership": "input", "widthPixels": 100, "horizontalAlignment": "left" },
+        { "id": "source", "header": "Source", "ownership": "input", "widthPixels": 100, "horizontalAlignment": "left" },
         {
           "id": "sourceAccountId",
           "header": "Source Account ID",
           "ownership": "input",
           "numberFormat": "@"
         },
-        { "id": "closedDate", "header": "Closed Date", "ownership": "input" },
-        { "id": "dateAdded", "header": "Date Added", "ownership": "input" },
-        { "id": "note", "header": "Note", "ownership": "input" },
-        { "id": "metadata", "header": "Metadata", "ownership": "input" }
+        { "id": "closedDate", "header": "Closed Date", "ownership": "input", "widthPixels": 100, "horizontalAlignment": "left", "numberFormat": "m/d/yyyy" },
+        { "id": "dateAdded", "header": "Date Added", "ownership": "input", "widthPixels": 100, "horizontalAlignment": "left", "numberFormat": "m/d/yyyy" },
+        { "id": "note", "header": "Note", "ownership": "input", "widthPixels": 250, "horizontalAlignment": "left" },
+        { "id": "metadata", "header": "Metadata", "ownership": "input", "widthPixels": 300, "horizontalAlignment": "left" }
       ],
-      "hiddenColumns": ["sourceAccountId"]
+      "hiddenColumns": ["sourceAccountId", "metadata"]
     },
     {
       "id": "categories",
       "name": "Categories",
       "minimumDataRows": 1000,
       "columns": [
-        { "id": "category", "header": "Category", "ownership": "input" },
-        { "id": "group", "header": "Group", "ownership": "input" },
-        { "id": "type", "header": "Type", "ownership": "input" },
-        { "id": "visibility", "header": "Visibility", "ownership": "input" },
-        { "id": "note", "header": "Note", "ownership": "input" }
+        { "id": "category", "header": "Category", "ownership": "input", "widthPixels": 150, "horizontalAlignment": "left" },
+        { "id": "group", "header": "Group", "ownership": "input", "widthPixels": 150, "horizontalAlignment": "left" },
+        { "id": "type", "header": "Type", "ownership": "input", "widthPixels": 100, "horizontalAlignment": "left" },
+        { "id": "visibility", "header": "Visibility", "ownership": "input", "widthPixels": 100, "horizontalAlignment": "left" },
+        { "id": "note", "header": "Note", "ownership": "input", "widthPixels": 300, "horizontalAlignment": "left" }
       ],
       "seedRows": [
         {
@@ -349,9 +351,9 @@
       "name": "Settings",
       "minimumDataRows": 1000,
       "columns": [
-        { "id": "setting", "header": "Setting", "ownership": "application" },
-        { "id": "value", "header": "Value", "ownership": "input" },
-        { "id": "description", "header": "Description", "ownership": "application" }
+        { "id": "setting", "header": "Setting", "ownership": "application", "widthPixels": 200, "horizontalAlignment": "left" },
+        { "id": "value", "header": "Value", "ownership": "input", "widthPixels": 150, "horizontalAlignment": "left" },
+        { "id": "description", "header": "Description", "ownership": "application", "widthPixels": 600, "horizontalAlignment": "left" }
       ]
     }
   ],

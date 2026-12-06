@@ -118,6 +118,7 @@
         "header": { "type": "string", "minLength": 1 },
         "numberFormat": { "type": "string" },
         "widthPixels": { "type": "integer", "minimum": 1 },
+        "horizontalAlignment": { "enum": ["left", "center", "right"] },
         "ownership": { "enum": ["input", "application", "formula"] }
       }
     },

@@ -4,6 +4,7 @@ type CommonCentsColumnDefinition = {
   ownership: "input" | "application" | "formula";
   numberFormat?: string;
   widthPixels?: number;
+  horizontalAlignment?: "left" | "center" | "right";
 };
 
 type CommonCentsTabDefinition = {
@@ -845,6 +846,10 @@ function ensureTabColumns_(
         sheet
           .getRange(2, columnNumber, tab.minimumDataRows, 1)
           .setNumberFormat(column.numberFormat);
+      if (column.horizontalAlignment)
+        sheet
+          .getRange(1, columnNumber, tab.minimumDataRows + 1, 1)
+          .setHorizontalAlignment(column.horizontalAlignment);
     }
     void columnNumber;
   }
@@ -1718,6 +1723,18 @@ function installPresentation_(
         column.id,
       );
       sheet.getRange(2, columnNumber, tab.minimumDataRows, 1).setNumberFormat(column.numberFormat);
+    }
+    for (const column of tab.columns) {
+      if (!column.horizontalAlignment) continue;
+      const columnNumber = resolveColumnNumber_(
+        tab,
+        sheet,
+        plan.sheets[COMMON_CENTS_TAB_LAYOUT_ID]!,
+        column.id,
+      );
+      sheet
+        .getRange(1, columnNumber, tab.minimumDataRows + 1, 1)
+        .setHorizontalAlignment(column.horizontalAlignment);
     }
   }
   if (plan.createdTabs.length > 0) SpreadsheetApp.flush();
