@@ -2,8 +2,25 @@
   "name": "common-cents",
   "version": "1.0.0",
   "private": true,
+  "scripts": {
+    "build:apps-script": "node scripts/clean-apps-script-build.mjs && tsc --project src/apps-script/server/tsconfig.json && tsc --project src/apps-script/client/tsconfig.json && node scripts/build-apps-script-client.mjs",
+    "deploy:apps-script": "npm run build:apps-script && clasp --project .clasp.local.json push",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "lint": "oxlint src scripts --deny-warnings",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
+    "typecheck:app-script": "tsc --noEmit --project src/apps-script/server/tsconfig.json && tsc --noEmit --project src/apps-script/client/tsconfig.json"
+  },
   "devDependencies": {
+    "@google/clasp": "^3.4.1",
+    "@types/google-apps-script": "^2.0.18",
+    "@vitest/coverage-v8": "^4.1.12",
+    "esbuild": "^0.28.2",
     "oxfmt": "^0.81.0",
-    "oxlint": "^1.96.0"
+    "oxlint": "^1.96.0",
+    "sass": "^1.108.2",
+    "typescript": "^6.0.3",
+    "vitest": "^4.1.12"
   }
 }

@@ -1,0 +1,13 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "ES2020",
+    "lib": ["ES2020", "DOM", "DOM.Iterable"],
+    "types": ["google-apps-script"],
+    "noEmitOnError": true,
+    "noEmit": true
+  },
+  "include": ["client/**/*.ts", "server/**/*.ts"],
+  "exclude": ["**/*.spec.ts"]
+}
