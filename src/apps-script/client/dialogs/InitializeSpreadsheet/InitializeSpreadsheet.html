@@ -15,7 +15,9 @@
       </p>
       <div class="actions initialize-dialog__actions">
         <button id="cancel" type="button">Cancel</button>
-        <button id="initialize" class="primary" type="button">Initialize spreadsheet</button>
+        <button id="initialize" class="primary" type="button">
+          <?= initializationPreviouslyRun ? "Update spreadsheet" : "Initialize spreadsheet" ?>
+        </button>
       </div>
     </main>
     <!-- INITIALIZE_SPREADSHEET_SCRIPT -->

@@ -6,9 +6,10 @@ function onOpen(): void {
 }
 
 function showSpreadsheetInitializationDialog(): void {
-  const dialog = HtmlService.createHtmlOutputFromFile("InitializeSpreadsheet")
-    .setWidth(440)
-    .setHeight(300);
+  const template = HtmlService.createTemplateFromFile("InitializeSpreadsheet");
+  template.initializationPreviouslyRun =
+    PropertiesService.getDocumentProperties().getProperty(COMMON_CENTS_BOOTSTRAP_PROPERTY) !== null;
+  const dialog = template.evaluate().setWidth(440).setHeight(300);
   SpreadsheetApp.getUi().showModalDialog(dialog, "Initialize spreadsheet");
 }
 
