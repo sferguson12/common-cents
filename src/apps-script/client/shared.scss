@@ -1,4 +1,10 @@
 /* Shared baseline styles for all Apps Script dialogs. */
+$color-text: #1f2937;
+$color-primary: #164e63;
+$color-surface: #ffffff;
+$color-subtle-surface: #f1f5f9;
+$color-border: rgba($color-text, 0.18);
+
 *,
 *::before,
 *::after {
@@ -9,6 +15,7 @@ html,
 body {
   margin: 0;
   font-family: Overpass, Arial, sans-serif;
+  color: $color-text;
 }
 
 button,
@@ -29,13 +36,13 @@ button {
   padding: 10px 20px;
   border: 0;
   border-radius: 4px;
-  background: #f1f3f4;
+  background: $color-subtle-surface;
   cursor: pointer;
 }
 
 .primary {
-  background: #1a73e8;
-  color: #fff;
+  background: $color-primary;
+  color: $color-surface;
 }
 
 button:disabled {
@@ -51,7 +58,7 @@ button:disabled {
 .currency-input {
   display: flex;
   overflow: hidden;
-  border: 1px solid #dadce0;
+  border: 1px solid $color-border;
   border-radius: 4px;
 }
 
@@ -59,8 +66,8 @@ button:disabled {
   display: flex;
   align-items: center;
   padding: 0 12px;
-  border-right: 1px solid #dadce0;
-  background: #f1f3f4;
+  border-right: 1px solid $color-border;
+  background: $color-subtle-surface;
 }
 
 .currency-input input {
@@ -73,6 +80,6 @@ button:disabled {
 }
 
 .currency-input:focus-within {
-  outline: 2px solid #1a73e8;
+  outline: 2px solid $color-primary;
   outline-offset: -1px;
 }
