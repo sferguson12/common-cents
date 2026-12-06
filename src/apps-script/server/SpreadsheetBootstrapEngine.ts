@@ -3,6 +3,7 @@ type CommonCentsColumnDefinition = {
   header: string;
   ownership: "input" | "application" | "formula";
   numberFormat?: string;
+  widthPixels?: number;
 };
 
 type CommonCentsTabDefinition = {
@@ -137,7 +138,11 @@ const COMMON_CENTS_TAB_LAYOUT_HEADERS = [
   "Reference",
 ];
 
-function runSpreadsheetBootstrap_(definitionJson?: string): CommonCentsBootstrapResult {
+function runSpreadsheetBootstrap_(
+  definitionJson?: string,
+  reportProgress?: (message: string) => void,
+): CommonCentsBootstrapResult {
+  reportProgress?.("Validating the workbook definition…");
   const definitionResult = validateWorkbookDefinition_(definitionJson);
   if (definitionResult.status !== "created") return definitionResult;
   const definition = JSON.parse(definitionJson!) as CommonCentsWorkbookDefinition;
@@ -149,12 +154,14 @@ function runSpreadsheetBootstrap_(definitionJson?: string): CommonCentsBootstrap
   let wrote = false;
 
   try {
+    reportProgress?.("Checking the current workbook…");
     plan = preflightWorkbook_(definition, spreadsheet, properties);
     if (
       plan.changed === false &&
       !plan.fresh &&
       Object.values(plan.record.tabs).every((tab) => tab.state === "complete")
     ) {
+      reportProgress?.("Verifying the existing setup…");
       verifyWorkbook_(definition, plan, spreadsheet);
       verifyAppliedRules_(definition, plan, spreadsheet);
       return {
@@ -176,6 +183,7 @@ function runSpreadsheetBootstrap_(definitionJson?: string): CommonCentsBootstrap
     for (const tab of orderedTabs) {
       activeTab = tab.name;
       activeOperation = "sheet creation and headers";
+      reportProgress?.(`Preparing the ${tab.name} sheet…`);
       const sheet = ensureTab_(tab, plan, spreadsheet, properties);
       wrote = true;
       ensureTabColumns_(tab, sheet, plan, properties);
@@ -183,39 +191,50 @@ function runSpreadsheetBootstrap_(definitionJson?: string): CommonCentsBootstrap
 
     activeTab = "Settings";
     activeOperation = "setting definitions";
+    reportProgress?.("Setting up workbook settings…");
     installSettings_(definition, plan, spreadsheet, properties);
 
     activeTab = "Tab Layout";
     activeOperation = "Tab Layout mappings";
-    installMappings_(definition, plan, spreadsheet, properties);
+    reportProgress?.("Updating Tab Layout mappings…");
+    installMappings_(definition, plan, spreadsheet, properties, reportProgress);
 
     activeOperation = "column visibility";
+    reportProgress?.("Applying default column visibility…");
     installColumnVisibility_(definition, plan, properties);
 
     activeTab = "Categories";
     activeOperation = "starter category rows";
-    installCategorySeeds_(definition, plan, properties);
+    reportProgress?.("Adding starter categories…");
+    installCategorySeeds_(definition, plan, properties, reportProgress);
 
     activeTab = "workbook";
     activeOperation = "formula installation";
+    reportProgress?.("Installing workbook formulas…");
     installFormulas_(definition, plan, spreadsheet);
 
     activeOperation = "validation installation";
+    reportProgress?.("Applying validation rules…");
     installValidations_(definition, plan, spreadsheet);
 
     activeOperation = "presentation";
+    reportProgress?.("Applying sheet formatting…");
     installPresentation_(definition, plan, spreadsheet);
 
     activeOperation = "warning-only protections";
+    reportProgress?.("Applying warning-only protections…");
     installWarnings_(definition, plan, spreadsheet);
 
     activeOperation = "initial tab order";
+    reportProgress?.("Setting the initial tab order…");
     applyInitialTabOrder_(definition, plan, spreadsheet, properties);
 
     activeOperation = "completion verification";
+    reportProgress?.("Verifying the completed setup…");
     verifyWorkbook_(definition, plan, spreadsheet);
     verifyAppliedRules_(definition, plan, spreadsheet, true);
 
+    reportProgress?.("Recording setup completion…");
     plan.record.applied = snapshotDefinition_(definition);
     plan.record.revision = definition.revision;
     plan.record.pending = null;
@@ -1228,6 +1247,7 @@ function installCategorySeeds_(
   definition: CommonCentsWorkbookDefinition,
   plan: CommonCentsPlan,
   properties: GoogleAppsScript.Properties.Properties,
+  reportProgress?: (message: string) => void,
 ): void {
   const tab = definition.tabs.find((candidate) => candidate.id === "categories")!;
   const sheet = plan.sheets[tab.id]!;
@@ -1236,6 +1256,7 @@ function installCategorySeeds_(
     const seedId = `seed:${tab.id}:${seed.key}`;
     if (plan.record.applied?.seedRows?.[`${tab.id}:${seed.key}`]) continue;
     if (plan.record.tabs[tab.id]?.complete[seedId]) continue;
+    reportProgress?.(`Adding category ${seed.key}…`);
 
     const lastRow = Math.max(sheet.getLastRow(), 1);
     const names = sheet
@@ -1292,11 +1313,13 @@ function installMappings_(
   plan: CommonCentsPlan,
   spreadsheet: GoogleAppsScript.Spreadsheet.Spreadsheet,
   properties: GoogleAppsScript.Properties.Properties,
+  reportProgress?: (message: string) => void,
 ): void {
   const layout = plan.sheets[COMMON_CENTS_TAB_LAYOUT_ID]!;
   const mappings = getMappingRows_(layout);
   for (const tab of definition.tabs) {
     if (tab.id === COMMON_CENTS_TAB_LAYOUT_ID) continue;
+    reportProgress?.(`Updating mappings for ${tab.name}…`);
     const sheet = plan.sheets[tab.id]!;
     for (const column of tab.columns) {
       let mapping = mappings.find((row) => row.tabId === tab.id && row.columnId === column.id);
@@ -1720,7 +1743,22 @@ function installPresentation_(
       );
       sheet.getRange(2, columnNumber, tab.minimumDataRows, 1).setNumberFormat(column.numberFormat);
     }
-    if (plan.createdTabs.includes(tab.id)) sheet.autoResizeColumns(1, tab.columns.length);
+  }
+  if (plan.createdTabs.length > 0) SpreadsheetApp.flush();
+  for (const tabId of plan.createdTabs) {
+    const tab = definition.tabs.find((candidate) => candidate.id === tabId)!;
+    const sheet = plan.sheets[tabId]!;
+    sheet.autoResizeColumns(1, tab.columns.length);
+    for (const column of tab.columns) {
+      if (column.widthPixels === undefined) continue;
+      const columnNumber = resolveColumnNumber_(
+        tab,
+        sheet,
+        plan.sheets[COMMON_CENTS_TAB_LAYOUT_ID]!,
+        column.id,
+      );
+      sheet.setColumnWidth(columnNumber, column.widthPixels);
+    }
   }
   const layout = plan.sheets[COMMON_CENTS_TAB_LAYOUT_ID]!;
   for (const [tabId, addedColumns] of Object.entries(plan.addedColumns)) {
