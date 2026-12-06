@@ -12,7 +12,7 @@ Derive the design from explicit requirements. Separate established requirements 
 
 Resolve design questions from explicit requirements, repository context, and authoritative references first. If a material design question remains that those sources cannot answer, ask the user for input before deciding or finalizing the affected part. Make the question specific and explain how the answer changes the design; continue independent work while waiting. Do not silently choose an assumption when the decision needs user input.
 
-Create docs/designs/ if needed, then save one design document at docs/designs/issue-<number>-<short-kebab-case-title>.md. Put a direct link to the related GitHub issue near the beginning so implementation work can use it for context. Mark the document as a proposal requiring human review before implementation.
+Create docs/designs/ if needed, then save one design document at docs/designs/<number>-<short-kebab-case-title>.md, where <number> is the issue number zero-padded to four digits (for example, 0003). Put a direct link to the related GitHub issue near the beginning so implementation work can use it for context. Mark the document as a proposal requiring human review before implementation.
 
 Use this basic structure, omitting a section only when it is genuinely irrelevant:
 - Title and status
