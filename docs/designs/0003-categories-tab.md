@@ -1,6 +1,6 @@
 # Categories tab structure and column purposes
 
-**Status:** Proposal requiring human review and approval before implementation. The five-column schema and category lifecycle decisions supplied by the user are established design inputs; spreadsheet presentation and implementation remain separate concerns.
+**Status:** Proposal requiring human review and approval before implementation. The five-column schema, category lifecycle decisions, and starter set supplied by the user are established design inputs; spreadsheet presentation and implementation remain separate concerns.
 
 **Related issue:** [#3 — Design the Categories tab](https://github.com/sferguson12/common-cents/issues/3)
 
@@ -8,7 +8,7 @@
 
 Document the content and purpose of the `Categories` sheet and its relationship to transaction categorization. This proposal describes what a category represents and what its attributes mean. It does not specify how category values are entered, maintained, or presented as choices in the spreadsheet.
 
-The approved Categories structure and declarative column requirements are inputs to the `Categories` tab definition in the JSON workbook configuration described by the [spreadsheet bootstrap design](0007-spreadsheet-bootstrap.md). Unresolved schema or configuration details remain open; category population mechanics do not belong in this definition.
+The approved Categories structure, declarative column requirements, and compact starter set are inputs to the `Categories` tab definition in the JSON workbook configuration described by the [spreadsheet bootstrap design](0007-spreadsheet-bootstrap.md). Users may customize or delete these default rows after setup.
 
 ## Requirements and related designs
 
@@ -29,15 +29,45 @@ The [Transactions design](0001-transactions-tab.md) defines `Category` as the op
 
 Use one `Categories` sheet as the canonical registry, with headers in row 1 and one category per data row beginning at row 2. The column order below is a readable presentation order, not the identity of a field. Resolve mapped fields through `COLUMN_REF` according to the [Tab Layout design](0005-tab-layout-tab.md); do not make physical column letters or displayed headers into logical identifiers.
 
-| Initial order | Column | Purpose and meaning |
-| --- | --- | --- |
-| 1 | Category | User-defined category name and natural key. Names are unique without regard to case; the stored spelling is the display name. |
-| 2 | Group | Optional freeform text grouping related categories for report aggregation. It is not a separate registry or identity. |
-| 3 | Type | Classification of the category as `Income`, `Expense`, or `Transfer`. |
-| 4 | Visibility | `Show` or `Hide` value describing whether the category is shown in applicable reports. |
-| 5 | Note | Optional text describing the intended use or meaning of the category. |
+| Initial order | Column     | Purpose and meaning                                                                                                           |
+| ------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| 1             | Category   | User-defined category name and natural key. Names are unique without regard to case; the stored spelling is the display name. |
+| 2             | Group      | Optional freeform text grouping related categories for report aggregation. It is not a separate registry or identity.         |
+| 3             | Type       | Classification of the category as `Income`, `Expense`, or `Transfer`.                                                         |
+| 4             | Visibility | `Show` or `Hide` value describing whether the category is shown in applicable reports.                                        |
+| 5             | Note       | Optional text describing the intended use or meaning of the category.                                                         |
 
 Category, Group, Type, Visibility, and Note are distinct concepts. A category name identifies the category; Group organizes categories; Type classifies them; Visibility describes their report presentation; Note provides context. None of the latter four values is part of category identity.
+
+## Default starter set
+
+Bootstrap adds the following initial categories to a new workbook. `Note` is blank and `Visibility` is `Show` for every row. The category name is the natural key used to resume an interrupted write and avoid duplicates.
+
+| Category          | Group          | Type     |
+| ----------------- | -------------- | -------- |
+| Paycheck          | Income         | Income   |
+| Interest          | Income         | Income   |
+| Other Income      | Income         | Income   |
+| Housing           | Home           | Expense  |
+| Utilities         | Home           | Expense  |
+| Groceries         | Food           | Expense  |
+| Dining Out        | Food           | Expense  |
+| Transportation    | Transportation | Expense  |
+| Healthcare        | Health         | Expense  |
+| Insurance         | Health         | Expense  |
+| Personal Care     | Personal       | Expense  |
+| Household         | Home           | Expense  |
+| Shopping          | Personal       | Expense  |
+| Entertainment     | Lifestyle      | Expense  |
+| Travel            | Lifestyle      | Expense  |
+| Education         | Lifestyle      | Expense  |
+| Childcare         | Family         | Expense  |
+| Pets              | Family         | Expense  |
+| Gifts & Donations | Family         | Expense  |
+| Taxes             | Financial      | Expense  |
+| Fees              | Financial      | Expense  |
+| Other Expense     | Other          | Expense  |
+| Transfer          | Transfers      | Transfer |
 
 ## Category identity and transaction relationship
 
@@ -58,7 +88,8 @@ Report designs remain responsible for their own calculations and for deciding ho
 - The five columns above are the complete initial category schema. There is no Category ID, Group registry, alias field, or category-history field.
 - Category names are user-defined and case-insensitively unique. No additional name normalization is defined here.
 - Category deletion leaves transaction text intact, so the text can outlive the category definition it once referred to.
-- Data-entry, category maintenance, spreadsheet validation, and dropdown presentation are outside this design. Those mechanics must preserve the meanings and relationships documented here.
+- Users may edit or delete starter categories and add their own. Bootstrap preserves edits to completed starter rows and does not recreate a starter row that a user later deleted.
+- Data-entry, category maintenance, spreadsheet validation, and dropdown presentation beyond this starter set are outside this design. Those mechanics must preserve the meanings and relationships documented here.
 - The [bootstrap and presentation design](0007-spreadsheet-bootstrap.md) addresses shared workbook setup and presentation; this category design does not duplicate those decisions.
 
-This proposal focuses on category content, field purpose, and the rationale for its relationship to transactions and reporting. It does not design how category data gets populated.
+This proposal focuses on category content, field purpose, the default starter set, and the rationale for its relationship to transactions and reporting.

@@ -14,7 +14,7 @@ The approved Accounts structure and declarative column requirements are inputs t
 
 ## Requirements and related designs
 
-The initial Accounts schema has the 14 columns listed below. `Account ID` is the stable internal identity of an account, independent of its name and external provider identity. `Source` and `Source Account ID` describe an optional external association. `Type`, `Class`, and `Group` have distinct meanings.
+The initial Accounts schema has the 15 columns listed below. `Account ID` is the stable internal identity of an account, independent of its name and external provider identity. `Source Type` identifies whether account data came from Plaid or a CSV upload; `Source` and `Source Account ID` describe an optional external association. `Type`, `Class`, and `Group` have distinct meanings.
 
 The [Transactions design](0001-transactions-tab.md) defines `Account ID`, `Account`, `Account #`, and `Institution` on each transaction. Its display fields represent snapshots associated with the transaction; the stable relationship is `Account ID`. The [Tab Layout design](0005-tab-layout-tab.md) defines the logical reference contract. The Accounts JSON definition owns its logical column identifiers and displayed headers; bootstrap derives the mapping rows from it, and runtime consumers access mapped fields through `COLUMN_REF`.
 
@@ -28,18 +28,21 @@ Use one `Accounts` sheet as the canonical account registry, with headers in row 
 | 2 | Account # | Optional masked account number for display. A full financial account number does not belong in this field. |
 | 3 | Account ID | Stable, unique internal identifier for the account. It remains the same when account details or external associations change. |
 | 4 | Institution | Optional human-readable financial institution name. It is descriptive, not account identity. |
-| 5 | Type | Describes the kind of financial account, such as checking, savings, IRA, 401(k), credit card, or loan. The examples do not define a complete allowed set. |
-| 6 | Class | Classifies the account as `Asset` or `Liability`. It is distinct from Type and is represented as its own value. |
-| 7 | Group | Optional user-defined grouping of accounts for organization or reporting. |
-| 8 | Visibility | `Show` or `Hide` presentation setting for the account. |
-| 9 | Source | Optional name or identifier for an external provider associated with the account. |
-| 10 | Source Account ID | Optional account identifier from `Source`. Together these two fields describe an external association; they are distinct from the internal `Account ID`. |
-| 11 | Closed Date | Optional calendar date representing when the account closed. An empty value represents an account with no recorded closure date. |
-| 12 | Date Added | Calendar date associated with the account's addition to the Common Cents registry. |
-| 13 | Note | Optional explanatory text about the account. |
-| 14 | Metadata | Optional JSON text for defined supplemental account attributes that do not belong in the canonical columns. It is not a place for balances or synchronization history. |
+| 5 | Source Type | Identifies account data supplied by Plaid or uploaded from a CSV file. Select `Plaid` for Plaid-provided account data and `CSV` for CSV-uploaded data. |
+| 6 | Type | User-defined description of the kind of financial account, such as checking, savings, IRA, 401(k), credit card, or loan. It has no fixed allowed-value list, enum validation, or application logic. |
+| 7 | Class | User-selected classification of the account as `Asset` or `Liability`. Bootstrap does not set a default or infer it from Type. |
+| 8 | Group | Optional user-defined text grouping of accounts for organization or reporting. It has no enum or list validation and no application logic. |
+| 9 | Visibility | `Show` or `Hide` presentation setting for the account. |
+| 10 | Source | Optional name or identifier for an external provider associated with the account. |
+| 11 | Source Account ID | Optional account identifier from `Source`. Together these two fields describe an external association; they are distinct from the internal `Account ID`. |
+| 12 | Closed Date | Optional calendar date representing when the account closed. An empty value represents an account with no recorded closure date. |
+| 13 | Date Added | Calendar date associated with the account's addition to the Common Cents registry. |
+| 14 | Note | Optional explanatory text about the account. |
+| 15 | Metadata | Optional JSON text for defined supplemental account attributes that do not belong in the canonical columns. It is not a place for balances or synchronization history. |
 
 Names and institution labels are descriptive fields, not identifiers. Store account IDs and masked account numbers as text so their meaning is not tied to numeric formatting. `Closed Date` and `Date Added` represent calendar dates, not times of day. When metadata is used, its fields need defined meaning and ownership.
+
+`Source Type` is distinct from `Type`: the former records whether account data came from Plaid or CSV, while the latter is user-defined account-kind text. `Class` remains a separate user-selected `Asset` or `Liability` value.
 
 ## Account identity and transaction relationship
 
@@ -67,10 +70,10 @@ These boundaries keep the account registry focused on account information and le
 
 ## Assumptions and open decisions
 
-- The 14 columns above are the initial schema. The design adds no speculative provider, balance, or lifecycle columns.
-- The full allowed set of `Type` values is unresolved; the examples above are illustrative.
-- Whether `Class` has a default based on `Type` remains unresolved. `Class` retains an independent meaning.
-- Group naming and validation rules remain unresolved.
+- The 15 columns above are the initial schema. The design adds no speculative provider, balance, or lifecycle columns.
+- `Source Type` is selected from `Plaid` and `CSV` for externally supplied account data.
+- `Type` and `Group` are user-defined text and receive no enum/list validation or application logic.
+- `Class` is selected by the user as `Asset` or `Liability`; bootstrap applies no default and does not infer it from Type. Any Plaid-derived Class suggestion flow is outside this design.
 - The uniqueness scope and lifecycle semantics for the optional external identity pair remain unresolved and belong to a later provider-integration design.
 - How account details are manually maintained and how external accounts are linked or synchronized are out of scope here.
 
