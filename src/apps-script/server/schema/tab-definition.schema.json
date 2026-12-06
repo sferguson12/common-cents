@@ -1,0 +1,42 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Common Cents tab definition source",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "tab"
+  ],
+  "properties": {
+    "$schema": {
+      "const": "../../schema/tab-definition.schema.json"
+    },
+    "tab": {
+      "$ref": "./workbook-definition.schema.json#/$defs/tab"
+    },
+    "settings": {
+      "type": "array",
+      "items": {
+        "$ref": "./workbook-definition.schema.json#/$defs/setting"
+      }
+    },
+    "formulas": {
+      "type": "array",
+      "items": {
+        "$ref": "./workbook-definition.schema.json#/$defs/formula"
+      }
+    },
+    "validations": {
+      "type": "array",
+      "items": {
+        "$ref": "./workbook-definition.schema.json#/$defs/validation"
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "$ref": "./workbook-definition.schema.json#/$defs/warning"
+      }
+    }
+  }
+}

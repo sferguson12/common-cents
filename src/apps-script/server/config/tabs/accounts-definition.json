@@ -1,0 +1,177 @@
+{
+  "$schema": "../../schema/tab-definition.schema.json",
+  "tab": {
+    "id": "accounts",
+    "name": "Accounts",
+    "minimumDataRows": 1000,
+    "columns": [
+      {
+        "id": "name",
+        "header": "Name",
+        "ownership": "input",
+        "widthPixels": 200,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "accountNumber",
+        "header": "Account #",
+        "ownership": "input",
+        "numberFormat": "@",
+        "widthPixels": 100,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "accountId",
+        "header": "Account ID",
+        "ownership": "input",
+        "numberFormat": "@",
+        "widthPixels": 150,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "institution",
+        "header": "Institution",
+        "ownership": "input"
+      },
+      {
+        "id": "sourceType",
+        "header": "Source Type",
+        "ownership": "input",
+        "widthPixels": 100,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "type",
+        "header": "Type",
+        "ownership": "input",
+        "widthPixels": 100,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "class",
+        "header": "Class",
+        "ownership": "input",
+        "widthPixels": 100,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "group",
+        "header": "Group",
+        "ownership": "input",
+        "widthPixels": 100,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "visibility",
+        "header": "Visibility",
+        "ownership": "input",
+        "widthPixels": 100,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "source",
+        "header": "Source",
+        "ownership": "input",
+        "widthPixels": 100,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "sourceAccountId",
+        "header": "Source Account ID",
+        "ownership": "input",
+        "numberFormat": "@"
+      },
+      {
+        "id": "closedDate",
+        "header": "Closed Date",
+        "ownership": "input",
+        "widthPixels": 100,
+        "horizontalAlignment": "left",
+        "numberFormat": "m/d/yyyy"
+      },
+      {
+        "id": "dateAdded",
+        "header": "Date Added",
+        "ownership": "input",
+        "widthPixels": 100,
+        "horizontalAlignment": "left",
+        "numberFormat": "m/d/yyyy"
+      },
+      {
+        "id": "note",
+        "header": "Note",
+        "ownership": "input",
+        "widthPixels": 250,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "metadata",
+        "header": "Metadata",
+        "ownership": "input",
+        "widthPixels": 300,
+        "horizontalAlignment": "left"
+      }
+    ],
+    "hiddenColumns": [
+      "sourceAccountId",
+      "metadata"
+    ]
+  },
+  "validations": [
+    {
+      "id": "accounts-source-type-list",
+      "target": {
+        "tabId": "accounts",
+        "columnId": "sourceType",
+        "rows": "allocatedDataRows"
+      },
+      "criteria": "list",
+      "values": [
+        "Plaid",
+        "CSV"
+      ],
+      "allowInvalid": false
+    },
+    {
+      "id": "accounts-class-list",
+      "target": {
+        "tabId": "accounts",
+        "columnId": "class",
+        "rows": "allocatedDataRows"
+      },
+      "criteria": "list",
+      "values": [
+        "Asset",
+        "Liability"
+      ],
+      "allowInvalid": false
+    },
+    {
+      "id": "accounts-id-unique",
+      "target": {
+        "tabId": "accounts",
+        "columnId": "accountId",
+        "rows": "allocatedDataRows"
+      },
+      "criteria": "customFormula",
+      "arguments": [
+        "=OR(C2=\"\",COUNTIF($C$2:$C$1001,C2)<=1)"
+      ],
+      "allowInvalid": false
+    },
+    {
+      "id": "accounts-visibility-list",
+      "target": {
+        "tabId": "accounts",
+        "columnId": "visibility",
+        "rows": "allocatedDataRows"
+      },
+      "criteria": "list",
+      "values": [
+        "Show",
+        "Hide"
+      ],
+      "allowInvalid": false
+    }
+  ]
+}

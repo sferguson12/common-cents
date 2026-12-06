@@ -1,0 +1,231 @@
+{
+  "$schema": "../../schema/tab-definition.schema.json",
+  "tab": {
+    "id": "transactions",
+    "name": "Transactions",
+    "minimumDataRows": 1000,
+    "columns": [
+      {
+        "id": "date",
+        "header": "Date",
+        "ownership": "input",
+        "widthPixels": 100,
+        "horizontalAlignment": "left",
+        "numberFormat": "m/d/yyyy"
+      },
+      {
+        "id": "description",
+        "header": "Description",
+        "ownership": "input",
+        "widthPixels": 300,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "note",
+        "header": "Note",
+        "ownership": "input",
+        "widthPixels": 250,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "category",
+        "header": "Category",
+        "ownership": "input",
+        "widthPixels": 150,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "amount",
+        "header": "Amount",
+        "ownership": "input",
+        "widthPixels": 100,
+        "horizontalAlignment": "right",
+        "numberFormat": "$#,##0.00"
+      },
+      {
+        "id": "tags",
+        "header": "Tags",
+        "ownership": "input",
+        "widthPixels": 150,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "hours",
+        "header": "Hours",
+        "ownership": "input",
+        "widthPixels": 100,
+        "horizontalAlignment": "right",
+        "numberFormat": "0.00"
+      },
+      {
+        "id": "account",
+        "header": "Account",
+        "ownership": "input",
+        "widthPixels": 200,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "accountNumber",
+        "header": "Account #",
+        "ownership": "input",
+        "numberFormat": "@",
+        "widthPixels": 100,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "accountId",
+        "header": "Account ID",
+        "ownership": "input",
+        "numberFormat": "@"
+      },
+      {
+        "id": "transactionId",
+        "header": "Transaction ID",
+        "ownership": "input",
+        "numberFormat": "@"
+      },
+      {
+        "id": "source",
+        "header": "Source",
+        "ownership": "input"
+      },
+      {
+        "id": "sourceTransactionId",
+        "header": "Source Transaction ID",
+        "ownership": "input",
+        "numberFormat": "@"
+      },
+      {
+        "id": "institution",
+        "header": "Institution",
+        "ownership": "input",
+        "widthPixels": 200,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "month",
+        "header": "Month",
+        "ownership": "input",
+        "widthPixels": 100,
+        "horizontalAlignment": "left",
+        "numberFormat": "m/d/yyyy"
+      },
+      {
+        "id": "week",
+        "header": "Week",
+        "ownership": "input",
+        "widthPixels": 100,
+        "horizontalAlignment": "left",
+        "numberFormat": "m/d/yyyy"
+      },
+      {
+        "id": "checkNumber",
+        "header": "Check Number",
+        "ownership": "input",
+        "numberFormat": "@",
+        "widthPixels": 100,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "fullDescription",
+        "header": "Full Description",
+        "ownership": "input",
+        "widthPixels": 300,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "statementDate",
+        "header": "Statement Date",
+        "ownership": "input",
+        "widthPixels": 100,
+        "horizontalAlignment": "left",
+        "numberFormat": "m/d/yyyy"
+      },
+      {
+        "id": "transferId",
+        "header": "Transfer ID",
+        "ownership": "input",
+        "numberFormat": "@"
+      },
+      {
+        "id": "dateAdded",
+        "header": "Date Added",
+        "ownership": "input",
+        "widthPixels": 100,
+        "horizontalAlignment": "left",
+        "numberFormat": "m/d/yyyy"
+      },
+      {
+        "id": "metadata",
+        "header": "Metadata",
+        "ownership": "input",
+        "widthPixels": 300,
+        "horizontalAlignment": "left"
+      }
+    ],
+    "hiddenColumns": [
+      "accountId",
+      "transactionId",
+      "source",
+      "sourceTransactionId",
+      "transferId",
+      "metadata"
+    ]
+  },
+  "validations": [
+    {
+      "id": "transactions-category-list",
+      "target": {
+        "tabId": "transactions",
+        "columnId": "category",
+        "rows": "allocatedDataRows"
+      },
+      "criteria": "range",
+      "arguments": [
+        "categories",
+        "category"
+      ],
+      "allowInvalid": true,
+      "helpText": "Choose a category, or leave this field blank."
+    },
+    {
+      "id": "transactions-id-unique",
+      "target": {
+        "tabId": "transactions",
+        "columnId": "transactionId",
+        "rows": "allocatedDataRows"
+      },
+      "criteria": "customFormula",
+      "arguments": [
+        "=OR(K2=\"\",COUNTIF($K$2:$K$1001,K2)<=1)"
+      ],
+      "allowInvalid": false
+    },
+    {
+      "id": "transactions-source-identity-unique",
+      "target": {
+        "tabId": "transactions",
+        "columnId": "sourceTransactionId",
+        "rows": "allocatedDataRows"
+      },
+      "criteria": "customFormula",
+      "arguments": [
+        "=OR(L2=\"\",M2=\"\",COUNTIFS($L$2:$L$1001,L2,$M$2:$M$1001,M2)<=1)"
+      ],
+      "allowInvalid": false
+    },
+    {
+      "id": "transactions-source-identity-source-unique",
+      "target": {
+        "tabId": "transactions",
+        "columnId": "source",
+        "rows": "allocatedDataRows"
+      },
+      "criteria": "customFormula",
+      "arguments": [
+        "=OR(L2=\"\",M2=\"\",COUNTIFS($L$2:$L$1001,L2,$M$2:$M$1001,M2)<=1)"
+      ],
+      "allowInvalid": false
+    }
+  ]
+}

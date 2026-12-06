@@ -1,0 +1,150 @@
+{
+  "$schema": "../../schema/tab-definition.schema.json",
+  "tab": {
+    "id": "tab-layout",
+    "name": "Tab Layout",
+    "minimumDataRows": 1000,
+    "columns": [
+      {
+        "id": "tab",
+        "header": "Tab",
+        "ownership": "application",
+        "widthPixels": 150,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "tabName",
+        "header": "Tab Name",
+        "ownership": "application",
+        "widthPixels": 150,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "column",
+        "header": "Column",
+        "ownership": "application",
+        "widthPixels": 150,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "header",
+        "header": "Header",
+        "ownership": "application",
+        "widthPixels": 150,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "columnIndex",
+        "header": "Column Index",
+        "ownership": "formula",
+        "widthPixels": 100,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "columnLetter",
+        "header": "Column Letter",
+        "ownership": "formula",
+        "widthPixels": 100,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "reference",
+        "header": "Reference",
+        "ownership": "formula",
+        "widthPixels": 200,
+        "horizontalAlignment": "left"
+      }
+    ]
+  },
+  "formulas": [
+    {
+      "id": "tab-layout-column-index",
+      "target": {
+        "tabId": "tab-layout",
+        "a1": "E2",
+        "rows": "seedRows"
+      },
+      "formula": "=IF(SUMPRODUCT(--EXACT(D2,INDIRECT(\"'\"&SUBSTITUTE(B2,\"'\",\"''\")&\"'!1:1\")))=1,MATCH(TRUE,ARRAYFORMULA(EXACT(D2,INDIRECT(\"'\"&SUBSTITUTE(B2,\"'\",\"''\")&\"'!1:1\"))),0),NA())",
+      "notation": "A1",
+      "coverage": "seedRows"
+    },
+    {
+      "id": "tab-layout-column-letter",
+      "target": {
+        "tabId": "tab-layout",
+        "a1": "F2",
+        "rows": "seedRows"
+      },
+      "formula": "=IF(E2>0,SUBSTITUTE(ADDRESS(1,E2,4),\"1\",\"\"),NA())",
+      "notation": "A1",
+      "coverage": "seedRows"
+    },
+    {
+      "id": "tab-layout-reference",
+      "target": {
+        "tabId": "tab-layout",
+        "a1": "G2",
+        "rows": "seedRows"
+      },
+      "formula": "=IF(F2<>\"\",\"'\"&SUBSTITUTE(B2,\"'\",\"''\")&\"'!\"&F2&\"2:\"&F2,NA())",
+      "notation": "A1",
+      "coverage": "seedRows"
+    }
+  ],
+  "validations": [
+    {
+      "id": "tab-layout-tab-column-and-header-unique-tab",
+      "target": {
+        "tabId": "tab-layout",
+        "a1": "A2:A1001"
+      },
+      "criteria": "customFormula",
+      "arguments": [
+        "=AND(OR(A2=\"\",C2=\"\",COUNTIFS($A$2:$A$1001,A2,$C$2:$C$1001,C2)<=1),OR(A2=\"\",D2=\"\",COUNTIFS($A$2:$A$1001,A2,$D$2:$D$1001,D2)<=1))"
+      ],
+      "allowInvalid": false
+    },
+    {
+      "id": "tab-layout-tab-column-unique-column",
+      "target": {
+        "tabId": "tab-layout",
+        "a1": "C2:C1001"
+      },
+      "criteria": "customFormula",
+      "arguments": [
+        "=OR(A2=\"\",C2=\"\",COUNTIFS($A$2:$A$1001,A2,$C$2:$C$1001,C2)<=1)"
+      ],
+      "allowInvalid": false
+    },
+    {
+      "id": "tab-layout-tab-header-unique-header",
+      "target": {
+        "tabId": "tab-layout",
+        "a1": "D2:D1001"
+      },
+      "criteria": "customFormula",
+      "arguments": [
+        "=OR(A2=\"\",D2=\"\",COUNTIFS($A$2:$A$1001,A2,$D$2:$D$1001,D2)<=1)"
+      ],
+      "allowInvalid": false
+    }
+  ],
+  "warnings": [
+    {
+      "id": "tab-layout-header",
+      "target": {
+        "tabId": "tab-layout",
+        "a1": "A1:G1"
+      },
+      "description": "Common Cents managed headers"
+    },
+    {
+      "id": "tab-layout-mappings",
+      "target": {
+        "tabId": "tab-layout",
+        "a1": "A2:G1001"
+      },
+      "description": "Common Cents Tab Layout mappings and formulas"
+    }
+  ]
+}

@@ -1,41 +1,124 @@
 import Ajv from "ajv";
-import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { readFile, writeFile, mkdir, readdir } from "node:fs/promises";
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const definitionPath = resolve(projectRoot, "src/apps-script/server/workbook-definition.json");
-const schemaPath = resolve(projectRoot, "src/apps-script/server/workbook-definition.schema.json");
+const configDirectory = resolve(projectRoot, "src/apps-script/server/config");
+const tabDefinitionsDirectory = resolve(configDirectory, "tabs");
+const schemaDirectory = resolve(projectRoot, "src/apps-script/server/schema");
+const manifestPath = resolve(configDirectory, "workbook-definition.json");
+const manifestSchemaPath = resolve(schemaDirectory, "workbook-manifest.schema.json");
+const tabSchemaPath = resolve(schemaDirectory, "tab-definition.schema.json");
+const definitionSchemaPath = resolve(schemaDirectory, "workbook-definition.schema.json");
 const outputPath = resolve(projectRoot, "dist/apps-script/server/WorkbookDefinition.js");
-const defaultSchema = JSON.parse(readFileSync(schemaPath, "utf8"));
+const defaultDefinitionSchema = JSON.parse(readFileSync(definitionSchemaPath, "utf8"));
 
-export function validateAndEmbedDefinition(source, schema = defaultSchema) {
-  let definition;
+function validateValue(value, schema, label, ajv = new Ajv({ allErrors: true, strict: true })) {
+  const validate = ajv.compile(schema);
+  if (validate(value)) return;
+
+  const details = validate.errors
+    ?.map((error) => `${error.instancePath || "/"} ${error.message}`)
+    .join("; ");
+  throw new Error(`${label} does not match its JSON Schema: ${details}`);
+}
+
+function parseJson(source, label) {
   try {
-    definition = JSON.parse(source);
+    return JSON.parse(source);
   } catch (error) {
-    throw new Error("workbook definition is not valid JSON", { cause: error });
+    throw new Error(`${label} is not valid JSON`, { cause: error });
   }
+}
 
-  const validate = new Ajv({ allErrors: true, strict: true }).compile(schema);
-  if (!validate(definition)) {
-    const details = validate.errors
-      ?.map((error) => `${error.instancePath || "/"} ${error.message}`)
-      .join("; ");
-    throw new Error(`workbook definition does not match its JSON Schema: ${details}`);
-  }
+async function readJson(path, label) {
+  return parseJson(await readFile(path, "utf8"), label);
+}
 
+export function validateAndEmbedDefinition(source, schema = defaultDefinitionSchema) {
+  const definition = parseJson(source, "workbook definition");
+  validateValue(definition, schema, "workbook definition");
   return `var COMMON_CENTS_WORKBOOK_DEFINITION_JSON = ${JSON.stringify(source)};\n`;
 }
 
+function assertTabScopedEntries(tabId, tabDefinition) {
+  for (const key of ["formulas", "validations", "warnings"]) {
+    for (const entry of tabDefinition[key] ?? []) {
+      if (entry.target.tabId !== tabId) {
+        throw new Error(
+          `${tabId}-definition.json contains a ${key} target for ${entry.target.tabId}.`,
+        );
+      }
+    }
+  }
+  if (tabDefinition.settings?.length && tabId !== "settings") {
+    throw new Error(`${tabId}-definition.json contains Settings rows.`);
+  }
+}
+
 export async function buildWorkbookDefinition() {
-  const [source, schemaText] = await Promise.all([
-    readFile(definitionPath, "utf8"),
-    readFile(schemaPath, "utf8"),
+  const [manifest, manifestSchema, tabSchema, definitionSchema] = await Promise.all([
+    readJson(manifestPath, "workbook manifest"),
+    readJson(manifestSchemaPath, "workbook manifest schema"),
+    readJson(tabSchemaPath, "tab definition schema"),
+    readJson(definitionSchemaPath, "assembled workbook definition schema"),
   ]);
-  const schema = JSON.parse(schemaText);
-  const artifact = validateAndEmbedDefinition(source, schema);
+  const ajv = new Ajv({ allErrors: true, strict: true });
+  ajv.addSchema(definitionSchema, "workbook-definition.schema.json");
+  validateValue(manifest, manifestSchema, "workbook manifest", ajv);
+  const definitionIds = new Set(manifest.tabDefinitions);
+  if (
+    manifest.tabOrder.length !== definitionIds.size ||
+    manifest.tabOrder.some((tabId) => !definitionIds.has(tabId))
+  ) {
+    throw new Error("The workbook manifest tabOrder must contain every tab definition exactly once.");
+  }
+
+  const assembled = {
+    formatVersion: manifest.formatVersion,
+    revision: manifest.revision,
+    presentation: manifest.presentation,
+    tabOrder: manifest.tabOrder,
+    tabs: [],
+    settings: [],
+    formulas: [],
+    validations: [],
+    warnings: [],
+  };
+
+  const configuredTabFiles = new Set(
+    manifest.tabDefinitions.map((tabId) => `${tabId}-definition.json`),
+  );
+  const sourceTabFiles = (await readdir(tabDefinitionsDirectory)).filter((file) =>
+    file.endsWith("-definition.json"),
+  );
+  const unlistedTabFiles = sourceTabFiles.filter((file) => !configuredTabFiles.has(file));
+  if (unlistedTabFiles.length > 0) {
+    throw new Error(`Unlisted tab definition files: ${unlistedTabFiles.join(", ")}.`);
+  }
+
+  for (const tabId of manifest.tabDefinitions) {
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(tabId)) {
+      throw new Error(`Tab definition ID ${tabId} cannot be used as a source filename.`);
+    }
+    const tabPath = resolve(tabDefinitionsDirectory, `${tabId}-definition.json`);
+    const tabDefinition = await readJson(tabPath, `${tabId}-definition.json`);
+    validateValue(tabDefinition, tabSchema, `${tabId}-definition.json`, ajv);
+    if (tabDefinition.tab.id !== tabId) {
+      throw new Error(`${tabId}-definition.json declares tab ID ${tabDefinition.tab.id}.`);
+    }
+    assertTabScopedEntries(tabId, tabDefinition);
+
+    assembled.tabs.push(tabDefinition.tab);
+    for (const key of ["settings", "formulas", "validations", "warnings"]) {
+      assembled[key].push(...(tabDefinition[key] ?? []));
+    }
+  }
+
+  const source = `${JSON.stringify(assembled, null, 2)}\n`;
+  const artifact = validateAndEmbedDefinition(source, definitionSchema);
   await mkdir(dirname(outputPath), { recursive: true });
   await writeFile(outputPath, artifact);
 }

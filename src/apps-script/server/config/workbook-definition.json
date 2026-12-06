@@ -1,0 +1,32 @@
+{
+  "$schema": "../schema/workbook-manifest.schema.json",
+  "formatVersion": 1,
+  "revision": "initial-8",
+  "presentation": {
+    "fontFamily": "Overpass",
+    "fontSize": 10,
+    "textColor": "#1F2937",
+    "headerBackground": "#164E63",
+    "headerTextColor": "#FFFFFF",
+    "rowColors": [
+      "#FFFFFF",
+      "#F1F5F9"
+    ],
+    "frozenHeaderRows": 1,
+    "bandedRows": true
+  },
+  "tabOrder": [
+    "transactions",
+    "categories",
+    "accounts",
+    "settings",
+    "tab-layout"
+  ],
+  "tabDefinitions": [
+    "tab-layout",
+    "transactions",
+    "accounts",
+    "categories",
+    "settings"
+  ]
+}

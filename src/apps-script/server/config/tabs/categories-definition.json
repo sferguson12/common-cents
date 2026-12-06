@@ -1,0 +1,321 @@
+{
+  "$schema": "../../schema/tab-definition.schema.json",
+  "tab": {
+    "id": "categories",
+    "name": "Categories",
+    "minimumDataRows": 1000,
+    "columns": [
+      {
+        "id": "category",
+        "header": "Category",
+        "ownership": "input",
+        "widthPixels": 150,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "group",
+        "header": "Group",
+        "ownership": "input",
+        "widthPixels": 150,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "type",
+        "header": "Type",
+        "ownership": "input",
+        "widthPixels": 100,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "visibility",
+        "header": "Visibility",
+        "ownership": "input",
+        "widthPixels": 100,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "note",
+        "header": "Note",
+        "ownership": "input",
+        "widthPixels": 300,
+        "horizontalAlignment": "left"
+      }
+    ],
+    "seedRows": [
+      {
+        "key": "Paycheck",
+        "values": {
+          "category": "Paycheck",
+          "group": "Income",
+          "type": "Income",
+          "visibility": "Show",
+          "note": ""
+        }
+      },
+      {
+        "key": "Interest",
+        "values": {
+          "category": "Interest",
+          "group": "Income",
+          "type": "Income",
+          "visibility": "Show",
+          "note": ""
+        }
+      },
+      {
+        "key": "Other Income",
+        "values": {
+          "category": "Other Income",
+          "group": "Income",
+          "type": "Income",
+          "visibility": "Show",
+          "note": ""
+        }
+      },
+      {
+        "key": "Housing",
+        "values": {
+          "category": "Housing",
+          "group": "Home",
+          "type": "Expense",
+          "visibility": "Show",
+          "note": ""
+        }
+      },
+      {
+        "key": "Utilities",
+        "values": {
+          "category": "Utilities",
+          "group": "Home",
+          "type": "Expense",
+          "visibility": "Show",
+          "note": ""
+        }
+      },
+      {
+        "key": "Groceries",
+        "values": {
+          "category": "Groceries",
+          "group": "Food",
+          "type": "Expense",
+          "visibility": "Show",
+          "note": ""
+        }
+      },
+      {
+        "key": "Dining Out",
+        "values": {
+          "category": "Dining Out",
+          "group": "Food",
+          "type": "Expense",
+          "visibility": "Show",
+          "note": ""
+        }
+      },
+      {
+        "key": "Transportation",
+        "values": {
+          "category": "Transportation",
+          "group": "Transportation",
+          "type": "Expense",
+          "visibility": "Show",
+          "note": ""
+        }
+      },
+      {
+        "key": "Healthcare",
+        "values": {
+          "category": "Healthcare",
+          "group": "Health",
+          "type": "Expense",
+          "visibility": "Show",
+          "note": ""
+        }
+      },
+      {
+        "key": "Insurance",
+        "values": {
+          "category": "Insurance",
+          "group": "Health",
+          "type": "Expense",
+          "visibility": "Show",
+          "note": ""
+        }
+      },
+      {
+        "key": "Personal Care",
+        "values": {
+          "category": "Personal Care",
+          "group": "Personal",
+          "type": "Expense",
+          "visibility": "Show",
+          "note": ""
+        }
+      },
+      {
+        "key": "Household",
+        "values": {
+          "category": "Household",
+          "group": "Home",
+          "type": "Expense",
+          "visibility": "Show",
+          "note": ""
+        }
+      },
+      {
+        "key": "Shopping",
+        "values": {
+          "category": "Shopping",
+          "group": "Personal",
+          "type": "Expense",
+          "visibility": "Show",
+          "note": ""
+        }
+      },
+      {
+        "key": "Entertainment",
+        "values": {
+          "category": "Entertainment",
+          "group": "Lifestyle",
+          "type": "Expense",
+          "visibility": "Show",
+          "note": ""
+        }
+      },
+      {
+        "key": "Travel",
+        "values": {
+          "category": "Travel",
+          "group": "Lifestyle",
+          "type": "Expense",
+          "visibility": "Show",
+          "note": ""
+        }
+      },
+      {
+        "key": "Education",
+        "values": {
+          "category": "Education",
+          "group": "Lifestyle",
+          "type": "Expense",
+          "visibility": "Show",
+          "note": ""
+        }
+      },
+      {
+        "key": "Childcare",
+        "values": {
+          "category": "Childcare",
+          "group": "Family",
+          "type": "Expense",
+          "visibility": "Show",
+          "note": ""
+        }
+      },
+      {
+        "key": "Pets",
+        "values": {
+          "category": "Pets",
+          "group": "Family",
+          "type": "Expense",
+          "visibility": "Show",
+          "note": ""
+        }
+      },
+      {
+        "key": "Gifts & Donations",
+        "values": {
+          "category": "Gifts & Donations",
+          "group": "Family",
+          "type": "Expense",
+          "visibility": "Show",
+          "note": ""
+        }
+      },
+      {
+        "key": "Taxes",
+        "values": {
+          "category": "Taxes",
+          "group": "Financial",
+          "type": "Expense",
+          "visibility": "Show",
+          "note": ""
+        }
+      },
+      {
+        "key": "Fees",
+        "values": {
+          "category": "Fees",
+          "group": "Financial",
+          "type": "Expense",
+          "visibility": "Show",
+          "note": ""
+        }
+      },
+      {
+        "key": "Other Expense",
+        "values": {
+          "category": "Other Expense",
+          "group": "Other",
+          "type": "Expense",
+          "visibility": "Show",
+          "note": ""
+        }
+      },
+      {
+        "key": "Transfer",
+        "values": {
+          "category": "Transfer",
+          "group": "Transfers",
+          "type": "Transfer",
+          "visibility": "Show",
+          "note": ""
+        }
+      }
+    ]
+  },
+  "validations": [
+    {
+      "id": "categories-name-unique",
+      "target": {
+        "tabId": "categories",
+        "columnId": "category",
+        "rows": "allocatedDataRows"
+      },
+      "criteria": "customFormula",
+      "arguments": [
+        "=OR(A2=\"\",SUMPRODUCT(--(LOWER($A$2:$A$1001)=LOWER(A2)))<=1)"
+      ],
+      "allowInvalid": false
+    },
+    {
+      "id": "categories-type-list",
+      "target": {
+        "tabId": "categories",
+        "columnId": "type",
+        "rows": "allocatedDataRows"
+      },
+      "criteria": "list",
+      "values": [
+        "Income",
+        "Expense",
+        "Transfer"
+      ],
+      "allowInvalid": false
+    },
+    {
+      "id": "categories-visibility-list",
+      "target": {
+        "tabId": "categories",
+        "columnId": "visibility",
+        "rows": "allocatedDataRows"
+      },
+      "criteria": "list",
+      "values": [
+        "Show",
+        "Hide"
+      ],
+      "allowInvalid": false
+    }
+  ]
+}

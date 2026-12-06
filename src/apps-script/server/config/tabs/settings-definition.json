@@ -1,0 +1,85 @@
+{
+  "$schema": "../../schema/tab-definition.schema.json",
+  "tab": {
+    "id": "settings",
+    "name": "Settings",
+    "minimumDataRows": 1000,
+    "columns": [
+      {
+        "id": "setting",
+        "header": "Setting",
+        "ownership": "application",
+        "widthPixels": 200,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "value",
+        "header": "Value",
+        "ownership": "input",
+        "widthPixels": 150,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "description",
+        "header": "Description",
+        "ownership": "application",
+        "widthPixels": 600,
+        "horizontalAlignment": "left"
+      }
+    ]
+  },
+  "settings": [
+    {
+      "name": "Hourly Rate",
+      "description": "Current hourly earnings used to calculate the working hours represented by a transaction.",
+      "valueType": "number",
+      "numberFormat": "$#,##0.00",
+      "validation": {
+        "id": "hourly-rate-numeric-type",
+        "criteria": "customFormula",
+        "arguments": [
+          "=OR(B2=\"\",ISNUMBER(B2))"
+        ],
+        "allowInvalid": false,
+        "helpText": "Enter a number or leave this setting blank."
+      }
+    }
+  ],
+  "validations": [
+    {
+      "id": "settings-name-unique",
+      "target": {
+        "tabId": "settings",
+        "columnId": "setting",
+        "rows": "allocatedDataRows"
+      },
+      "criteria": "customFormula",
+      "arguments": [
+        "=OR(A2=\"\",SUMPRODUCT(--(LOWER($A$2:$A$1001)=LOWER(A2)))<=1)"
+      ],
+      "allowInvalid": false
+    }
+  ],
+  "warnings": [
+    {
+      "id": "settings-name",
+      "target": {
+        "tabId": "settings",
+        "rows": "setting",
+        "rowKey": "Hourly Rate",
+        "columnId": "setting"
+      },
+      "description": "Common Cents setting names"
+    },
+    {
+      "id": "settings-description",
+      "target": {
+        "tabId": "settings",
+        "rows": "setting",
+        "rowKey": "Hourly Rate",
+        "columnId": "description"
+      },
+      "description": "Common Cents setting descriptions"
+    }
+  ]
+}
