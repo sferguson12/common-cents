@@ -7,6 +7,7 @@ import { compile } from "sass";
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const clientDirectory = join(projectRoot, "src", "apps-script", "client");
 const dialogsDirectory = join(clientDirectory, "dialogs");
+const sharedFontLinksFile = join(clientDirectory, "shared-font-links.html");
 const outputDirectory = join(projectRoot, "dist", "apps-script");
 
 if (!outputDirectory.startsWith(`${projectRoot}${sep}`)) {
@@ -34,6 +35,7 @@ function insertAsset(html, marker, content) {
 const entries = await readdir(dialogsDirectory, { withFileTypes: true });
 const dialogDirectories = entries.filter((entry) => entry.isDirectory());
 const outputNames = new Set();
+const sharedFontLinks = await readFile(sharedFontLinksFile, "utf8");
 
 for (const entry of dialogDirectories) {
   const dialogName = entry.name;
@@ -72,7 +74,11 @@ for (const entry of dialogDirectories) {
   }
 
   const dialogHtml = insertAsset(
-    insertAsset(template, `${markerPrefix}_STYLES`, `<style>\n${css}\n</style>`),
+    insertAsset(
+      insertAsset(template, "SHARED_FONT_LINKS", sharedFontLinks.trim()),
+      `${markerPrefix}_STYLES`,
+      `<style>\n${css}\n</style>`,
+    ),
     `${markerPrefix}_SCRIPT`,
     `<script>\n${script}\n</script>`,
   );

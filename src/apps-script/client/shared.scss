@@ -13,8 +13,10 @@ $color-border: rgba($color-text, 0.18);
 
 html,
 body {
+  height: 100%;
   margin: 0;
   font-family: Overpass, Arial, sans-serif;
+  font-size: 13px;
   color: $color-text;
 }
 

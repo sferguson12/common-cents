@@ -52,7 +52,7 @@ function startProgressPolling(runId: string): void {
   stopProgressPolling();
   activeRunId = runId;
   pollProgress(runId);
-  progressPollTimer = window.setInterval(() => pollProgress(runId), 1200);
+  progressPollTimer = window.setInterval(() => pollProgress(runId), 4000);
 }
 
 cancelButton?.addEventListener("click", () => google.script.host.close());
