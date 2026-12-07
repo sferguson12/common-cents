@@ -14,7 +14,7 @@ The approved Accounts structure and declarative column requirements are inputs t
 
 ## Requirements and related designs
 
-The initial Accounts schema has the 15 columns listed below. `Account ID` is the stable internal identity of an account, independent of its name and external provider identity. `Source Type` identifies whether account data came from Plaid or a CSV upload; `Source` and `Source Account ID` describe an optional external association. `Type`, `Class`, and `Group` have distinct meanings.
+The initial Accounts schema has the 15 columns listed below. `Account ID` is the stable internal identity of an account, independent of its name and external provider identity. `Source Type` identifies whether account data is maintained manually, supplied by Plaid, or uploaded from CSV; `Source` and `Source Account ID` describe an optional external association. `Type`, `Class`, and `Group` have distinct meanings.
 
 The [Transactions design](0001-transactions-tab.md) defines `Account ID`, `Account`, `Account #`, and `Institution` on each transaction. Its display fields represent snapshots associated with the transaction; the stable relationship is `Account ID`. The [Tab Layout design](0005-tab-layout-tab.md) defines the logical reference contract. The Accounts JSON definition owns its logical column identifiers and displayed headers; bootstrap derives the mapping rows from it, and runtime consumers access mapped fields through `COLUMN_REF`.
 
@@ -28,7 +28,7 @@ Use one `Accounts` sheet as the canonical account registry, with headers in row 
 | 2             | Account #         | Optional masked account number for display. A full financial account number does not belong in this field.                                                                                          |
 | 3             | Account ID        | Stable, unique internal identifier for the account. It remains the same when account details or external associations change.                                                                       |
 | 4             | Institution       | Optional human-readable financial institution name. It is descriptive, not account identity.                                                                                                        |
-| 5             | Source Type       | Identifies account data supplied by Plaid or uploaded from a CSV file. Select `Plaid` for Plaid-provided account data and `CSV` for CSV-uploaded data.                                              |
+| 5             | Source Type       | Select `Manual` for manually maintained account data, `Plaid` for Plaid-provided data, or `CSV` for CSV-uploaded data.                                                                              |
 | 6             | Type              | User-defined description of the kind of financial account, such as checking, savings, IRA, 401(k), credit card, or loan. It has no fixed allowed-value list, enum validation, or application logic. |
 | 7             | Class             | User-selected classification of the account as `Asset` or `Liability`. Bootstrap does not set a default or infer it from Type.                                                                      |
 | 8             | Group             | Optional user-defined text grouping of accounts for organization or reporting. It has no enum or list validation and no application logic.                                                          |
@@ -42,7 +42,9 @@ Use one `Accounts` sheet as the canonical account registry, with headers in row 
 
 Names and institution labels are descriptive fields, not identifiers. Store account IDs and masked account numbers as text so their meaning is not tied to numeric formatting. `Closed Date` and `Date Added` represent calendar dates, not times of day. When metadata is used, its fields need defined meaning and ownership.
 
-`Source Type` is distinct from `Type`: the former records whether account data came from Plaid or CSV, while the latter is user-defined account-kind text. `Class` remains a separate user-selected `Asset` or `Liability` value.
+`Source Type` is distinct from `Type`: the former records whether account data is maintained manually or supplied through Plaid or CSV, while the latter is user-defined account-kind text. `Class` remains a separate user-selected `Asset` or `Liability` value.
+
+`Manual` supports accounts maintained without Plaid or CSV, such as an asset whose value the user tracks manually. Valuation history and balance reporting remain outside the Accounts registry. Account `Source Type` describes account data provenance; `Transactions.Source` describes the provenance of each transaction.
 
 ## Account identity and transaction relationship
 
@@ -71,7 +73,7 @@ These boundaries keep the account registry focused on account information and le
 ## Assumptions and open decisions
 
 - The 15 columns above are the initial schema. The design adds no speculative provider, balance, or lifecycle columns.
-- `Source Type` is selected from `Plaid` and `CSV` for externally supplied account data.
+- `Source Type` is selected from `Manual`, `Plaid`, and `CSV`, with list validation.
 - `Type` and `Group` are user-defined text and receive no enum/list validation or application logic.
 - `Class` is selected by the user as `Asset` or `Liability`; bootstrap applies no default and does not infer it from Type. Any Plaid-derived Class suggestion flow is outside this design.
 - The uniqueness scope and lifecycle semantics for the optional external identity pair remain unresolved and belong to a later provider-integration design.
