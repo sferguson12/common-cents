@@ -12,6 +12,8 @@ Implement only what the design specifies and what is necessary to fulfill its st
 
 Follow the established project conventions and approved decisions. Keep changes scoped, avoid speculative features and dependencies, and do not commit, push, merge, deploy, provision infrastructure, or modify the GitHub issue. Do not include credentials, secrets, or financial data.
 
+For Apps Script dialog styling, put reusable field layout and control styles in `src/apps-script/client/shared.scss`. Use shared color variables from that file; dialog-specific SCSS must not define local colors. Keep dialog-specific SCSS limited to layout unique to that dialog, and promote repeated form-field styles to the shared stylesheet.
+
 Choose the simplest implementation that fully supports the stated requirements. Do not add abstractions, compatibility paths, or optimizations for hypothetical future use cases. Treat the Rule of Three as a guide before refactoring repeated code into a shared abstraction. Apply SOLID principles where they improve the required design; do not use them to justify extra layers or complexity.
 
 For each behavior change, write a test that captures the required behavior and run it before changing production code. Confirm that it fails for the expected reason, then make the implementation change and run the test again to confirm it passes. The passing result must demonstrate the behavior introduced by the code change. Never change a private method to public solely to make it testable; test through the appropriate public behavior or use another design that preserves encapsulation.

@@ -1,6 +1,9 @@
 /* Shared baseline styles for all Apps Script dialogs. */
 $color-text: #1f2937;
+$color-muted-text: #475569;
 $color-primary: #164e63;
+$color-error: #b91c1c;
+$color-success: #166534;
 $color-surface: #ffffff;
 $color-subtle-surface: #f1f5f9;
 $color-border: rgba($color-text, 0.18);
@@ -25,6 +28,47 @@ input,
 select,
 textarea {
   font: inherit;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field label {
+  font-weight: 600;
+}
+
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid $color-border;
+  border-radius: 4px;
+  background: $color-surface;
+  color: $color-text;
+}
+
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  outline: 2px solid $color-primary;
+  outline-offset: -1px;
+}
+
+.field-help {
+  color: $color-muted-text;
+}
+
+.error {
+  color: $color-error;
+}
+
+.success {
+  color: $color-success;
 }
 
 .actions {

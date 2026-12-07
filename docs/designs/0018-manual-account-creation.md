@@ -1,0 +1,58 @@
+# Manual account creation
+
+**Status** — Proposal requiring human review and approval before implementation.
+
+**Related issue** — [#18 — Design manual Account creation](https://github.com/sferguson12/common-cents/issues/18)
+
+## Scope and requirements
+
+Add a spreadsheet dialog for creating a manual account. A successful save adds one row to the workbook's account registry. Account creation ends at registration. Balances, account editing and closure, and provider linking remain outside this workflow.
+
+Issue #18 requires validation, logical column references, a generated `Account ID`, `Source` set to the user's selection of `Manual` or `CSV`, `Visibility` set to `Show`, and a populated `Date Added`. Plaid account creation is outside this dialog. Account registration creates no initial balance. For manual entry, the account number is optional free-form text and is stored as entered. Masked account numbers describe the intended Plaid-provided value; the manual dialog does not require masking or guarantee that an entered value is masked.
+
+The Accounts schema defines a stable ID independent of the account's name, institution, or source. Names may repeat, Institution is optional, Type is user-defined text, and the user selects `Asset` or `Liability` for Class. The workbook configuration owns the logical column IDs, formats, validations, and allocated row count. Managed tabs have headers in row 1 and data starting in row 2. Physical renames and column moves use the Tab Layout mapping contract. See the [Accounts design](0002-accounts-tab.md), [Accounts configuration](../../src/apps-script/server/config/tabs/accounts-definition.json), and [Tab Layout design](0005-tab-layout-tab.md).
+
+## Proposed dialog
+
+Open **Common Cents → Add Account…** as an HTML modal using the existing menu and dialog conventions. The client submits only the six form fields to a bound Apps Script server function using `google.script.run`. All validation and creation decisions are enforced on the server. See the [source layout](../source-layout.md) and [Apps Script dialog communication guide](https://developers.google.com/apps-script/guides/html/communication).
+
+| Dialog field   | Logical column ID | Proposed input and storage                                                                                                                                     |
+| -------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Account name   | `name`            | Required text. Trim outer whitespace and allow duplicate names.                                                                                                |
+| Account number | `accountNumber`   | Optional free-form text. Preserve the value exactly as entered; do not mask, normalize, or validate its format. The user may enter a masked or unmasked value. |
+| Institution    | `institution`     | Optional text. Trim outer whitespace.                                                                                                                          |
+| Source         | `source`          | Required selection of `Manual` or `CSV`. Plaid accounts are created through the Plaid workflow.                                                                |
+| Type           | `type`            | Required free text. Trim outer whitespace. The dialog requires a description of the account kind and accepts the user's wording.                               |
+| Class          | `class`           | Required selection of `Asset` or `Liability`. Start with no selection.                                                                                         |
+
+Label the field to make clear that its value is stored as entered and may contain an unmasked account number. The client and server validate required fields and payload types, but apply no account-number format or masking rule. Fields controlled by the server are absent from the form payload.
+
+Disable submission while the save is pending. After a confirmed save, show “Account added,” clear the form, and focus Account name for the next entry. On validation or a prewrite failure, retain the form values and explain how to correct the problem. If the request fails during the write or the dialog loses the response, tell the user to check the Accounts tab before submitting again. The dialog does not retry automatically.
+
+## Logical column resolution
+
+The server needs writable Apps Script `Range` coordinates for the logical `accounts` fields. Apps Script resolves those fields through a server adapter over Tab Layout's fixed A:G mapping table. This is the server-side interface to the layout metadata; spreadsheet formulas continue to use the Sheets named function `COLUMN_REF(tab_id, column_id)`. `COLUMN_REF` runs in the Sheets formula engine. The documented Apps Script method `getRangeByName` resolves a named _range_, and the Spreadsheet service documents no direct way to invoke a named _function_ and obtain a writable `Range`. The bootstrap can complete before `COLUMN_REF` is installed. See the [Tab Layout design](0005-tab-layout-tab.md), [bootstrap design](0007-spreadsheet-bootstrap.md), [Google Sheets named functions](https://support.google.com/docs/answer/12504534), and [Apps Script Spreadsheet reference](<https://developers.google.com/apps-script/reference/spreadsheet/spreadsheet#getRangeByName(String)>).
+
+The adapter looks up each unique `(Tab, Column)` pair in the fixed A:G table. It uses the mapped `Tab Name` and computed one-based `Column Index` to obtain the sheet and writable range. Tab Layout is authoritative: do not cross-check the mapped name against a separately stored sheet ID or the configured physical name. If the owner consistently maps Accounts fields to a different sheet, account creation follows that mapping; detecting such a self-consistent but unintended mapping is out of scope. Reject missing, ambiguous, out-of-bounds, or overlapping mappings, and require each result to identify a single-column data range beginning at row 2. Resolve the complete configured Accounts mapping on every submission, including fields that start blank, so supported tab renames and column reorders take effect. Report setup or mapping errors before writing. Verify the adapter against a synthetic workbook before implementation, including renamed tabs and headers and missing or ambiguous mappings. Spreadsheet formulas continue to use `COLUMN_REF`. See the [Google Sheets functions list](https://support.google.com/docs/table/25273) and [Apps Script Sheet reference](https://developers.google.com/apps-script/reference/spreadsheet/sheet).
+
+## Proposed save operation
+
+1. Validate and normalize the payload before inspecting the workbook.
+2. Resolve the Accounts data columns and allocated data extent. Scan the allocated rows from row 2 and select the first row whose mapped `name` and `accountId` values are both blank. If either value is present, skip that row without inspecting its other cells or validating the account. If both keys are blank, use that row even if other mapped cells contain leftover values; the account write replaces all mapped cells in the selected row. Ignore rows beyond the configured allocation. If no allocated row has both keys blank, report that no account row is available; automatic row growth is outside this proposal. Account creation does not sort the Accounts sheet; the owner can sort it when desired.
+3. Generate an opaque UUID with `Utilities.getUuid()` and store it as text. An unprefixed UUID keeps identity independent of `Source`, which records provenance. See [Apps Script Utilities](<https://developers.google.com/apps-script/reference/utilities/utilities#getUuid()>).
+4. Build the row using the resolved positions. Write the validated form values, generated ID, the selected `source` (`Manual` or `CSV`), `visibility = Show`, and `dateAdded`. Compute Date Added from the calendar day at save time in the workbook's time zone and store its integer Sheets date serial using the existing date format. Leave `group`, `sourceConnectionId`, `sourceAccountId`, `closedDate`, `note`, and `metadata` blank. See [Apps Script workbook time zones](<https://developers.google.com/apps-script/reference/spreadsheet/spreadsheet#getSpreadsheetTimeZone()>) and [Google Sheets date formats](https://developers.google.com/workspace/sheets/api/guides/formats#about_date_and_time_values).
+5. Write the new account's mapped cells in the selected row, replacing any existing mapped-cell contents there and preserving unmapped cells. Do not inspect or rewrite other account rows. Treat successful write calls and `SpreadsheetApp.flush()` as success; do not read the row back to confirm those writes. If a request loses its response after the write, it may have committed. See the [Apps Script Range reference](<https://developers.google.com/apps-script/reference/spreadsheet/range#setValues(Object)>).
+
+## Data protection
+
+Keep account details in the bound dialog, its Apps Script request, and the owner's spreadsheet. Use the existing spreadsheet and container UI scopes. Avoid persisting form input in browser storage or document properties. Keep submitted values out of logs, status messages, and exception details. Return a small outcome with field identifiers or safe user messages as needed. See the [Apps Script manifest](../../appsscript.json).
+
+Write user text as literal cell content and display messages as text. `Range.setValues` interprets a string starting with `=` as a formula. The workbook's bootstrap already escapes a leading `=` for literal input. Verify that equivalent handling in the account write preserves the entered text and does not create a formula. See the [Apps Script Range reference](<https://developers.google.com/apps-script/reference/spreadsheet/range#setValues(Object)>).
+
+## Review and validation
+
+Review the proposed field requirements, unprefixed ID, free-form account number handling, append-at-bottom behavior, and allocated-row behavior before implementation. Optional Institution follows the registry schema. Free-text Type and an explicit Class selection follow the workbook contract. Requiring Type in this dialog is a proposed form rule.
+
+Validate the server adapter in a synthetic workbook with an initialized but empty registry, then with renamed tabs and headers, reordered columns, and missing, ambiguous, or internally inconsistent mappings. Do not require rejecting a self-consistent mapping solely because its mapped sheet name differs from the configured Accounts name. Account creation must not depend on `COLUMN_REF` being installed because Apps Script resolves fields through Tab Layout directly.
+
+For implementation, cover client pending and error states, server validation, Account ID generation, first-available-row selection by the mapped Account Name and Account ID cells, preservation of other rows and unmapped cells, and a full allocation. Check that prewrite failures leave the workbook unchanged. Use synthetic workbook cases for literal formula-looking text, arbitrary account-number text, differing script and spreadsheet time zones near midnight, a row with only one key present (which must be skipped), a row with both keys blank but other mapped values present (which must be reused and overwritten), unrelated data between mapped columns, and a full allocation. Confirm that success creates the account without writing a balance or transaction. The documentation establishes the platform APIs. No workbook experiment has been performed for this proposal.

@@ -1,12 +1,11 @@
 export {};
 
 type BootstrapResult = { status: string; message: string };
-type InitializationProgress = { runId: string; message: string } | null;
 type GoogleScriptRunner = {
   withSuccessHandler: <T>(handler: (result: T) => void) => GoogleScriptRunner;
   withFailureHandler: (handler: () => void) => GoogleScriptRunner;
-  initializeSpreadsheet: (runId: string) => void;
-  getSpreadsheetInitializationStatus: (runId: string) => void;
+  initializeSpreadsheet: () => void;
+  getSpreadsheetInitializationStatus: () => void;
 };
 
 declare const google: {
@@ -19,40 +18,35 @@ declare const google: {
 const initializeButton = document.querySelector<HTMLButtonElement>("#initialize");
 const cancelButton = document.querySelector<HTMLButtonElement>("#cancel");
 const statusElement = document.querySelector<HTMLElement>("#status");
-let activeRunId: string | null = null;
 let progressPollTimer: number | null = null;
 let progressRequestInFlight = false;
-
-function createRunId(): string {
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
-}
+let progressPolling = false;
 
 function stopProgressPolling(): void {
   if (progressPollTimer !== null) window.clearInterval(progressPollTimer);
   progressPollTimer = null;
-  activeRunId = null;
+  progressPolling = false;
 }
 
-function pollProgress(runId: string): void {
-  if (progressRequestInFlight || activeRunId !== runId) return;
+function pollProgress(): void {
+  if (progressRequestInFlight || !progressPolling || !statusElement) return;
   progressRequestInFlight = true;
   google.script.run
-    .withSuccessHandler((progress: InitializationProgress) => {
+    .withSuccessHandler((progress: string | null) => {
       progressRequestInFlight = false;
-      if (activeRunId !== runId || progress?.runId !== runId || !statusElement) return;
-      statusElement.textContent = progress.message;
+      if (progressPolling && progress) statusElement.textContent = progress;
     })
     .withFailureHandler(() => {
       progressRequestInFlight = false;
     })
-    .getSpreadsheetInitializationStatus(runId);
+    .getSpreadsheetInitializationStatus();
 }
 
-function startProgressPolling(runId: string): void {
+function startProgressPolling(): void {
   stopProgressPolling();
-  activeRunId = runId;
-  pollProgress(runId);
-  progressPollTimer = window.setInterval(() => pollProgress(runId), 4000);
+  progressPolling = true;
+  pollProgress();
+  progressPollTimer = window.setInterval(pollProgress, 4000);
 }
 
 cancelButton?.addEventListener("click", () => google.script.host.close());
@@ -63,7 +57,6 @@ initializeButton?.addEventListener("click", () => {
   initializeButton.disabled = true;
   if (cancelButton) cancelButton.disabled = true;
   statusElement.textContent = "Checking the workbook definition…";
-  const runId = createRunId();
 
   google.script.run
     .withSuccessHandler((result: BootstrapResult) => {
@@ -79,7 +72,7 @@ initializeButton?.addEventListener("click", () => {
       initializeButton.disabled = false;
       if (cancelButton) cancelButton.disabled = false;
     })
-    .initializeSpreadsheet(runId);
+    .initializeSpreadsheet();
 
-  startProgressPolling(runId);
+  startProgressPolling();
 });

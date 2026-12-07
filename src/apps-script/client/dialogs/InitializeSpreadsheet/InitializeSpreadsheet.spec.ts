@@ -66,13 +66,11 @@ describe("InitializeSpreadsheet dialog", () => {
         calls[calls.length - 1].failure = handler;
         return runner;
       },
-      initializeSpreadsheet(runId: string) {
+      initializeSpreadsheet() {
         calls[calls.length - 1].method = "initializeSpreadsheet";
-        calls[calls.length - 1].args = [runId];
       },
-      getSpreadsheetInitializationStatus(runId: string) {
+      getSpreadsheetInitializationStatus() {
         calls[calls.length - 1].method = "getSpreadsheetInitializationStatus";
-        calls[calls.length - 1].args = [runId];
       },
     };
     const googleStub = { script: { host: { close }, run: runner } };
@@ -85,19 +83,19 @@ describe("InitializeSpreadsheet dialog", () => {
 
   afterEach(() => vi.unstubAllGlobals());
 
-  it("starts initialization and polls progress for the same run", () => {
+  it("starts initialization and polls the current progress", () => {
     initializeButton.listeners.click();
 
     expect(initializeButton.disabled).toBe(true);
     expect(cancelButton.disabled).toBe(true);
     expect(statusElement.textContent).toBe("Checking the workbook definition…");
     expect(calls[0].method).toBe("initializeSpreadsheet");
-    expect(calls[0].args?.[0]).toEqual(expect.any(String));
     expect(calls[1].method).toBe("getSpreadsheetInitializationStatus");
-    expect(calls[1].args).toEqual(calls[0].args);
+    expect(calls[0].args).toBeUndefined();
+    expect(calls[1].args).toBeUndefined();
     expect(intervals).toHaveLength(1);
 
-    calls[1].success?.({ runId: calls[0].args?.[0], message: "Creating tabs…" });
+    calls[1].success?.("Creating tabs…");
     expect(statusElement.textContent).toBe("Creating tabs…");
   });
 
@@ -124,12 +122,12 @@ describe("InitializeSpreadsheet dialog", () => {
     expect(cancelButton.disabled).toBe(false);
   });
 
-  it("ignores progress returned for a stale run", () => {
+  it("ignores progress returned after initialization completes", () => {
     initializeButton.listeners.click();
-    const before = statusElement.textContent;
+    calls[0].success?.({ status: "created", message: "Spreadsheet initialized." });
 
-    calls[1].success?.({ runId: "another-run", message: "Stale progress" });
+    calls[1].success?.("Stale progress");
 
-    expect(statusElement.textContent).toBe(before);
+    expect(statusElement.textContent).toBe("Spreadsheet initialized.");
   });
 });

@@ -36,8 +36,8 @@
         "horizontalAlignment": "left"
       },
       {
-        "id": "sourceType",
-        "header": "Source Type",
+        "id": "source",
+        "header": "Source",
         "ownership": "input",
         "widthPixels": 100,
         "horizontalAlignment": "left"
@@ -71,8 +71,8 @@
         "horizontalAlignment": "left"
       },
       {
-        "id": "source",
-        "header": "Source",
+        "id": "sourceConnectionId",
+        "header": "Source Connection ID",
         "ownership": "input",
         "widthPixels": 100,
         "horizontalAlignment": "left"
@@ -120,10 +120,10 @@
   },
   "validations": [
     {
-      "id": "accounts-source-type-list",
+      "id": "accounts-source-list",
       "target": {
         "tabId": "accounts",
-        "columnId": "sourceType",
+        "columnId": "source",
         "rows": "allocatedDataRows"
       },
       "criteria": "list",

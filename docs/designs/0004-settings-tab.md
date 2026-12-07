@@ -48,7 +48,7 @@ Place the exact headers in row 1 of `Settings`, in the supplied order, with one 
 | 2             | Value       | User-configurable native cell value. Its type, initial value (if any), display format, and validation come from the setting's JSON definition. |
 | 3             | Description | Application-defined literal text explaining the setting's effect. It is protected metadata, not a lookup key or executable configuration.      |
 
-The Settings JSON definition owns the logical IDs and displayed headers for `Setting`, `Value`, and `Description`, and supplies these columns to Tab Layout. Runtime consumers resolve them through `COLUMN_REF`; they do not discover columns by direct registry reads or use fixed column letters.
+The Settings JSON definition owns the logical IDs and displayed headers for `Setting`, `Value`, and `Description`, and supplies these columns to Tab Layout. Apps Script resolves these fields through Tab Layout's fixed mapping table; spreadsheet formulas use `COLUMN_REF`. Neither relies on fixed data-column positions or displayed headers as identifiers.
 
 An empty row is unused space, not a setting. A row with no Setting and a populated Value or Description is malformed; it must not be assigned an implicit key. User-created rows do not define supported application settings. Readers request names from application definitions and do not execute or interpret unknown names. Reading the sheet does not delete or repair user content.
 
@@ -80,7 +80,7 @@ Reject invalid entries according to each setting's declared type and validation.
 
 Use the following logical flow for application access:
 
-1. Resolve the `Setting` and `Value` ranges through `COLUMN_REF` and identify the requested application-defined setting name.
+1. Resolve the `Setting` and `Value` ranges through the Apps Script Tab Layout adapter and identify the requested application-defined setting name.
 2. Find matching Setting rows using the agreed identity rule, independently of row order.
 3. Require exactly one match, read its Value as a native value, and validate it against the application definition.
 4. Return the validated value to the consuming operation. Report a missing, duplicate, or invalid required setting instead of selecting the first match or inventing a value.

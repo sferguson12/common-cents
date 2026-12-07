@@ -53,8 +53,16 @@
         "ownership": "formula",
         "widthPixels": 200,
         "horizontalAlignment": "left"
+      },
+      {
+        "id": "schemaHash",
+        "header": "Schema Hash",
+        "ownership": "application",
+        "widthPixels": 400,
+        "horizontalAlignment": "left"
       }
-    ]
+    ],
+    "hiddenColumns": ["schemaHash"]
   },
   "formulas": [
     {

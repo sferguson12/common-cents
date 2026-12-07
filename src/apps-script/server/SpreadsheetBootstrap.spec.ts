@@ -1,81 +1,70 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import "./SpreadsheetBootstrapEngine";
-import "./SpreadsheetBootstrap";
-
-const bootstrapGlobals = globalThis as Record<string, unknown>;
-const initialize = bootstrapGlobals.initializeSpreadsheet as (runId?: string) => {
-  status: string;
-  message: string;
-};
-const getStatus = bootstrapGlobals.getSpreadsheetInitializationStatus as (
-  runId: string,
-) => { runId: string; message: string } | null;
+import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
+import {
+  makeSpreadsheetBootstrapEnvironment,
+  type GetSpreadsheetInitializationStatus,
+  type InitializeSpreadsheet,
+} from "./shared/testing/testHarness";
 
 describe("SpreadsheetBootstrap entry points", () => {
   let properties: Map<string, string>;
-  let released: ReturnType<typeof vi.fn>;
-  let tryLock: ReturnType<typeof vi.fn>;
-  let setProperty: ReturnType<typeof vi.fn>;
+  let setProperty: Mock<(key: string, value: string) => void>;
+  let serverGlobals: Record<string, unknown>;
+  let initialize: InitializeSpreadsheet;
+  let getStatus: GetSpreadsheetInitializationStatus;
 
   beforeEach(() => {
-    properties = new Map();
-    released = vi.fn();
-    tryLock = vi.fn(() => true);
-    setProperty = vi.fn((key: string, value: string) => properties.set(key, value));
-    vi.stubGlobal("LockService", {
-      getDocumentLock: () => ({ tryLock, releaseLock: released }),
+    setProperty = vi.fn();
+    const environment = makeSpreadsheetBootstrapEnvironment({
+      setProperty,
+      uuid: () => "generated-run-id",
     });
-    vi.stubGlobal("PropertiesService", {
-      getDocumentProperties: () => ({
-        getProperty: (key: string) => properties.get(key) ?? null,
-        setProperty,
-        deleteProperty: (key: string) => properties.delete(key),
-      }),
-    });
-    vi.stubGlobal("Utilities", { getUuid: () => "generated-run-id" });
-    vi.stubGlobal("Logger", { log: vi.fn() });
-    vi.stubGlobal("WORKBOOK_DEFINITION_JSON", "invalid json");
-    vi.stubGlobal("BOOTSTRAP_RECORD_PROPERTY", "BOOTSTRAP_RECORD_V1");
+    properties = environment.properties;
+    serverGlobals = environment.serverGlobals;
+    initialize = environment.initialize;
+    getStatus = environment.getStatus;
   });
 
-  it("returns blocked when the document lock is held", () => {
-    tryLock.mockReturnValue(false);
+  it("adds the manual account action to the Common Cents menu", () => {
+    const menu = { addItem: vi.fn(() => menu), addToUi: vi.fn() };
+    const createMenu = vi.fn(() => menu);
+    serverGlobals.SpreadsheetApp = { getUi: () => ({ createMenu }) };
 
-    expect(initialize("run-1")).toEqual({
-      status: "blocked",
-      message: "Spreadsheet initialization is already running.",
-    });
-    expect(released).not.toHaveBeenCalled();
-    expect(setProperty).not.toHaveBeenCalled();
+    const onOpen = serverGlobals.onOpen as () => void;
+    onOpen();
+
+    expect(createMenu).toHaveBeenCalledWith("Common Cents");
+    expect(menu.addItem).toHaveBeenCalledWith("Add Account…", "showAccountCreationDialog");
   });
 
-  it("runs under the lock, records the failure status, and releases the lock", () => {
-    const result = initialize("run-1");
+  it("opens the manual account dialog as an HTML modal", () => {
+    const output = {
+      setWidth: vi.fn(() => output),
+      setHeight: vi.fn(() => output),
+    };
+    const showModalDialog = vi.fn();
+    const createHtmlOutputFromFile = vi.fn(() => output);
+    serverGlobals.HtmlService = { createHtmlOutputFromFile };
+    serverGlobals.SpreadsheetApp = { getUi: () => ({ showModalDialog }) };
+
+    const showDialog = serverGlobals.showAccountCreationDialog as () => void;
+    showDialog();
+
+    expect(createHtmlOutputFromFile).toHaveBeenCalledWith("AccountCreation");
+    expect(output.setWidth).toHaveBeenCalledOnce();
+    expect(output.setHeight).toHaveBeenCalledOnce();
+    expect(showModalDialog).toHaveBeenCalledWith(output, "Add Account");
+  });
+
+  it("records the failure status for the active initialization", () => {
+    const result = initialize();
 
     expect(result.status).toBe("failed");
     expect(result.message).toBe("Spreadsheet initialization failed before completion.");
-    expect(JSON.parse(properties.get("BOOTSTRAP_STATUS_V1")!)).toEqual({
-      runId: "run-1",
-      message: "Initialization failed before completion.",
-    });
-    expect(released).toHaveBeenCalledOnce();
+    expect(properties.get("BOOTSTRAP_STATUS_V1")).toBe("Initialization failed before completion.");
+    expect(getStatus()).toBe("Initialization failed before completion.");
   });
 
-  it("generates a run ID when the supplied ID is too long and filters status by ID", () => {
-    initialize("x".repeat(129));
-
-    expect(getStatus("generated-run-id")).toEqual({
-      runId: "generated-run-id",
-      message: "Initialization failed before completion.",
-    });
-    expect(getStatus("different-run")).toBeNull();
-    expect(getStatus("")).toBeNull();
+  it("returns null when no initialization status has been recorded", () => {
+    expect(getStatus()).toBeNull();
   });
-
-  it("returns null for malformed saved status JSON", () => {
-    properties.set("BOOTSTRAP_STATUS_V1", "{");
-
-    expect(getStatus("run-1")).toBeNull();
-  });
-
 });

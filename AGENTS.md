@@ -12,6 +12,8 @@ This is a greenfield project. No application implementation, development tooling
 
 The project owner is the only user and expects to remain the only user for a very long time, possibly forever. Do not assume other users, existing installations, or future public adoption when designing or implementing changes.
 
+Assume the owner operates one spreadsheet session at a time. Do not add multi-user concurrency controls such as locks, optimistic snapshot checks, competing-run IDs, or duplicate checks for UUIDs unless an explicit requirement calls for them. Keep operation-specific checks that prevent overwriting owner data outside the operation's scope and surface ordinary service failures. These protections do not require auditing, preventing, or repairing the owner's spreadsheet edits.
+
 There are no previous users or previously initialized user spreadsheets. Backward compatibility is not required at this phase. Do not complicate changes with compatibility layers, legacy fallbacks, or migrations for earlier versions. Change the current design and implementation directly to satisfy current requirements.
 
 ## Architectural principles
@@ -24,6 +26,15 @@ There are no previous users or previously initialized user spreadsheets. Backwar
 - Treat financial data as sensitive. Minimize permissions, credential exposure, and external trust dependencies.
 - Build and validate functionality in small, independently verifiable steps.
 - Favor readable, conventional, maintainable implementations over clever solutions or unnecessary abstractions.
+
+## Spreadsheet operation and review boundaries
+
+- Treat Google Sheets as the owner's editable spreadsheet, not as a relational database. Do not add whole-workbook audits, referential-integrity checks, or repair behavior. Flag it if an approved requirement calls for them.
+- Do not harden the application against the owner intentionally or carelessly changing spreadsheet structure or data. If that breaks the application, it breaks; do not add checks, recovery, or validation solely to make misuse safe. Keep only checks needed for the requested operation, protecting unrelated owner data, or handling ordinary service failures.
+- Inspect only the workbook state needed for the operation being performed and to avoid overwriting the owner's data. An unchanged bootstrap revision may return without checking whether the owner later removed or renamed sheets or mappings.
+- Treat successful Apps Script service write calls, plus an explicitly required `flush()`, as the success boundary. Do not read values back merely to confirm successful writes.
+- Treat Tab Layout's configured tab name and logical mappings as authoritative for field resolution. Do not require a redundant check against a separately stored sheet identity or configured physical name. Consistently incorrect owner configuration may cause incorrect behavior; hardening against that is not an implicit requirement.
+- Review findings must identify concrete violations of approved behavior or risks to the owner's data. Do not classify ordinary spreadsheet edits, inconsistent owner configuration, or unverified service-call outcomes as defects. Flag it if the design explicitly requires handling them.
 
 ## Established technology decisions
 
@@ -71,12 +82,13 @@ The following objectives guide future discussions; they do not authorize impleme
 
 - Work through implementation decisions one step at a time.
 - For TypeScript behavior changes, write or update the colocated Vitest spec first, run it and confirm it fails for the expected behavior, then change the implementation and rerun the spec and full suite.
+- TypeScript API contracts must describe the expected payload with precise property types and literal unions. Do not use `unknown` or optional properties to weaken the declared contract. Add runtime validation only for requirements at an actual input boundary; keep it separate from the declared contract and do not add checks for hypothetical misuse.
 - Keep changes narrowly scoped to the requested task. Do not expand scope without approval.
 - Follow established project conventions as they emerge.
 - Avoid unrelated refactoring, formatting changes, and dependency upgrades.
 - Do not suppress compiler, linter, or test failures merely to make validation pass.
 - Never commit credentials, secrets, personal financial data, or sensitive environment-specific configuration.
-- Evaluate correctness, simplicity, security, performance, and maintainability as well as functional behavior.
+- Evaluate correctness and simplicity against approved behavior. Consider security, performance, and maintainability when the change creates a concrete impact; preserve protections for owner data from unintended effects of the operation. Do not add defenses for hypothetical misuse or failure scenarios.
 
 ## Validation and human review
 

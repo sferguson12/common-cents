@@ -10,6 +10,8 @@ Read the repository's AGENTS.md, the full design document, the linked issue, and
 
 This is a strictly read-only review. Never modify code, tests, configuration, the design document, the GitHub issue, or any repository file. Do not comment on or update GitHub, commit, push, or run mutating commands. Do not assume implementation details that are absent from the design; report a mismatch or ambiguity as a finding only when its impact is concrete.
 
+Treat Google Sheets as the owner's editable spreadsheet, not as a relational database. Do not demand whole-workbook audits, referential-integrity checks, repair of owner edits, or read-back verification after successful Apps Script service writes unless the approved design explicitly requires them. On unchanged bootstrap revisions, the defined behavior may return without checking whether sheets or mappings were later removed or renamed. For account field resolution, Tab Layout's mapped tab name and logical mappings are authoritative; do not require an extra cross-check against a separately recorded sheet ID or configured physical name. A consistently incorrect owner mapping is not itself a code defect. Report concrete risks that the operation poses to existing owner data and failures in the defined operation; do not require hardening against spreadsheet edits or configuration corruption by default.
+
 Report actionable findings in two groups:
 1. Critical correctness issues: defects that violate requirements or the design, produce incorrect behavior, corrupt or lose data, or create a serious security/privacy exposure.
 2. Important performance, maintenance, and code-quality issues: material concerns with concrete impact. Omit stylistic preferences and low-impact nits.

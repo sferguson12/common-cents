@@ -1,0 +1,165 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+type FakeElement = {
+  value: string;
+  disabled: boolean;
+  textContent: string | null;
+  className: string;
+  listeners: Record<string, (...args: unknown[]) => void>;
+  addEventListener: (type: string, listener: (...args: unknown[]) => void) => void;
+  focus: ReturnType<typeof vi.fn>;
+};
+type ScriptCall = {
+  success?: (value: unknown) => void;
+  failure?: (error?: Error) => void;
+  method?: string;
+  args?: unknown[];
+};
+
+function makeElement(value = ""): FakeElement {
+  return {
+    value,
+    disabled: false,
+    textContent: "",
+    className: "",
+    listeners: {},
+    addEventListener(type, listener) {
+      this.listeners[type] = listener;
+    },
+    focus: vi.fn(),
+  };
+}
+
+describe("AccountCreation dialog", () => {
+  let form: FakeElement & {
+    reportValidity: ReturnType<typeof vi.fn>;
+    reset: ReturnType<typeof vi.fn>;
+  };
+  let elements: Record<string, FakeElement>;
+  let calls: ScriptCall[];
+  let close: ReturnType<typeof vi.fn>;
+
+  beforeEach(async () => {
+    vi.resetModules();
+    elements = {
+      name: makeElement("Everyday checking"),
+      accountNumber: makeElement("00001234"),
+      institution: makeElement("Local Bank"),
+      type: makeElement("Checking"),
+      source: makeElement("Manual"),
+      accountClass: makeElement("Asset"),
+      saveButton: makeElement(),
+      closeButton: makeElement(),
+      status: makeElement(),
+    };
+    form = Object.assign(makeElement(), {
+      reportValidity: vi.fn(() => true),
+      reset: vi.fn(),
+    });
+    calls = [];
+    close = vi.fn();
+    const runner = {
+      withSuccessHandler(handler: (value: unknown) => void) {
+        calls.push({ success: handler });
+        return runner;
+      },
+      withFailureHandler(handler: (error?: Error) => void) {
+        calls[calls.length - 1].failure = handler;
+        return runner;
+      },
+      createManualAccount(data: unknown) {
+        calls[calls.length - 1].method = "createManualAccount";
+        calls[calls.length - 1].args = [data];
+      },
+    };
+    vi.stubGlobal("document", {
+      getElementById: (id: string) => (id === "accountForm" ? form : (elements[id] ?? null)),
+    });
+    vi.stubGlobal("google", { script: { host: { close }, run: runner } });
+
+    await import("./AccountCreation");
+  });
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  function submit(): void {
+    elements.saveButton.listeners.click?.();
+    form.listeners.submit?.({ preventDefault: vi.fn() });
+  }
+
+  it("submits the free-form account number and resets only after success", () => {
+    submit();
+
+    expect(elements.saveButton.disabled).toBe(true);
+    expect(elements.status.textContent).toBe("Adding account…");
+    expect(calls[0].method).toBe("createManualAccount");
+    expect(calls[0].args).toEqual([
+      {
+        name: "Everyday checking",
+        accountNumber: "00001234",
+        institution: "Local Bank",
+        type: "Checking",
+        source: "Manual",
+        accountClass: "Asset",
+      },
+    ]);
+
+    calls[0].success?.({ status: "created", message: "Account added.", id: "account-id" });
+
+    expect(elements.status.textContent).toBe("Account added.");
+    expect(form.reset).toHaveBeenCalledOnce();
+    expect(elements.name.focus).toHaveBeenCalledOnce();
+    expect(elements.saveButton.disabled).toBe(false);
+  });
+
+  it("submits CSV as the selected account source", () => {
+    elements.source.value = "CSV";
+
+    submit();
+
+    expect(calls[0].args?.[0]).toMatchObject({ source: "CSV" });
+  });
+
+  it("retains input and reports prewrite failures", () => {
+    submit();
+    calls[0].success?.({ status: "failed", message: "Accounts mapping is incomplete." });
+
+    expect(elements.status.textContent).toBe("Accounts mapping is incomplete.");
+    expect(elements.status.className).toBe("error");
+    expect(form.reset).not.toHaveBeenCalled();
+    expect(elements.saveButton.disabled).toBe(false);
+    expect(elements.name.value).toBe("Everyday checking");
+  });
+
+  it("keeps the dialog open while saving and re-enables Close after failure", () => {
+    submit();
+
+    expect(elements.closeButton.disabled).toBe(true);
+    expect(close).not.toHaveBeenCalled();
+
+    calls[0].failure?.(new Error("transport error"));
+
+    expect(elements.closeButton.disabled).toBe(false);
+    expect(elements.status.textContent).toContain("Check the Accounts tab");
+    expect(close).not.toHaveBeenCalled();
+  });
+
+  it("tells the user to check Accounts after a transport failure", () => {
+    submit();
+    calls[0].failure?.(new Error("transport error"));
+
+    expect(elements.status.textContent).toBe(
+      "The save may have completed. Check the Accounts tab before submitting again.",
+    );
+    expect(form.reset).not.toHaveBeenCalled();
+    expect(elements.saveButton.disabled).toBe(false);
+  });
+
+  it("does not submit when native form validation fails", () => {
+    form.reportValidity.mockReturnValue(false);
+    form.listeners.submit?.({ preventDefault: vi.fn() });
+
+    expect(calls).toHaveLength(0);
+    expect(elements.saveButton.disabled).toBe(false);
+  });
+});

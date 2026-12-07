@@ -1,0 +1,53 @@
+<!doctype html>
+<html>
+  <head>
+    <base target="_top" />
+    <!-- SHARED_FONT_LINKS -->
+    <!-- ACCOUNT_CREATION_STYLES -->
+  </head>
+  <body class="account-creation-dialog">
+    <form id="accountForm" class="account-creation-form">
+      <div class="field">
+        <label for="name">Account name</label>
+        <input id="name" name="name" required autofocus />
+      </div>
+      <div class="field">
+        <label for="accountNumber">Account number (optional)</label>
+        <input id="accountNumber" name="accountNumber" autocomplete="off" />
+        <small class="field-help"
+          >Enter any account number value. Plaid provides masked values.</small
+        >
+      </div>
+      <div class="field">
+        <label for="institution">Institution (optional)</label>
+        <input id="institution" name="institution" />
+      </div>
+      <div class="field">
+        <label for="source">Source</label>
+        <select id="source" name="source" required>
+          <option value="">Select source…</option>
+          <option value="Manual">Manual</option>
+          <option value="CSV">CSV</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="type">Type</label>
+        <input id="type" name="type" required />
+      </div>
+      <div class="field">
+        <label for="accountClass">Class</label>
+        <select id="accountClass" name="accountClass" required>
+          <option value="">Select class…</option>
+          <option value="Asset">Asset</option>
+          <option value="Liability">Liability</option>
+        </select>
+      </div>
+      <div class="actions">
+        <span id="status" role="status" aria-live="polite"></span>
+        <button type="button" id="closeButton">Close</button>
+        <button type="submit" class="primary" id="saveButton">Add Account</button>
+      </div>
+    </form>
+    <!-- ACCOUNT_CREATION_SCRIPT -->
+  </body>
+</html>

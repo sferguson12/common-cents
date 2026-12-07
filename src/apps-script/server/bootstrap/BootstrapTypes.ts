@@ -1,0 +1,114 @@
+type WorkbookColumnDefinition = {
+  id: string;
+  header: string;
+  ownership: "input" | "application" | "formula";
+  numberFormat?: string;
+  widthPixels: number;
+  horizontalAlignment: "left" | "center" | "right";
+};
+type WorkbookTabDefinition = {
+  id: string;
+  name: string;
+  minimumDataRows: number;
+  columns: WorkbookColumnDefinition[];
+  hiddenColumns?: string[];
+  seedRows?: Array<{ key: string; values: Record<string, string | number | boolean | null> }>;
+  presentation?: Partial<WorkbookPresentation>;
+};
+type WorkbookPresentation = {
+  fontFamily: string;
+  fontSize: number;
+  textColor: string;
+  headerBackground: string;
+  headerTextColor: string;
+  rowColors: [string, string];
+  frozenHeaderRows: number;
+  bandedRows: boolean;
+};
+type WorkbookSettingDefinition = {
+  name: string;
+  description: string;
+  valueType: "text" | "number" | "currency" | "percentage" | "date" | "boolean" | "list";
+  numberFormat?: string;
+  initialValue?: string | number | boolean | null;
+  validation?: WorkbookValidationDefinition;
+};
+type WorkbookTarget = {
+  tabId: string;
+  columnId?: string;
+  rows?: "header" | "setting" | "seedRows" | "allocatedDataRows";
+  rowKey?: string;
+  a1?: string;
+};
+type WorkbookFormulaDefinition = {
+  id: string;
+  target: WorkbookTarget;
+  formula: string;
+  notation: "A1" | "R1C1";
+  coverage: "cell" | "seedRows" | "allocatedDataRows";
+};
+type WorkbookValidationDefinition = {
+  id: string;
+  target?: WorkbookTarget;
+  criteria: "list" | "range" | "customFormula";
+  values?: unknown[];
+  arguments?: unknown[];
+  allowInvalid: boolean;
+  helpText?: string;
+};
+type WorkbookWarningDefinition = {
+  id: string;
+  target: WorkbookTarget;
+  description: string;
+};
+// oxlint-disable-next-line no-unused-vars -- Shared across Apps Script global script files.
+type WorkbookDefinition = {
+  formatVersion: number;
+  revision: string;
+  presentation: WorkbookPresentation;
+  tabOrder: string[];
+  tabs: WorkbookTabDefinition[];
+  settings: WorkbookSettingDefinition[];
+  formulas?: WorkbookFormulaDefinition[];
+  validations?: WorkbookValidationDefinition[];
+  warnings?: WorkbookWarningDefinition[];
+};
+// oxlint-disable-next-line no-unused-vars -- Shared across Apps Script global script files.
+type BootstrapResult = {
+  status: "created" | "updated" | "already-initialized" | "blocked" | "failed";
+  message: string;
+  tabs?: string[];
+};
+type BootstrapRecord = {
+  spreadsheetId: string;
+  revision: string | null;
+  tabs: Record<string, { sheetId: number }>;
+};
+type AddedColumn = { id: string; number: number };
+// oxlint-disable-next-line no-unused-vars -- Shared across Apps Script global script files.
+type WorkbookPlan = {
+  record: BootstrapRecord;
+  sheets: Record<string, GoogleAppsScript.Spreadsheet.Sheet | null>;
+  fresh: boolean;
+  revisionChanged: boolean;
+  changed: boolean;
+  createdTabs: string[];
+  addedColumns: Record<string, AddedColumn[]>;
+  columnHashes: Record<string, string>;
+};
+// oxlint-disable-next-line no-unused-vars -- Shared across Apps Script global script files.
+type MappingRow = {
+  row: number;
+  tabId: string;
+  tabName: string;
+  columnId: string;
+  header: string;
+};
+// oxlint-disable-next-line no-unused-vars -- Shared across Apps Script global script files.
+const BOOTSTRAP_RECORD_PROPERTY = "BOOTSTRAP_RECORD_V1";
+// oxlint-disable-next-line no-unused-vars -- Shared across Apps Script global script files.
+const TAB_LAYOUT_ID = "tab-layout";
+// oxlint-disable-next-line no-unused-vars -- Shared across Apps Script global script files.
+const COLUMN_HASH_COLUMN = 8;
+
+// oxlint-disable-next-line no-unused-vars -- Called by SpreadsheetBootstrap.ts in the Apps Script global runtime.

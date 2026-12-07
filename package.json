@@ -15,6 +15,7 @@
   "devDependencies": {
     "@google/clasp": "^3.4.1",
     "@types/google-apps-script": "^2.0.18",
+    "@types/node": "^20.19.43",
     "@vitest/coverage-v8": "^4.1.12",
     "ajv": "^8.20.0",
     "esbuild": "^0.28.2",

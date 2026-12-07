@@ -23,11 +23,11 @@ The user's Categories Schema establishes these decisions:
 - Hiding a category affects its presentation in applicable reports; it does not remove or modify transaction data.
 - The schema has no outstanding category-field decisions.
 
-The [Transactions design](0001-transactions-tab.md) defines `Category` as the optional category name on a transaction. The [Accounts design](0002-accounts-tab.md) is a separate registry. The [Tab Layout design](0005-tab-layout-tab.md) defines the logical reference contract. The Categories JSON definition owns its logical column identifiers and displayed headers; bootstrap derives the mapping rows from it, and runtime consumers access mapped fields through `COLUMN_REF`.
+The [Transactions design](0001-transactions-tab.md) defines `Category` as the optional category name on a transaction. The [Accounts design](0002-accounts-tab.md) is a separate registry. The [Tab Layout design](0005-tab-layout-tab.md) defines the logical reference contract. The Categories JSON definition owns its logical column identifiers and displayed headers; bootstrap derives the mapping rows from it. Apps Script resolves fields through Tab Layout's fixed mapping table; spreadsheet formulas use `COLUMN_REF`.
 
 ## Proposed sheet structure
 
-Use one `Categories` sheet as the canonical registry, with headers in row 1 and one category per data row beginning at row 2. The column order below is a readable presentation order, not the identity of a field. Resolve mapped fields through `COLUMN_REF` according to the [Tab Layout design](0005-tab-layout-tab.md); do not make physical column letters or displayed headers into logical identifiers.
+Use one `Categories` sheet as the canonical registry, with headers in row 1 and one category per data row beginning at row 2. The column order below is a readable presentation order, not the identity of a field. Resolve mapped fields by logical IDs according to the [Tab Layout design](0005-tab-layout-tab.md); do not make physical column letters or displayed headers into logical identifiers.
 
 | Initial order | Column     | Purpose and meaning                                                                                                           |
 | ------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------- |

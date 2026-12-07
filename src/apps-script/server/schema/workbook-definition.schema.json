@@ -295,7 +295,7 @@
           "minLength": 1
         },
         "rows": {
-          "enum": ["cell", "header", "setting", "seedRows", "allocatedDataRows"]
+          "enum": ["header", "setting", "seedRows", "allocatedDataRows"]
         },
         "rowKey": {
           "type": "string",
@@ -344,7 +344,7 @@
           "minLength": 1
         },
         "criteria": {
-          "enum": ["list", "range", "numeric", "date", "checkbox", "customFormula"]
+          "enum": ["list", "range", "customFormula"]
         },
         "values": {
           "type": "array"
@@ -373,7 +373,7 @@
           "$ref": "#/$defs/target"
         },
         "criteria": {
-          "enum": ["list", "range", "numeric", "date", "checkbox", "customFormula"]
+          "enum": ["list", "range", "customFormula"]
         },
         "values": {
           "type": "array"
