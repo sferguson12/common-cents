@@ -8,6 +8,12 @@ The project aims to make tracking, understanding, and managing personal finances
 
 This is a greenfield project. No application implementation, development tooling, or repository structure has been established.
 
+## Project invariant: sole user and no backward compatibility
+
+The project owner is the only user and expects to remain the only user for a very long time, possibly forever. Do not assume other users, existing installations, or future public adoption when designing or implementing changes.
+
+There are no previous users or previously initialized user spreadsheets. Backward compatibility is not required at this phase. Do not complicate changes with compatibility layers, legacy fallbacks, or migrations for earlier versions. Change the current design and implementation directly to satisfy current requirements.
+
 ## Architectural principles
 
 - Preserve user ownership of financial data, credentials, and infrastructure.
@@ -66,7 +72,6 @@ The following objectives guide future discussions; they do not authorize impleme
 - Keep changes narrowly scoped to the requested task. Do not expand scope without approval.
 - Follow established project conventions as they emerge.
 - Avoid unrelated refactoring, formatting changes, and dependency upgrades.
-- Do not introduce compatibility layers or migration mechanisms without an established requirement.
 - Do not suppress compiler, linter, or test failures merely to make validation pass.
 - Never commit credentials, secrets, personal financial data, or sensitive environment-specific configuration.
 - Evaluate correctness, simplicity, security, performance, and maintainability as well as functional behavior.
