@@ -127,7 +127,7 @@
         "rows": "allocatedDataRows"
       },
       "criteria": "list",
-      "values": ["Plaid", "CSV"],
+      "values": ["Manual", "Plaid", "CSV"],
       "allowInvalid": false
     },
     {
