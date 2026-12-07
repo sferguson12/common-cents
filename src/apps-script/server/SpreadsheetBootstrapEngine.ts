@@ -3,8 +3,8 @@ type CommonCentsColumnDefinition = {
   header: string;
   ownership: "input" | "application" | "formula";
   numberFormat?: string;
-  widthPixels?: number;
-  horizontalAlignment?: "left" | "center" | "right";
+  widthPixels: number;
+  horizontalAlignment: "left" | "center" | "right";
 };
 
 type CommonCentsTabDefinition = {
@@ -231,9 +231,8 @@ function runSpreadsheetBootstrap_(
     applyInitialTabOrder_(definition, plan, spreadsheet, properties);
 
     activeOperation = "completion verification";
-    reportProgress?.("Verifying the completed setup…");
-    verifyWorkbook_(definition, plan, spreadsheet);
-    verifyAppliedRules_(definition, plan, spreadsheet, true);
+    reportProgress?.(plan.fresh ? "Finishing workbook setup…" : "Verifying the completed setup…");
+    verifyAfterBootstrap_(definition, plan, spreadsheet);
 
     reportProgress?.("Recording setup completion…");
     plan.record.applied = snapshotDefinition_(definition);
@@ -696,6 +695,36 @@ function saveBootstrapRecord_(
   properties.setProperty(COMMON_CENTS_BOOTSTRAP_PROPERTY, JSON.stringify(record));
 }
 
+function writeRowsInBatch_(
+  sheet: GoogleAppsScript.Spreadsheet.Sheet,
+  firstRow: number,
+  firstColumn: number,
+  rows: Array<Array<string | number | boolean | null>>,
+): void {
+  if (rows.length === 0) return;
+  const width = rows[0].length;
+  if (rows.some((row) => row.length !== width)) {
+    throw new Error("A batched workbook write contains rows with different widths.");
+  }
+  sheet.getRange(firstRow, firstColumn, rows.length, width).setValues(rows);
+}
+
+function markAdditionsStarted_(
+  plan: CommonCentsPlan,
+  properties: GoogleAppsScript.Properties.Properties,
+  tabId: string,
+  additionIds: string[],
+): void {
+  const progress = plan.record.tabs[tabId];
+  if (!progress) throw new Error(`The ${tabId} tab has no bootstrap progress record.`);
+  for (const additionId of additionIds) {
+    if (progress.complete[additionId]) continue;
+    progress.started[additionId] = true;
+  }
+  progress.state = "incomplete";
+  saveBootstrapRecord_(properties, plan.record);
+}
+
 function applyInitialTabOrder_(
   definition: CommonCentsWorkbookDefinition,
   plan: CommonCentsPlan,
@@ -778,7 +807,7 @@ function ensureTabColumns_(
   plan: CommonCentsPlan,
   properties: GoogleAppsScript.Properties.Properties,
 ): void {
-  if (tab.id === COMMON_CENTS_TAB_LAYOUT_ID) return;
+  if (tab.id === COMMON_CENTS_TAB_LAYOUT_ID || plan.createdTabs.includes(tab.id)) return;
   const layout = plan.sheets[COMMON_CENTS_TAB_LAYOUT_ID];
   if (!layout) throw new Error("The Tab Layout scaffold must exist before other managed tabs.");
   const mappings = getMappingRows_(layout);
@@ -863,13 +892,14 @@ function installColumnVisibility_(
   const layout = plan.sheets[COMMON_CENTS_TAB_LAYOUT_ID];
   if (!layout)
     throw new Error("The Tab Layout scaffold must exist before column visibility setup.");
+  const columnCache = createColumnResolutionCache_(definition, plan.sheets, layout);
   for (const tab of definition.tabs) {
     const sheet = plan.sheets[tab.id];
     if (!sheet) continue;
     for (const columnId of tab.hiddenColumns ?? []) {
       const columnKey = `${tab.id}:${columnId}`;
       if (plan.record.applied?.columnVisibility?.[columnKey]) continue;
-      const columnNumber = resolveColumnNumber_(tab, sheet, layout, columnId);
+      const columnNumber = resolveColumnNumber_(tab, sheet, layout, columnId, columnCache);
       applyHiddenColumnOnce_(tab, sheet, columnId, columnNumber, plan, properties);
     }
   }
@@ -887,7 +917,7 @@ function applyHiddenColumnOnce_(
   const progress = plan.record.tabs[tab.id];
   if (progress.complete[additionId]) return;
   if (!progress.started[additionId]) markAdditionStarted_(plan, properties, tab.id, additionId);
-  if (!sheet.isColumnHiddenByUser(columnNumber)) sheet.hideColumns(columnNumber);
+  if (plan.fresh || !sheet.isColumnHiddenByUser(columnNumber)) sheet.hideColumns(columnNumber);
   progress.complete[additionId] = true;
   saveBootstrapRecord_(properties, plan.record);
 }
@@ -945,6 +975,24 @@ function getMappingRows_(layout: GoogleAppsScript.Spreadsheet.Sheet): CommonCent
       },
     ];
   });
+}
+
+type CommonCentsColumnResolutionCache = {
+  mappings: CommonCentsMappingRow[];
+  headersByTab: Record<string, unknown[]>;
+};
+
+function createColumnResolutionCache_(
+  definition: CommonCentsWorkbookDefinition,
+  sheets: Record<string, GoogleAppsScript.Spreadsheet.Sheet | null>,
+  layout: GoogleAppsScript.Spreadsheet.Sheet,
+): CommonCentsColumnResolutionCache {
+  const headersByTab: Record<string, unknown[]> = {};
+  for (const tab of definition.tabs) {
+    const sheet = sheets[tab.id];
+    if (sheet) headersByTab[tab.id] = getHeaderValues_(sheet);
+  }
+  return { mappings: getMappingRows_(layout), headersByTab };
 }
 
 function validateExistingMappings_(
@@ -1179,6 +1227,39 @@ function installSettings_(
 ): void {
   const tab = definition.tabs.find((candidate) => candidate.id === "settings")!;
   const sheet = plan.sheets[tab.id]!;
+  if (plan.fresh && plan.createdTabs.includes(tab.id)) {
+    const settingIndex = tab.columns.findIndex((column) => column.id === "setting");
+    const valueIndex = tab.columns.findIndex((column) => column.id === "value");
+    const descriptionIndex = tab.columns.findIndex((column) => column.id === "description");
+    if (settingIndex < 0 || valueIndex < 0 || descriptionIndex < 0) {
+      throw new Error("The Settings definition is missing a required column.");
+    }
+    const rows = definition.settings.map((setting) => {
+      const row: Array<string | number | boolean | null> = Array(tab.columns.length).fill("");
+      row[settingIndex] = literalValue_(setting.name);
+      row[descriptionIndex] = literalValue_(setting.description);
+      if (Object.prototype.hasOwnProperty.call(setting, "initialValue")) {
+        const initialValue = setting.initialValue;
+        row[valueIndex] =
+          typeof initialValue === "string" ? literalValue_(initialValue) : (initialValue ?? null);
+      }
+      return row;
+    });
+    markAdditionsStarted_(
+      plan,
+      properties,
+      tab.id,
+      definition.settings.map((setting) => `setting:${setting.name}`),
+    );
+    writeRowsInBatch_(sheet, 2, 1, rows);
+    for (const [index, setting] of definition.settings.entries()) {
+      if (setting.numberFormat)
+        sheet.getRange(index + 2, valueIndex + 1).setNumberFormat(setting.numberFormat);
+      plan.record.tabs[tab.id].complete[`setting:${setting.name}`] = true;
+    }
+    saveBootstrapRecord_(properties, plan.record);
+    return;
+  }
   const settingColumn = resolveColumnNumber_(
     tab,
     sheet,
@@ -1256,6 +1337,28 @@ function installCategorySeeds_(
 ): void {
   const tab = definition.tabs.find((candidate) => candidate.id === "categories")!;
   const sheet = plan.sheets[tab.id]!;
+  if (plan.fresh && plan.createdTabs.includes(tab.id)) {
+    const seeds = tab.seedRows ?? [];
+    if (seeds.length === 0) return;
+    markAdditionsStarted_(
+      plan,
+      properties,
+      tab.id,
+      seeds.map((seed) => `seed:${tab.id}:${seed.key}`),
+    );
+    const rows = seeds.map((seed) =>
+      tab.columns.map((column) => {
+        const value = seed.values[column.id];
+        if (typeof value === "string") return literalValue_(value);
+        return value ?? null;
+      }),
+    );
+    writeRowsInBatch_(sheet, 2, 1, rows);
+    for (const seed of seeds)
+      plan.record.tabs[tab.id].complete[`seed:${tab.id}:${seed.key}`] = true;
+    saveBootstrapRecord_(properties, plan.record);
+    return;
+  }
   const positions = categoryColumnPositions_(tab, sheet, plan.sheets[COMMON_CENTS_TAB_LAYOUT_ID]!);
   for (const seed of tab.seedRows ?? []) {
     const seedId = `seed:${tab.id}:${seed.key}`;
@@ -1321,6 +1424,30 @@ function installMappings_(
   reportProgress?: (message: string) => void,
 ): void {
   const layout = plan.sheets[COMMON_CENTS_TAB_LAYOUT_ID]!;
+  if (plan.fresh && plan.createdTabs.includes(COMMON_CENTS_TAB_LAYOUT_ID)) {
+    const entries = definition.tabs
+      .filter((tab) => tab.id !== COMMON_CENTS_TAB_LAYOUT_ID)
+      .flatMap((tab) =>
+        tab.columns.map((column) => ({ tab, column, id: `mapping:${tab.id}:${column.id}` })),
+      );
+    markAdditionsStarted_(
+      plan,
+      properties,
+      COMMON_CENTS_TAB_LAYOUT_ID,
+      entries.map((entry) => entry.id),
+    );
+    const rows = entries.map(({ tab, column }) => [
+      literalValue_(tab.id),
+      literalValue_(tab.name),
+      literalValue_(column.id),
+      literalValue_(column.header),
+    ]);
+    writeRowsInBatch_(layout, 2, 1, rows);
+    for (const entry of entries)
+      plan.record.tabs[COMMON_CENTS_TAB_LAYOUT_ID].complete[entry.id] = true;
+    saveBootstrapRecord_(properties, plan.record);
+    return;
+  }
   const mappings = getMappingRows_(layout);
   for (const tab of definition.tabs) {
     if (tab.id === COMMON_CENTS_TAB_LAYOUT_ID) continue;
@@ -1371,14 +1498,15 @@ function resolveColumnNumber_(
   sheet: GoogleAppsScript.Spreadsheet.Sheet,
   layout: GoogleAppsScript.Spreadsheet.Sheet,
   columnId: string,
+  cache?: CommonCentsColumnResolutionCache,
 ): number {
-  const mapping = getMappingRows_(layout).find(
+  const mapping = (cache?.mappings ?? getMappingRows_(layout)).find(
     (row) => row.tabId === tab.id && row.columnId === columnId,
   );
   const definitionColumn = tab.columns.find((column) => column.id === columnId);
   if (!definitionColumn) throw new Error(`The ${tab.name} column ${columnId} is not configured.`);
   const header = mapping?.header ?? definitionColumn.header;
-  const matches = getHeaderValues_(sheet).flatMap((value, index) =>
+  const matches = (cache?.headersByTab[tab.id] ?? getHeaderValues_(sheet)).flatMap((value, index) =>
     value === header ? [index + 1] : [],
   );
   if (matches.length !== 1)
@@ -1406,17 +1534,7 @@ function installFormulas_(
       const cell = formula.target.a1.match(/^([A-Z]+)2$/);
       if (!cell)
         throw new Error(`Formula ${formula.id} is outside the Tab Layout seed-row contract.`);
-      const columnNumber = columnLettersToNumber_(cell[1]);
-      for (const mapping of mappings) {
-        const row = mapping.row;
-        const formulaText = mappingFormula_(formula, row);
-        const range = layout.getRange(row, columnNumber);
-        const current = range.getFormula();
-        if (current && current !== formulaText) {
-          throw new Error(`A Tab Layout formula conflicts at row ${row}.`);
-        }
-        if (!current) range.setFormula(formulaText);
-      }
+      writeMappedFormulas_(layout, formula, mappings);
       continue;
     }
     const target = resolveTargetRange_(definition, formula.target, plan.sheets, layout);
@@ -1430,6 +1548,60 @@ function installFormulas_(
   void spreadsheet;
 }
 
+function mappingRowGroups_(mappings: CommonCentsMappingRow[]): CommonCentsMappingRow[][] {
+  const sorted = [...mappings].sort((left, right) => left.row - right.row);
+  const groups: CommonCentsMappingRow[][] = [];
+  for (const mapping of sorted) {
+    const current = groups[groups.length - 1];
+    if (!current || mapping.row !== current[current.length - 1].row + 1) groups.push([mapping]);
+    else current.push(mapping);
+  }
+  return groups;
+}
+
+function writeMappedFormulas_(
+  layout: GoogleAppsScript.Spreadsheet.Sheet,
+  formula: CommonCentsFormulaDefinition,
+  mappings: CommonCentsMappingRow[],
+): void {
+  const match = formula.target.a1?.match(/^([A-Z]+)2$/);
+  if (!match) throw new Error(`Formula ${formula.id} is outside the Tab Layout seed-row contract.`);
+  const column = columnLettersToNumber_(match[1]);
+  for (const group of mappingRowGroups_(mappings)) {
+    const range = layout.getRange(group[0].row, column, group.length, 1);
+    const formulas = range.getFormulas();
+    let changed = false;
+    for (const [index, mapping] of group.entries()) {
+      const expected = mappingFormula_(formula, mapping.row);
+      const current = formulas[index][0];
+      if (current && current !== expected) {
+        throw new Error(`A Tab Layout formula conflicts at row ${mapping.row}.`);
+      }
+      if (!current) {
+        formulas[index][0] = expected;
+        changed = true;
+      }
+    }
+    if (changed) range.setFormulas(formulas);
+  }
+}
+
+function getMappedFormulaValues_(
+  layout: GoogleAppsScript.Spreadsheet.Sheet,
+  formula: CommonCentsFormulaDefinition,
+  mappings: CommonCentsMappingRow[],
+): Map<number, string> {
+  const match = formula.target.a1?.match(/^([A-Z]+)2$/);
+  if (!match) throw new Error(`Formula ${formula.id} has an invalid Tab Layout target.`);
+  const column = columnLettersToNumber_(match[1]);
+  const values = new Map<number, string>();
+  for (const group of mappingRowGroups_(mappings)) {
+    const formulas = layout.getRange(group[0].row, column, group.length, 1).getFormulas();
+    for (const [index, mapping] of group.entries()) values.set(mapping.row, formulas[index][0]);
+  }
+  return values;
+}
+
 function columnLettersToNumber_(letters: string): number {
   let result = 0;
   for (const letter of letters) result = result * 26 + letter.charCodeAt(0) - 64;
@@ -1441,6 +1613,7 @@ function resolveTargetRange_(
   target: CommonCentsTarget,
   sheets: Record<string, GoogleAppsScript.Spreadsheet.Sheet | null>,
   layout: GoogleAppsScript.Spreadsheet.Sheet,
+  cache?: CommonCentsColumnResolutionCache,
 ): GoogleAppsScript.Spreadsheet.Range {
   const tab = definition.tabs.find((candidate) => candidate.id === target.tabId);
   const sheet = sheets[target.tabId];
@@ -1452,7 +1625,7 @@ function resolveTargetRange_(
     return sheet.getRange(target.a1);
   }
   if (!target.columnId) throw new Error("A configured target has no logical column.");
-  const column = resolveColumnNumber_(tab, sheet, layout, target.columnId);
+  const column = resolveColumnNumber_(tab, sheet, layout, target.columnId, cache);
   if (target.rows === "header") return sheet.getRange(1, column);
   if (target.rows === "allocatedDataRows") return sheet.getRange(2, column, tab.minimumDataRows, 1);
   if (target.rows === "setting" && target.rowKey) {
@@ -1497,7 +1670,7 @@ function installValidations_(
     const builder = buildValidation_(validation, definition, plan.sheets, layout, spreadsheet);
     const expected = builder.build();
     // The configured validation applies to this range as a unit; compare its anchor rule.
-    const existingRule = target.getDataValidation();
+    const existingRule = plan.fresh ? null : target.getDataValidation();
     if (existingRule && !sameValidation_(existingRule, expected)) {
       throw new Error(
         `Validation ${validation.id} conflicts with the existing rule at ${target.getA1Notation()}.`,
@@ -1522,7 +1695,7 @@ function installValidations_(
       row,
     );
     const expected = builder.build();
-    const current = range.getDataValidation();
+    const current = plan.fresh ? null : range.getDataValidation();
     if (current && !sameValidation_(current, expected)) {
       throw new Error(
         `The validation for setting ${setting.name} conflicts with an existing rule.`,
@@ -1657,7 +1830,7 @@ function resolveSettingRow_(
   const sheet = sheets[tab.id]!;
   const column = resolveColumnNumber_(tab, sheet, layout, "setting");
   const values = sheet
-    .getRange(2, column, Math.max(1, sheet.getMaxRows() - 1), 1)
+    .getRange(2, column, Math.max(1, sheet.getLastRow() - 1), 1)
     .getValues()
     .flat();
   const rows = values.flatMap((value, index) => (value === settingName ? [index + 2] : []));
@@ -1670,6 +1843,8 @@ function installPresentation_(
   plan: CommonCentsPlan,
   spreadsheet: GoogleAppsScript.Spreadsheet.Spreadsheet,
 ): void {
+  const layout = plan.sheets[COMMON_CENTS_TAB_LAYOUT_ID]!;
+  const columnCache = createColumnResolutionCache_(definition, plan.sheets, layout);
   for (const tab of definition.tabs) {
     const needsInitialPresentation =
       plan.createdTabs.includes(tab.id) ||
@@ -1716,22 +1891,12 @@ function installPresentation_(
     }
     for (const column of tab.columns) {
       if (!column.numberFormat) continue;
-      const columnNumber = resolveColumnNumber_(
-        tab,
-        sheet,
-        plan.sheets[COMMON_CENTS_TAB_LAYOUT_ID]!,
-        column.id,
-      );
+      const columnNumber = resolveColumnNumber_(tab, sheet, layout, column.id, columnCache);
       sheet.getRange(2, columnNumber, tab.minimumDataRows, 1).setNumberFormat(column.numberFormat);
     }
     for (const column of tab.columns) {
       if (!column.horizontalAlignment) continue;
-      const columnNumber = resolveColumnNumber_(
-        tab,
-        sheet,
-        plan.sheets[COMMON_CENTS_TAB_LAYOUT_ID]!,
-        column.id,
-      );
+      const columnNumber = resolveColumnNumber_(tab, sheet, layout, column.id, columnCache);
       sheet
         .getRange(1, columnNumber, tab.minimumDataRows + 1, 1)
         .setHorizontalAlignment(column.horizontalAlignment);
@@ -1741,19 +1906,11 @@ function installPresentation_(
   for (const tabId of plan.createdTabs) {
     const tab = definition.tabs.find((candidate) => candidate.id === tabId)!;
     const sheet = plan.sheets[tabId]!;
-    sheet.autoResizeColumns(1, tab.columns.length);
     for (const column of tab.columns) {
-      if (column.widthPixels === undefined) continue;
-      const columnNumber = resolveColumnNumber_(
-        tab,
-        sheet,
-        plan.sheets[COMMON_CENTS_TAB_LAYOUT_ID]!,
-        column.id,
-      );
+      const columnNumber = resolveColumnNumber_(tab, sheet, layout, column.id, columnCache);
       sheet.setColumnWidth(columnNumber, column.widthPixels);
     }
   }
-  const layout = plan.sheets[COMMON_CENTS_TAB_LAYOUT_ID]!;
   for (const [tabId, addedColumns] of Object.entries(plan.addedColumns)) {
     if (addedColumns.length === 0) continue;
     const tab = definition.tabs.find((candidate) => candidate.id === tabId)!;
@@ -1805,10 +1962,25 @@ function installWarnings_(
   spreadsheet: GoogleAppsScript.Spreadsheet.Spreadsheet,
 ): void {
   const layout = plan.sheets[COMMON_CENTS_TAB_LAYOUT_ID]!;
-  for (const warning of allWarningDefinitions_(definition)) {
+  const columnCache = createColumnResolutionCache_(definition, plan.sheets, layout);
+  const warnings = allWarningDefinitions_(definition);
+  if (plan.fresh) {
+    const warningsByTab = new Map<string, string[]>();
+    for (const warning of warnings) {
+      const ids = warningsByTab.get(warning.target.tabId) ?? [];
+      ids.push(`warning:${warning.id}`);
+      warningsByTab.set(warning.target.tabId, ids);
+    }
+    for (const [tabId, additionIds] of warningsByTab) {
+      markAdditionsStarted_(plan, PropertiesService.getDocumentProperties(), tabId, additionIds);
+    }
+  }
+  const protectionsBySheetId = new Map<number, GoogleAppsScript.Spreadsheet.Protection[]>();
+  for (const warning of warnings) {
     const owningTabId = warning.target.tabId;
     const additionId = `warning:${warning.id}`;
-    if (!plan.record.applied?.warnings[warning.id]) {
+    const isNewSheet = plan.fresh && plan.createdTabs.includes(owningTabId);
+    if (!plan.record.applied?.warnings[warning.id] && !plan.fresh) {
       markAdditionStarted_(
         plan,
         PropertiesService.getDocumentProperties(),
@@ -1816,9 +1988,14 @@ function installWarnings_(
         additionId,
       );
     }
-    const range = resolveTargetRange_(definition, warning.target, plan.sheets, layout);
+    const range = resolveTargetRange_(definition, warning.target, plan.sheets, layout, columnCache);
     const description = `Common Cents: ${warning.id} — ${warning.description}`;
-    const protections = range.getSheet().getProtections(SpreadsheetApp.ProtectionType.RANGE);
+    const sheet = range.getSheet();
+    let protections = protectionsBySheetId.get(sheet.getSheetId());
+    if (!protections) {
+      protections = isNewSheet ? [] : sheet.getProtections(SpreadsheetApp.ProtectionType.RANGE);
+      protectionsBySheetId.set(sheet.getSheetId(), protections);
+    }
     const matching = protections.filter(
       (protection) => protection.getDescription() === description,
     );
@@ -1833,7 +2010,9 @@ function installWarnings_(
     const overlaps = protections.some((protection) => rangesOverlap_(protection.getRange(), range));
     if (overlaps)
       throw new Error(`Warning protection ${warning.id} overlaps an unrelated protection.`);
-    range.protect().setDescription(description).setWarningOnly(true);
+    const protection = range.protect();
+    protection.setDescription(description).setWarningOnly(true);
+    protections.push(protection);
   }
   void spreadsheet;
 }
@@ -1880,27 +2059,23 @@ function verifyWorkbook_(
   for (const tab of definition.tabs) {
     const sheet = plan.sheets[tab.id]!;
     if (tab.id === COMMON_CENTS_TAB_LAYOUT_ID) continue;
+    const headers = getHeaderValues_(sheet);
     for (const column of tab.columns) {
       const mappings = mappingRows.filter(
         (row) => row.tabId === tab.id && row.columnId === column.id,
       );
       if (mappings.length !== 1)
         throw new Error(`The ${tab.name} column ${column.id} has no unique Tab Layout mapping.`);
-      const target = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
-      if (target.filter((header) => header === mappings[0].header).length !== 1) {
+      if (headers.filter((header) => header === mappings[0].header).length !== 1) {
         throw new Error(`The ${tab.name} header ${mappings[0].header} is missing or ambiguous.`);
       }
     }
   }
-  for (const mapping of mappingRows) {
-    for (const formula of definition.formulas ?? []) {
-      if (formula.target.tabId !== COMMON_CENTS_TAB_LAYOUT_ID || !formula.target.a1) continue;
-      const match = formula.target.a1.match(/^([A-Z]+)2$/);
-      if (!match) continue;
-      const column = columnLettersToNumber_(match[1]);
-      if (
-        layout.getRange(mapping.row, column).getFormula() !== mappingFormula_(formula, mapping.row)
-      ) {
+  for (const formula of definition.formulas ?? []) {
+    if (formula.target.tabId !== COMMON_CENTS_TAB_LAYOUT_ID || !formula.target.a1) continue;
+    const actual = getMappedFormulaValues_(layout, formula, mappingRows);
+    for (const mapping of mappingRows) {
+      if (actual.get(mapping.row) !== mappingFormula_(formula, mapping.row)) {
         throw new Error(`The Tab Layout formula for row ${mapping.row} was not installed.`);
       }
     }
@@ -1921,22 +2096,27 @@ function verifyAppliedRules_(
 ): void {
   const layout = plan.sheets[COMMON_CENTS_TAB_LAYOUT_ID];
   if (!layout) return;
+  const mappingRows = getMappingRows_(layout);
+  const columnCache = createColumnResolutionCache_(definition, plan.sheets, layout);
   for (const formula of definition.formulas ?? []) {
     if (!verifyAll && !plan.record.applied?.formulas[formula.id]) continue;
     if (formula.target.tabId === COMMON_CENTS_TAB_LAYOUT_ID && formula.target.a1) {
       const match = formula.target.a1.match(/^([A-Z]+)2$/);
       if (!match) throw new Error(`Applied formula ${formula.id} has an invalid target.`);
-      const column = columnLettersToNumber_(match[1]);
-      for (const mapping of getMappingRows_(layout)) {
-        if (
-          layout.getRange(mapping.row, column).getFormula() !==
-          mappingFormula_(formula, mapping.row)
-        ) {
+      const actual = getMappedFormulaValues_(layout, formula, mappingRows);
+      for (const mapping of mappingRows) {
+        if (actual.get(mapping.row) !== mappingFormula_(formula, mapping.row)) {
           throw new Error(`Applied formula ${formula.id} was changed or removed.`);
         }
       }
     } else {
-      const target = resolveTargetRange_(definition, formula.target, plan.sheets, layout);
+      const target = resolveTargetRange_(
+        definition,
+        formula.target,
+        plan.sheets,
+        layout,
+        columnCache,
+      );
       if (target.getFormulas().some((row) => row.some((value) => value !== formula.formula))) {
         throw new Error(`Applied formula ${formula.id} was changed or removed.`);
       }
@@ -1945,7 +2125,13 @@ function verifyAppliedRules_(
   for (const validation of definition.validations ?? []) {
     if ((!verifyAll && !plan.record.applied?.validations[validation.id]) || !validation.target)
       continue;
-    const target = resolveTargetRange_(definition, validation.target, plan.sheets, layout);
+    const target = resolveTargetRange_(
+      definition,
+      validation.target,
+      plan.sheets,
+      layout,
+      columnCache,
+    );
     const expected = buildValidation_(
       validation,
       definition,
@@ -1961,13 +2147,40 @@ function verifyAppliedRules_(
       );
     }
   }
-  for (const setting of definition.settings) {
+  const settingsWithValidation = definition.settings.filter((setting) => setting.validation);
+  const settingRows = new Map<string, number>();
+  if (settingsWithValidation.length > 0) {
+    const settingsTab = definition.tabs.find((tab) => tab.id === "settings")!;
+    const settingsSheet = plan.sheets[settingsTab.id]!;
+    const settingColumn = resolveColumnNumber_(
+      settingsTab,
+      settingsSheet,
+      layout,
+      "setting",
+      columnCache,
+    );
+    const names = settingsSheet
+      .getRange(2, settingColumn, Math.max(1, settingsSheet.getLastRow() - 1), 1)
+      .getValues()
+      .flat();
+    for (const [index, name] of names.entries()) {
+      if (typeof name === "string") settingRows.set(name, index + 2);
+    }
+  }
+  for (const setting of settingsWithValidation) {
     if (!setting.validation || (!verifyAll && !plan.record.applied?.settings[setting.name]))
       continue;
     const settingsTab = definition.tabs.find((tab) => tab.id === "settings")!;
     const settingsSheet = plan.sheets[settingsTab.id]!;
-    const row = resolveSettingRow_(definition, setting.name, plan.sheets, layout);
-    const valueColumn = resolveColumnNumber_(settingsTab, settingsSheet, layout, "value");
+    const row = settingRows.get(setting.name);
+    if (row === undefined) throw new Error(`The setting ${setting.name} is missing or ambiguous.`);
+    const valueColumn = resolveColumnNumber_(
+      settingsTab,
+      settingsSheet,
+      layout,
+      "value",
+      columnCache,
+    );
     const range = settingsSheet.getRange(row, valueColumn);
     const expected = buildValidation_(
       setting.validation,
@@ -1983,24 +2196,44 @@ function verifyAppliedRules_(
     }
   }
   const warnings = allWarningDefinitions_(definition);
+  const protectionsBySheetId = new Map<number, GoogleAppsScript.Spreadsheet.Protection[]>();
   for (const warning of warnings) {
     if (!verifyAll && !plan.record.applied?.warnings[warning.id]) continue;
-    const range = resolveTargetRange_(definition, warning.target, plan.sheets, layout);
+    const range = resolveTargetRange_(definition, warning.target, plan.sheets, layout, columnCache);
     const description = `Common Cents: ${warning.id} — ${warning.description}`;
-    const matches = range
-      .getSheet()
-      .getProtections(SpreadsheetApp.ProtectionType.RANGE)
-      .filter(
-        (protection) =>
-          protection.getDescription() === description &&
-          protection.getRange().getA1Notation() === range.getA1Notation(),
-      );
+    const sheet = range.getSheet();
+    let protections = protectionsBySheetId.get(sheet.getSheetId());
+    if (!protections) {
+      protections = sheet.getProtections(SpreadsheetApp.ProtectionType.RANGE);
+      protectionsBySheetId.set(sheet.getSheetId(), protections);
+    }
+    const matches = protections.filter(
+      (protection) =>
+        protection.getDescription() === description &&
+        protection.getRange().getA1Notation() === range.getA1Notation(),
+    );
     if (matches.length !== 1 || !matches[0].isWarningOnly()) {
       throw new Error(`Warning protection ${warning.id} was not installed as configured.`);
     }
   }
 }
 
+function verifyAfterBootstrap_(
+  definition: CommonCentsWorkbookDefinition,
+  plan: CommonCentsPlan,
+  spreadsheet: GoogleAppsScript.Spreadsheet.Spreadsheet,
+): void {
+  if (plan.fresh) return;
+  verifyWorkbook_(definition, plan, spreadsheet);
+  verifyAppliedRules_(definition, plan, spreadsheet, true);
+}
+
 const bootstrapEngineGlobals = globalThis as Record<string, unknown>;
 bootstrapEngineGlobals.runSpreadsheetBootstrap_ = runSpreadsheetBootstrap_;
 bootstrapEngineGlobals.validateWorkbookDefinition_ = validateWorkbookDefinition_;
+bootstrapEngineGlobals.writeMappedFormulas_ = writeMappedFormulas_;
+bootstrapEngineGlobals.writeRowsInBatch_ = writeRowsInBatch_;
+bootstrapEngineGlobals.installSettings_ = installSettings_;
+bootstrapEngineGlobals.installCategorySeeds_ = installCategorySeeds_;
+bootstrapEngineGlobals.installMappings_ = installMappings_;
+bootstrapEngineGlobals.verifyAfterBootstrap_ = verifyAfterBootstrap_;

@@ -283,9 +283,7 @@
         "rows": "allocatedDataRows"
       },
       "criteria": "customFormula",
-      "arguments": [
-        "=OR(A2=\"\",SUMPRODUCT(--(LOWER($A$2:$A$1001)=LOWER(A2)))<=1)"
-      ],
+      "arguments": ["=OR(A2=\"\",SUMPRODUCT(--(LOWER($A$2:$A$1001)=LOWER(A2)))<=1)"],
       "allowInvalid": false
     },
     {
@@ -296,11 +294,7 @@
         "rows": "allocatedDataRows"
       },
       "criteria": "list",
-      "values": [
-        "Income",
-        "Expense",
-        "Transfer"
-      ],
+      "values": ["Income", "Expense", "Transfer"],
       "allowInvalid": false
     },
     {
@@ -311,10 +305,7 @@
         "rows": "allocatedDataRows"
       },
       "criteria": "list",
-      "values": [
-        "Show",
-        "Hide"
-      ],
+      "values": ["Show", "Hide"],
       "allowInvalid": false
     }
   ]

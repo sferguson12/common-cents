@@ -28,30 +28,30 @@ Use one `Transactions` sheet as the canonical ledger, with headers in row 1 and 
 
 The header labels in the table are the initial physical labels for the `Transactions` columns. Each column also has a stable logical identifier, distinct from its displayed header and physical position. The Transactions definition supplies both identifiers and headers; bootstrap uses them to add corresponding Tab Layout rows. Runtime callers use `COLUMN_REF("transactions", columnId)` to access a field. Column reordering and supported physical renames follow the [Tab Layout design](0005-tab-layout-tab.md).
 
-| Initial order | Column | Purpose and meaning |
-| --- | --- | --- |
-| 1 | Date | Calendar date of the financial event. This is distinct from when the row was added. |
-| 2 | Description | Concise, human-readable description of the transaction. |
-| 3 | Note | Additional explanatory text associated with the transaction. |
-| 4 | Category | Optional category name. Its meaning and available names are defined by the Categories design. |
-| 5 | Amount | Signed numeric amount in dollars. For asset accounts, debits are negative and credits positive. For liability accounts, charges are negative and payments positive. |
-| 6 | Tags | Optional labels that support organizing or filtering transactions. Multiple tags are stored as comma-delimited values. |
-| 7 | Hours | Numeric hour value associated with the transaction and the current `Hourly Rate` in Settings. Calculation and refresh behavior are deferred to [issue #8](https://github.com/sferguson12/common-cents/issues/8). |
-| 8 | Account | Readable account name associated with the transaction. |
-| 9 | Account # | Masked account number for readable account context. This field must not contain a full account number. |
-| 10 | Account ID | Stable internal identifier of the associated account. |
-| 11 | Transaction ID | Stable internal identity of this transaction row, independent of its position and external identity. |
-| 12 | Source | Identifies the external system or source associated with the transaction, when applicable. |
-| 13 | Source Transaction ID | Identifier assigned to the transaction by its `Source`, when applicable. The pair `(Source, Source Transaction ID)` is unique; `Account ID` is not part of that identity. |
-| 14 | Institution | Readable name of the financial institution associated with the account. |
-| 15 | Month | Calendar month used to group or report the transaction by `Date`, represented by that month's first day. |
-| 16 | Week | Calendar week used to group or report the transaction by `Date`; weeks begin on Sunday. |
-| 17 | Check Number | Check number associated with the transaction, when applicable. It is text so leading zeros can be retained. |
-| 18 | Full Description | Longer or more detailed description associated with the transaction, distinct from the concise `Description`. |
-| 19 | Statement Date | Ending date of the statement against which the transaction is reconciled. An empty value means no statement date is recorded. |
-| 20 | Transfer ID | Shared identifier linking the two separate transaction rows that represent a transfer. Each row keeps its own `Transaction ID`. |
-| 21 | Metadata | Optional JSON structure for mutable workflow state and other defined supplemental attributes. Transaction matching state belongs here; its properties and transitions are deferred to the matching workflow design. |
-| 22 | Date Added | Calendar date associated with the transaction's addition to the ledger, distinct from the event date in `Date`. |
+| Initial order | Column                | Purpose and meaning                                                                                                                                                                                                 |
+| ------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1             | Date                  | Calendar date of the financial event. This is distinct from when the row was added.                                                                                                                                 |
+| 2             | Description           | Concise, human-readable description of the transaction.                                                                                                                                                             |
+| 3             | Note                  | Additional explanatory text associated with the transaction.                                                                                                                                                        |
+| 4             | Category              | Optional category name. Its meaning and available names are defined by the Categories design.                                                                                                                       |
+| 5             | Amount                | Signed numeric amount in dollars. For asset accounts, debits are negative and credits positive. For liability accounts, charges are negative and payments positive.                                                 |
+| 6             | Tags                  | Optional labels that support organizing or filtering transactions. Multiple tags are stored as comma-delimited values.                                                                                              |
+| 7             | Hours                 | Numeric hour value associated with the transaction and the current `Hourly Rate` in Settings. Calculation and refresh behavior are deferred to [issue #8](https://github.com/sferguson12/common-cents/issues/8).    |
+| 8             | Account               | Readable account name associated with the transaction.                                                                                                                                                              |
+| 9             | Account #             | Masked account number for readable account context. This field must not contain a full account number.                                                                                                              |
+| 10            | Account ID            | Stable internal identifier of the associated account.                                                                                                                                                               |
+| 11            | Transaction ID        | Stable internal identity of this transaction row, independent of its position and external identity.                                                                                                                |
+| 12            | Source                | Identifies the external system or source associated with the transaction, when applicable.                                                                                                                          |
+| 13            | Source Transaction ID | Identifier assigned to the transaction by its `Source`, when applicable. The pair `(Source, Source Transaction ID)` is unique; `Account ID` is not part of that identity.                                           |
+| 14            | Institution           | Readable name of the financial institution associated with the account.                                                                                                                                             |
+| 15            | Month                 | Calendar month used to group or report the transaction by `Date`, represented by that month's first day.                                                                                                            |
+| 16            | Week                  | Calendar week used to group or report the transaction by `Date`; weeks begin on Sunday.                                                                                                                             |
+| 17            | Check Number          | Check number associated with the transaction, when applicable. It is text so leading zeros can be retained.                                                                                                         |
+| 18            | Full Description      | Longer or more detailed description associated with the transaction, distinct from the concise `Description`.                                                                                                       |
+| 19            | Statement Date        | Ending date of the statement against which the transaction is reconciled. An empty value means no statement date is recorded.                                                                                       |
+| 20            | Transfer ID           | Shared identifier linking the two separate transaction rows that represent a transfer. Each row keeps its own `Transaction ID`.                                                                                     |
+| 21            | Metadata              | Optional JSON structure for mutable workflow state and other defined supplemental attributes. Transaction matching state belongs here; its properties and transitions are deferred to the matching workflow design. |
+| 22            | Date Added            | Calendar date associated with the transaction's addition to the ledger, distinct from the event date in `Date`.                                                                                                     |
 
 ## Field representation and relationships
 

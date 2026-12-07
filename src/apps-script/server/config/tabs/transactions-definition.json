@@ -76,24 +76,32 @@
         "id": "accountId",
         "header": "Account ID",
         "ownership": "input",
-        "numberFormat": "@"
+        "numberFormat": "@",
+        "widthPixels": 150,
+        "horizontalAlignment": "left"
       },
       {
         "id": "transactionId",
         "header": "Transaction ID",
         "ownership": "input",
-        "numberFormat": "@"
+        "numberFormat": "@",
+        "widthPixels": 150,
+        "horizontalAlignment": "left"
       },
       {
         "id": "source",
         "header": "Source",
-        "ownership": "input"
+        "ownership": "input",
+        "widthPixels": 100,
+        "horizontalAlignment": "left"
       },
       {
         "id": "sourceTransactionId",
         "header": "Source Transaction ID",
         "ownership": "input",
-        "numberFormat": "@"
+        "numberFormat": "@",
+        "widthPixels": 150,
+        "horizontalAlignment": "left"
       },
       {
         "id": "institution",
@@ -145,7 +153,9 @@
         "id": "transferId",
         "header": "Transfer ID",
         "ownership": "input",
-        "numberFormat": "@"
+        "numberFormat": "@",
+        "widthPixels": 150,
+        "horizontalAlignment": "left"
       },
       {
         "id": "dateAdded",
@@ -181,10 +191,7 @@
         "rows": "allocatedDataRows"
       },
       "criteria": "range",
-      "arguments": [
-        "categories",
-        "category"
-      ],
+      "arguments": ["categories", "category"],
       "allowInvalid": true,
       "helpText": "Choose a category, or leave this field blank."
     },
@@ -196,9 +203,7 @@
         "rows": "allocatedDataRows"
       },
       "criteria": "customFormula",
-      "arguments": [
-        "=OR(K2=\"\",COUNTIF($K$2:$K$1001,K2)<=1)"
-      ],
+      "arguments": ["=OR(K2=\"\",COUNTIF($K$2:$K$1001,K2)<=1)"],
       "allowInvalid": false
     },
     {
@@ -209,9 +214,7 @@
         "rows": "allocatedDataRows"
       },
       "criteria": "customFormula",
-      "arguments": [
-        "=OR(L2=\"\",M2=\"\",COUNTIFS($L$2:$L$1001,L2,$M$2:$M$1001,M2)<=1)"
-      ],
+      "arguments": ["=OR(L2=\"\",M2=\"\",COUNTIFS($L$2:$L$1001,L2,$M$2:$M$1001,M2)<=1)"],
       "allowInvalid": false
     },
     {
@@ -222,9 +225,7 @@
         "rows": "allocatedDataRows"
       },
       "criteria": "customFormula",
-      "arguments": [
-        "=OR(L2=\"\",M2=\"\",COUNTIFS($L$2:$L$1001,L2,$M$2:$M$1001,M2)<=1)"
-      ],
+      "arguments": ["=OR(L2=\"\",M2=\"\",COUNTIFS($L$2:$L$1001,L2,$M$2:$M$1001,M2)<=1)"],
       "allowInvalid": false
     }
   ]

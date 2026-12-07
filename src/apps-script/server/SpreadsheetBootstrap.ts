@@ -27,9 +27,11 @@ function initializeSpreadsheet(runId?: string): CommonCentsBootstrapResult {
   try {
     const definitionJson = (globalThis as { COMMON_CENTS_WORKBOOK_DEFINITION_JSON?: string })
       .COMMON_CENTS_WORKBOOK_DEFINITION_JSON;
-    return runSpreadsheetBootstrap_(definitionJson, (message) =>
+    const result = runSpreadsheetBootstrap_(definitionJson, (message) =>
       saveInitializationStatus_(activeRunId, message),
     );
+    saveInitializationStatus_(activeRunId, result.message);
+    return result;
   } catch {
     saveInitializationStatus_(activeRunId, "Initialization failed before completion.");
     return {

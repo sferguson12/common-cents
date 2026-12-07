@@ -31,7 +31,9 @@
       {
         "id": "institution",
         "header": "Institution",
-        "ownership": "input"
+        "ownership": "input",
+        "widthPixels": 150,
+        "horizontalAlignment": "left"
       },
       {
         "id": "sourceType",
@@ -79,7 +81,9 @@
         "id": "sourceAccountId",
         "header": "Source Account ID",
         "ownership": "input",
-        "numberFormat": "@"
+        "numberFormat": "@",
+        "widthPixels": 150,
+        "horizontalAlignment": "left"
       },
       {
         "id": "closedDate",
@@ -112,10 +116,7 @@
         "horizontalAlignment": "left"
       }
     ],
-    "hiddenColumns": [
-      "sourceAccountId",
-      "metadata"
-    ]
+    "hiddenColumns": ["sourceAccountId", "metadata"]
   },
   "validations": [
     {
@@ -126,10 +127,7 @@
         "rows": "allocatedDataRows"
       },
       "criteria": "list",
-      "values": [
-        "Plaid",
-        "CSV"
-      ],
+      "values": ["Plaid", "CSV"],
       "allowInvalid": false
     },
     {
@@ -140,10 +138,7 @@
         "rows": "allocatedDataRows"
       },
       "criteria": "list",
-      "values": [
-        "Asset",
-        "Liability"
-      ],
+      "values": ["Asset", "Liability"],
       "allowInvalid": false
     },
     {
@@ -154,9 +149,7 @@
         "rows": "allocatedDataRows"
       },
       "criteria": "customFormula",
-      "arguments": [
-        "=OR(C2=\"\",COUNTIF($C$2:$C$1001,C2)<=1)"
-      ],
+      "arguments": ["=OR(C2=\"\",COUNTIF($C$2:$C$1001,C2)<=1)"],
       "allowInvalid": false
     },
     {
@@ -167,10 +160,7 @@
         "rows": "allocatedDataRows"
       },
       "criteria": "list",
-      "values": [
-        "Show",
-        "Hide"
-      ],
+      "values": ["Show", "Hide"],
       "allowInvalid": false
     }
   ]

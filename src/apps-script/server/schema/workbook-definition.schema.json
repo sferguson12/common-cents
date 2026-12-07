@@ -3,14 +3,7 @@
   "title": "Common Cents workbook definition",
   "type": "object",
   "additionalProperties": false,
-  "required": [
-    "formatVersion",
-    "revision",
-    "presentation",
-    "tabOrder",
-    "tabs",
-    "settings"
-  ],
+  "required": ["formatVersion", "revision", "presentation", "tabOrder", "tabs", "settings"],
   "properties": {
     "formatVersion": {
       "const": 1
@@ -117,12 +110,7 @@
     "tab": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "id",
-        "name",
-        "minimumDataRows",
-        "columns"
-      ],
+      "required": ["id", "name", "minimumDataRows", "columns"],
       "properties": {
         "id": {
           "type": "string",
@@ -155,10 +143,7 @@
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": [
-              "key",
-              "values"
-            ],
+            "required": ["key", "values"],
             "properties": {
               "key": {
                 "type": "string",
@@ -232,11 +217,7 @@
     "column": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "id",
-        "header",
-        "ownership"
-      ],
+      "required": ["id", "header", "ownership", "widthPixels", "horizontalAlignment"],
       "properties": {
         "id": {
           "type": "string",
@@ -254,29 +235,17 @@
           "minimum": 1
         },
         "horizontalAlignment": {
-          "enum": [
-            "left",
-            "center",
-            "right"
-          ]
+          "enum": ["left", "center", "right"]
         },
         "ownership": {
-          "enum": [
-            "input",
-            "application",
-            "formula"
-          ]
+          "enum": ["input", "application", "formula"]
         }
       }
     },
     "setting": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "name",
-        "description",
-        "valueType"
-      ],
+      "required": ["name", "description", "valueType"],
       "properties": {
         "name": {
           "type": "string",
@@ -286,15 +255,7 @@
           "type": "string"
         },
         "valueType": {
-          "enum": [
-            "text",
-            "number",
-            "currency",
-            "percentage",
-            "date",
-            "boolean",
-            "list"
-          ]
+          "enum": ["text", "number", "currency", "percentage", "date", "boolean", "list"]
         },
         "numberFormat": {
           "type": "string"
@@ -323,9 +284,7 @@
     "target": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "tabId"
-      ],
+      "required": ["tabId"],
       "properties": {
         "tabId": {
           "type": "string",
@@ -336,13 +295,7 @@
           "minLength": 1
         },
         "rows": {
-          "enum": [
-            "cell",
-            "header",
-            "setting",
-            "seedRows",
-            "allocatedDataRows"
-          ]
+          "enum": ["cell", "header", "setting", "seedRows", "allocatedDataRows"]
         },
         "rowKey": {
           "type": "string",
@@ -357,13 +310,7 @@
     "formula": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "id",
-        "target",
-        "formula",
-        "notation",
-        "coverage"
-      ],
+      "required": ["id", "target", "formula", "notation", "coverage"],
       "properties": {
         "id": {
           "type": "string",
@@ -377,17 +324,10 @@
           "pattern": "^="
         },
         "notation": {
-          "enum": [
-            "A1",
-            "R1C1"
-          ]
+          "enum": ["A1", "R1C1"]
         },
         "coverage": {
-          "enum": [
-            "cell",
-            "seedRows",
-            "allocatedDataRows"
-          ]
+          "enum": ["cell", "seedRows", "allocatedDataRows"]
         }
       }
     },
@@ -397,25 +337,14 @@
     "settingValidation": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "id",
-        "criteria",
-        "allowInvalid"
-      ],
+      "required": ["id", "criteria", "allowInvalid"],
       "properties": {
         "id": {
           "type": "string",
           "minLength": 1
         },
         "criteria": {
-          "enum": [
-            "list",
-            "range",
-            "numeric",
-            "date",
-            "checkbox",
-            "customFormula"
-          ]
+          "enum": ["list", "range", "numeric", "date", "checkbox", "customFormula"]
         },
         "values": {
           "type": "array"
@@ -434,12 +363,7 @@
     "validationRule": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "id",
-        "target",
-        "criteria",
-        "allowInvalid"
-      ],
+      "required": ["id", "target", "criteria", "allowInvalid"],
       "properties": {
         "id": {
           "type": "string",
@@ -449,14 +373,7 @@
           "$ref": "#/$defs/target"
         },
         "criteria": {
-          "enum": [
-            "list",
-            "range",
-            "numeric",
-            "date",
-            "checkbox",
-            "customFormula"
-          ]
+          "enum": ["list", "range", "numeric", "date", "checkbox", "customFormula"]
         },
         "values": {
           "type": "array"
@@ -475,11 +392,7 @@
     "warning": {
       "type": "object",
       "additionalProperties": false,
-      "required": [
-        "id",
-        "target",
-        "description"
-      ],
+      "required": ["id", "target", "description"],
       "properties": {
         "id": {
           "type": "string",

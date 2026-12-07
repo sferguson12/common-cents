@@ -30,7 +30,7 @@ This is a greenfield project. No application implementation, development tooling
 
 Google Apps Script and Node.js are distinct execution environments. Apps Script code must not assume Node.js APIs or Node.js-specific dependencies are available. Shared code must be compatible with every execution environment in which it is used.
 
-Package managers, build tools, bundlers, frameworks, testing libraries, linting and formatting tools, infrastructure-as-code tooling, and repository structure remain undecided. Do not treat any of these as selected.
+Repository tooling is npm, TypeScript, esbuild, Sass, Vitest, oxlint, and oxfmt. Source layout conventions are documented in `docs/source-layout.md`. No application framework or infrastructure-as-code tool has been selected.
 
 ## Project direction
 
@@ -62,6 +62,7 @@ The following objectives guide future discussions; they do not authorize impleme
 ## Implementation
 
 - Work through implementation decisions one step at a time.
+- For TypeScript behavior changes, write or update the colocated Vitest spec first, run it and confirm it fails for the expected behavior, then change the implementation and rerun the spec and full suite.
 - Keep changes narrowly scoped to the requested task. Do not expand scope without approval.
 - Follow established project conventions as they emerge.
 - Avoid unrelated refactoring, formatting changes, and dependency upgrades.

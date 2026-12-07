@@ -26,15 +26,15 @@ The [Transactions](0001-transactions-tab.md), [Accounts](0002-accounts-tab.md), 
 
 The `Tab Layout` sheet has this fixed schema in columns A:G. Its own header row is row 1 and mapping rows begin at row 2. These seven positions are directly specified in the named function and bootstrap configuration. The JSON defines the scaffold's headers directly, but they do not produce Tab Layout mapping rows. No other code or formula discovers the layout sheet's columns.
 
-| Column | Header | Meaning |
-| --- | --- | --- |
-| A | Tab | Stable logical tab identifier, such as `transactions`. Do not use the physical sheet name here. |
-| B | Tab Name | Current physical sheet name, such as `Transactions`. |
-| C | Column | Stable logical column identifier, such as `amount` or `accountId`. |
-| D | Header | Current physical header label in row 1 of the mapped sheet. |
-| E | Column Index | Formula result: the unique one-based position of Header in the mapped tab's row 1. |
-| F | Column Letter | Formula result: the letter or letters corresponding to Column Index. |
-| G | Reference | Formula result: the mapped data range, beginning in row 2, such as `'Transactions'!E2:E`. |
+| Column | Header        | Meaning                                                                                         |
+| ------ | ------------- | ----------------------------------------------------------------------------------------------- |
+| A      | Tab           | Stable logical tab identifier, such as `transactions`. Do not use the physical sheet name here. |
+| B      | Tab Name      | Current physical sheet name, such as `Transactions`.                                            |
+| C      | Column        | Stable logical column identifier, such as `amount` or `accountId`.                              |
+| D      | Header        | Current physical header label in row 1 of the mapped sheet.                                     |
+| E      | Column Index  | Formula result: the unique one-based position of Header in the mapped tab's row 1.              |
+| F      | Column Letter | Formula result: the letter or letters corresponding to Column Index.                            |
+| G      | Reference     | Formula result: the mapped data range, beginning in row 2, such as `'Transactions'!E2:E`.       |
 
 Each row describes one column from another managed tab. Generate the rows from that tab's JSON definition when the tab is created or additively extended. `Tab` and `Column` identifiers never change during physical renames. Do not include any row whose `Tab` value identifies the `Tab Layout` sheet.
 

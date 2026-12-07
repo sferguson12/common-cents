@@ -42,11 +42,11 @@ The layout, case-insensitive uniqueness rule, and lookup error handling below re
 
 Place the exact headers in row 1 of `Settings`, in the supplied order, with one setting per row from row 2 onward. Freeze the header row. Keep reports and totals outside the registry. Row positions carry no identity meaning; any sorting or movement must preserve the complete row, including its Value formatting and validation.
 
-| Initial order | Column | Meaning and proposed representation |
-| --- | --- | --- |
-| 1 | Setting | Application-defined lookup name, stored as literal text, such as `Hourly Rate`. |
-| 2 | Value | User-configurable native cell value. Its type, initial value (if any), display format, and validation come from the setting's JSON definition. |
-| 3 | Description | Application-defined literal text explaining the setting's effect. It is protected metadata, not a lookup key or executable configuration. |
+| Initial order | Column      | Meaning and proposed representation                                                                                                            |
+| ------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1             | Setting     | Application-defined lookup name, stored as literal text, such as `Hourly Rate`.                                                                |
+| 2             | Value       | User-configurable native cell value. Its type, initial value (if any), display format, and validation come from the setting's JSON definition. |
+| 3             | Description | Application-defined literal text explaining the setting's effect. It is protected metadata, not a lookup key or executable configuration.      |
 
 The Settings JSON definition owns the logical IDs and displayed headers for `Setting`, `Value`, and `Description`, and supplies these columns to Tab Layout. Runtime consumers resolve them through `COLUMN_REF`; they do not discover columns by direct registry reads or use fixed column letters.
 
@@ -89,14 +89,14 @@ Keep any application cache within the current operation; do not introduce persis
 
 Spreadsheet formulas use `COLUMN_REF("settings", "setting")` as the lookup range and `COLUMN_REF("settings", "value")` as the result range. Use a lookup with explicit exact matching rather than an approximate or wildcard lookup. Google documents exact matching and a missing-value result in [XLOOKUP](https://support.google.com/docs/answer/12405947). Formulas consuming required settings must also guard against duplicate matches and invalid values rather than accepting whichever matching row a lookup returns first. Concrete formula syntax and range coverage need verification during implementation.
 
-| Change or condition | Proposed effect |
-| --- | --- |
-| User changes a valid Value | Subsequent application reads and dependent formulas use the configured value. Any refresh of stored transaction Hours follows the separately approved Hours mechanism. |
-| Rows move together | Name-based lookup still retrieves each setting's associated value. Formatting and validation must remain associated with the setting. |
-| A required name is changed, cleared, or deleted | Dependent operations report the missing configuration; no automatic recreation or renaming occurs during reads. |
-| Multiple rows match a required name | Dependent reads and writes report ambiguity and do not choose a row. |
-| A Value is cleared or has the wrong type | Apply the setting's approved absence and validation policy; do not assume blank means zero. |
-| User adds an unsupported name | It does not become a new application capability or override an application definition. |
+| Change or condition                             | Proposed effect                                                                                                                                                        |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| User changes a valid Value                      | Subsequent application reads and dependent formulas use the configured value. Any refresh of stored transaction Hours follows the separately approved Hours mechanism. |
+| Rows move together                              | Name-based lookup still retrieves each setting's associated value. Formatting and validation must remain associated with the setting.                                  |
+| A required name is changed, cleared, or deleted | Dependent operations report the missing configuration; no automatic recreation or renaming occurs during reads.                                                        |
+| Multiple rows match a required name             | Dependent reads and writes report ambiguity and do not choose a row.                                                                                                   |
+| A Value is cleared or has the wrong type        | Apply the setting's approved absence and validation policy; do not assume blank means zero.                                                                            |
+| User adds an unsupported name                   | It does not become a new application capability or override an application definition.                                                                                 |
 
 ### Hourly Rate and Transactions
 
@@ -106,21 +106,21 @@ Settings supplies the current value to the Hours calculation; the calculation an
 
 ## Key decisions, alternatives, and tradeoffs
 
-| User decision or proposal | Alternative considered | Consequence |
-| --- | --- | --- |
-| User-supplied three-column schema and natural key | Setting ID, type, default, or validation columns | Keeps the sheet small and readable. Code and formulas depend on stable application-defined names. |
-| User-supplied application ownership of definitions | User-defined configuration rows and executable spreadsheet metadata | Makes expected types and behavior explicit in application code. Arbitrary new rows cannot introduce functionality. |
-| User-supplied native per-cell formatting and validation | All values serialized as text | Allows spreadsheet formulas to consume native values. Mixed types require setting-specific rules and careful row movement. |
-| Proposed case-insensitive uniqueness and guarded reads | Case-sensitive keys or accepting the first match | Follows the Categories precedent and exposes ambiguity. Code and formulas must implement the same comparison semantics. |
-| Proposed explicit errors for invalid required settings | Silent defaulting during reads | Makes configuration damage visible. Consumers must handle the error, and any setting-specific fallback needs an explicit decision. |
-| Additive, idempotent setting definitions | Rebuild Settings from code during every update | Adds new settings while preserving every existing configured Value. |
-| Warning-only protection on Setting and Description | Leave application metadata unmarked or make it uneditable | Warns about accidental edits while leaving the workbook owner in control and Value cells editable. |
+| User decision or proposal                               | Alternative considered                                              | Consequence                                                                                                                        |
+| ------------------------------------------------------- | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| User-supplied three-column schema and natural key       | Setting ID, type, default, or validation columns                    | Keeps the sheet small and readable. Code and formulas depend on stable application-defined names.                                  |
+| User-supplied application ownership of definitions      | User-defined configuration rows and executable spreadsheet metadata | Makes expected types and behavior explicit in application code. Arbitrary new rows cannot introduce functionality.                 |
+| User-supplied native per-cell formatting and validation | All values serialized as text                                       | Allows spreadsheet formulas to consume native values. Mixed types require setting-specific rules and careful row movement.         |
+| Proposed case-insensitive uniqueness and guarded reads  | Case-sensitive keys or accepting the first match                    | Follows the Categories precedent and exposes ambiguity. Code and formulas must implement the same comparison semantics.            |
+| Proposed explicit errors for invalid required settings  | Silent defaulting during reads                                      | Makes configuration damage visible. Consumers must handle the error, and any setting-specific fallback needs an explicit decision. |
+| Additive, idempotent setting definitions                | Rebuild Settings from code during every update                      | Adds new settings while preserving every existing configured Value.                                                                |
+| Warning-only protection on Setting and Description      | Leave application metadata unmarked or make it uneditable           | Warns about accidental edits while leaving the workbook owner in control and Value cells editable.                                 |
 
 ## Security, privacy, and data ownership
 
 The registry remains in the user's workbook and adds no external service, credentials, cloud infrastructure, or provider permissions. Hourly Rate can reveal earnings information; examples and later validation should use synthetic values, and logs should avoid recording configured values unnecessarily. Credentials and tokens should not be stored as ordinary Settings values in a workbook accessible to readers.
 
-Application writers must preserve literal text safely. The [Range API](https://developers.google.com/apps-script/reference/spreadsheet/range#setValues(Object)) interprets values beginning with `=` as formulas; user text must remain distinct from intentionally generated validation and lookup formulas.
+Application writers must preserve literal text safely. The [Range API](<https://developers.google.com/apps-script/reference/spreadsheet/range#setValues(Object)>) interprets values beginning with `=` as formulas; user text must remain distinct from intentionally generated validation and lookup formulas.
 
 Warning-only protection on Setting and Description helps prevent accidental changes to application-owned metadata but does not provide confidentiality or restrict the workbook owner. Google states that [sheet protection is not a security measure](https://support.google.com/docs/answer/1218656). Value cells remain editable; readers must validate configured values. Workbook sharing remains the access boundary.
 
@@ -130,11 +130,11 @@ This proposal assumes `Settings` resides alongside `Transactions` in the same us
 
 The following decisions remain open rather than being implied by this schema:
 
-| Decision | What must be settled before the affected implementation |
-| --- | --- |
-| Hourly Rate value validation | Whether blank, zero, or a negative number is valid remains unresolved. Bootstrap leaves the initial Value blank and applies only the approved numeric type validation. |
+| Decision                                | What must be settled before the affected implementation                                                                                                                         |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hourly Rate value validation            | Whether blank, zero, or a negative number is valid remains unresolved. Bootstrap leaves the initial Value blank and applies only the approved numeric type validation.          |
 | Changes to existing setting definitions | Additive updates preserve existing Setting names, Values, formats, and Descriptions. Any future change or removal of an existing definition needs a separately approved policy. |
-| Transaction Hours behavior | How missing or invalid rates affect Hours and how values refresh after rate changes is deferred to [issue #8](https://github.com/sferguson12/common-cents/issues/8). |
+| Transaction Hours behavior              | How missing or invalid rates affect Hours and how values refresh after rate changes is deferred to [issue #8](https://github.com/sferguson12/common-cents/issues/8).            |
 
 Human review must also approve the proposed identity comparison, rejection settings, and error handling before implementation. The Setting and Description warning protections and additive update behavior are established inputs to bootstrap; they are not open choices in this design.
 

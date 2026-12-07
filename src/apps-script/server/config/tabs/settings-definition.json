@@ -37,9 +37,7 @@
       "validation": {
         "id": "hourly-rate-numeric-type",
         "criteria": "customFormula",
-        "arguments": [
-          "=OR(B2=\"\",ISNUMBER(B2))"
-        ],
+        "arguments": ["=OR(B2=\"\",ISNUMBER(B2))"],
         "allowInvalid": false,
         "helpText": "Enter a number or leave this setting blank."
       }
@@ -54,9 +52,7 @@
         "rows": "allocatedDataRows"
       },
       "criteria": "customFormula",
-      "arguments": [
-        "=OR(A2=\"\",SUMPRODUCT(--(LOWER($A$2:$A$1001)=LOWER(A2)))<=1)"
-      ],
+      "arguments": ["=OR(A2=\"\",SUMPRODUCT(--(LOWER($A$2:$A$1001)=LOWER(A2)))<=1)"],
       "allowInvalid": false
     }
   ],

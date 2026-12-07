@@ -55,20 +55,21 @@ Bootstrap installs formulas that call `COLUMN_REF`. Create this named function o
 
 1. In Google Sheets, open **Data → Named functions**, then choose **Add new function**. See Google's [named function instructions](https://support.google.com/docs/answer/12504534).
 2. Set **Function name** to `COLUMN_REF`.
-3. Add these argument placeholders:
+3. Set **Function description** to: `Returns the configured data range for the specified logical tab and column IDs.`
+4. Add these argument placeholders:
 
-   | Placeholder | Description                             |
-   | ----------- | --------------------------------------- |
-   | `tab_id`    | Logical tab ID, such as `transactions`. |
-   | `column_id` | Logical column ID, such as `amount`.    |
+   | Placeholder | Description                                  | Example        |
+   | ----------- | -------------------------------------------- | -------------- |
+   | `tab_id`    | Logical ID of the tab containing the column. | `transactions` |
+   | `column_id` | Logical ID of the column on that tab.        | `amount`       |
 
-4. Paste this into **Formula definition**:
+5. Paste this into **Formula definition**:
 
    ```text
    =IF(OR(tab_id="",column_id="",LOWER(tab_id)="tab-layout"),NA(),IF(COUNTIFS('Tab Layout'!$A$2:$A$1001,tab_id,'Tab Layout'!$C$2:$C$1001,column_id)<>1,NA(),INDIRECT(INDEX(FILTER('Tab Layout'!$G$2:$G$1001,'Tab Layout'!$A$2:$A$1001=tab_id,'Tab Layout'!$C$2:$C$1001=column_id),1))))
    ```
 
-5. Continue through the dialog and save the function.
-6. In an empty cell, enter `=COLUMNS(COLUMN_REF("transactions","amount"))`. It should return `1`. Remove the temporary formula afterward.
+6. Continue through the dialog and save the function.
+7. In an empty cell, enter `=COLUMNS(COLUMN_REF("transactions","amount"))`. It should return `1`. Remove the temporary formula afterward.
 
 The function returns an error for blank IDs, the `tab-layout` ID, or a logical pair that does not have exactly one mapping row. The ranges above cover the 1,000 configured Tab Layout data rows.

@@ -73,7 +73,9 @@ export async function buildWorkbookDefinition() {
     manifest.tabOrder.length !== definitionIds.size ||
     manifest.tabOrder.some((tabId) => !definitionIds.has(tabId))
   ) {
-    throw new Error("The workbook manifest tabOrder must contain every tab definition exactly once.");
+    throw new Error(
+      "The workbook manifest tabOrder must contain every tab definition exactly once.",
+    );
   }
 
   const assembled = {
