@@ -55,13 +55,13 @@ Bootstrap installs formulas that call `COLUMN_REF`. Create this named function o
 
 1. In Google Sheets, open **Data → Named functions**, then choose **Add new function**. See Google's [named function instructions](https://support.google.com/docs/answer/12504534).
 2. Set **Function name** to `COLUMN_REF`.
-3. Set **Function description** to: `Returns the configured data range for the specified logical tab and column IDs.`
+3. Set **Function description** to: `Returns the configured data range for the specified logical tab and column IDs`
 4. Add these argument placeholders:
 
-   | Placeholder | Description                                  | Example        |
-   | ----------- | -------------------------------------------- | -------------- |
-   | `tab_id`    | Logical ID of the tab containing the column. | `transactions` |
-   | `column_id` | Logical ID of the column on that tab.        | `amount`       |
+   | Placeholder | Description                                 | Example        |
+   | ----------- | ------------------------------------------- | -------------- |
+   | `tab_id`    | Logical ID of the tab containing the column | `transactions` |
+   | `column_id` | Logical ID of the column on that tab        | `amount`       |
 
 5. Paste this into **Formula definition**:
 
