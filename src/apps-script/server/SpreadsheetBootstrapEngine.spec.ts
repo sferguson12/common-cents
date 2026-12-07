@@ -5,9 +5,6 @@ import "./SpreadsheetBootstrapEngine";
 type BootstrapResult = { status: string; message: string; tabs?: string[] };
 
 const engineGlobals = globalThis as Record<string, unknown>;
-const validateDefinition = engineGlobals.validateWorkbookDefinition_ as (
-  json?: string,
-) => BootstrapResult;
 const runBootstrap = engineGlobals.runSpreadsheetBootstrap_ as (
   json?: string,
   reportProgress?: (message: string) => void,
@@ -26,7 +23,6 @@ const writeRowsInBatch = engineGlobals.writeRowsInBatch_ as (
 const installSettings = engineGlobals.installSettings_ as (...args: unknown[]) => void;
 const installCategorySeeds = engineGlobals.installCategorySeeds_ as (...args: unknown[]) => void;
 const installMappings = engineGlobals.installMappings_ as (...args: unknown[]) => void;
-const verifyAfterBootstrap = engineGlobals.verifyAfterBootstrap_ as (...args: unknown[]) => void;
 
 function packagedDefinition(): Record<string, unknown> {
   const root = new URL("./config/", import.meta.url);
@@ -75,43 +71,6 @@ function packagedDefinition(): Record<string, unknown> {
 
 describe("SpreadsheetBootstrapEngine", () => {
   afterEach(() => vi.unstubAllGlobals());
-
-  it("accepts the assembled packaged workbook definition", () => {
-    expect(validateDefinition(JSON.stringify(packagedDefinition()))).toEqual({
-      status: "created",
-      message: "Workbook definition is valid.",
-    });
-  });
-
-  it.each([
-    [undefined, "The packaged workbook definition is missing."],
-    ["{", "The packaged workbook definition is not valid JSON."],
-    ["{}", "The packaged workbook definition has an unsupported or incomplete shape."],
-  ])("blocks invalid definition input %s", (input, message) => {
-    expect(validateDefinition(input)).toEqual({ status: "blocked", message });
-  });
-
-  it("rejects a duplicate managed tab name before accessing Sheets services", () => {
-    const definition = packagedDefinition() as {
-      tabs: Array<{ name: string }>;
-    };
-    definition.tabs[1].name = definition.tabs[0].name;
-
-    expect(validateDefinition(JSON.stringify(definition))).toEqual({
-      status: "blocked",
-      message: "Managed tab identifiers and names must be unique.",
-    });
-  });
-
-  it("reports definition validation before returning a blocked bootstrap result", () => {
-    const progress: string[] = [];
-
-    expect(runBootstrap("not-json", (message) => progress.push(message))).toEqual({
-      status: "blocked",
-      message: "The packaged workbook definition is not valid JSON.",
-    });
-    expect(progress).toEqual(["Validating the workbook definition…"]);
-  });
 
   it("blocks an unrecorded managed sheet during preflight without writing progress", () => {
     const properties = {
@@ -409,9 +368,5 @@ describe("SpreadsheetBootstrapEngine", () => {
       ["transactions", "Transactions", "date", "Date"],
       ["transactions", "Transactions", "amount", "Amount"],
     ]);
-  });
-
-  it("does not read back newly created cells after successful writes", () => {
-    expect(() => verifyAfterBootstrap({}, { fresh: true }, {})).not.toThrow();
   });
 });

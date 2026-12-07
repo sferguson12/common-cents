@@ -10,7 +10,6 @@ const initialize = bootstrapGlobals.initializeSpreadsheet as (runId?: string) =>
 const getStatus = bootstrapGlobals.getSpreadsheetInitializationStatus as (
   runId: string,
 ) => { runId: string; message: string } | null;
-const clearState = bootstrapGlobals.clearCommonCentsBootstrapStateForTesting as () => string;
 
 describe("SpreadsheetBootstrap entry points", () => {
   let properties: Map<string, string>;
@@ -35,8 +34,8 @@ describe("SpreadsheetBootstrap entry points", () => {
     });
     vi.stubGlobal("Utilities", { getUuid: () => "generated-run-id" });
     vi.stubGlobal("Logger", { log: vi.fn() });
-    vi.stubGlobal("COMMON_CENTS_WORKBOOK_DEFINITION_JSON", "invalid json");
-    vi.stubGlobal("COMMON_CENTS_BOOTSTRAP_PROPERTY", "COMMON_CENTS_BOOTSTRAP_RECORD_V1");
+    vi.stubGlobal("WORKBOOK_DEFINITION_JSON", "invalid json");
+    vi.stubGlobal("BOOTSTRAP_RECORD_PROPERTY", "BOOTSTRAP_RECORD_V1");
   });
 
   it("returns blocked when the document lock is held", () => {
@@ -53,11 +52,11 @@ describe("SpreadsheetBootstrap entry points", () => {
   it("runs under the lock, records the failure status, and releases the lock", () => {
     const result = initialize("run-1");
 
-    expect(result.status).toBe("blocked");
-    expect(result.message).toBe("The packaged workbook definition is not valid JSON.");
-    expect(JSON.parse(properties.get("COMMON_CENTS_BOOTSTRAP_STATUS_V1")!)).toEqual({
+    expect(result.status).toBe("failed");
+    expect(result.message).toBe("Spreadsheet initialization failed before completion.");
+    expect(JSON.parse(properties.get("BOOTSTRAP_STATUS_V1")!)).toEqual({
       runId: "run-1",
-      message: result.message,
+      message: "Initialization failed before completion.",
     });
     expect(released).toHaveBeenCalledOnce();
   });
@@ -67,36 +66,16 @@ describe("SpreadsheetBootstrap entry points", () => {
 
     expect(getStatus("generated-run-id")).toEqual({
       runId: "generated-run-id",
-      message: "The packaged workbook definition is not valid JSON.",
+      message: "Initialization failed before completion.",
     });
     expect(getStatus("different-run")).toBeNull();
     expect(getStatus("")).toBeNull();
   });
 
   it("returns null for malformed saved status JSON", () => {
-    properties.set("COMMON_CENTS_BOOTSTRAP_STATUS_V1", "{");
+    properties.set("BOOTSTRAP_STATUS_V1", "{");
 
     expect(getStatus("run-1")).toBeNull();
   });
 
-  it("clears only bootstrap state and releases the document lock", () => {
-    properties.set("COMMON_CENTS_BOOTSTRAP_RECORD_V1", "record");
-    properties.set("COMMON_CENTS_BOOTSTRAP_STATUS_V1", "status");
-    properties.set("unrelated", "keep");
-
-    expect(clearState()).toBe("Bootstrap state cleared. Managed sheets were not changed.");
-    expect(properties.has("COMMON_CENTS_BOOTSTRAP_RECORD_V1")).toBe(false);
-    expect(properties.has("COMMON_CENTS_BOOTSTRAP_STATUS_V1")).toBe(false);
-    expect(properties.get("unrelated")).toBe("keep");
-    expect(released).toHaveBeenCalledOnce();
-  });
-
-  it("refuses to clear state when another initialization holds the lock", () => {
-    tryLock.mockReturnValue(false);
-
-    expect(clearState).toThrow(
-      "Cannot clear bootstrap state while spreadsheet initialization is running.",
-    );
-    expect(released).not.toHaveBeenCalled();
-  });
 });

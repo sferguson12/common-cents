@@ -40,7 +40,7 @@ async function readJson(path, label) {
 export function validateAndEmbedDefinition(source, schema = defaultDefinitionSchema) {
   const definition = parseJson(source, "workbook definition");
   validateValue(definition, schema, "workbook definition");
-  return `var COMMON_CENTS_WORKBOOK_DEFINITION_JSON = ${JSON.stringify(source)};\n`;
+  return `var WORKBOOK_DEFINITION_JSON = ${JSON.stringify(source)};\n`;
 }
 
 function assertTabScopedEntries(tabId, tabDefinition) {

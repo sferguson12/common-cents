@@ -1,3 +1,3 @@
-declare namespace CommonCentsAppsScript {
+declare namespace AppsScriptRuntime {
   type ServerRuntime = "V8";
 }
