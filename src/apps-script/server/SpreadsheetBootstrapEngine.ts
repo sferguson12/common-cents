@@ -1559,8 +1559,8 @@ function installPresentation_(
     const sheet = plan.sheets[tab.id]!;
     const lastColumn = Math.max(sheet.getLastColumn(), tab.columns.length);
     const header = sheet.getRange(1, 1, 1, lastColumn);
-    header.setHorizontalAlignment("left").setVerticalAlignment("middle");
     if (!needsInitialPresentation) continue;
+    header.setHorizontalAlignment("left").setVerticalAlignment("middle");
     const presentation = { ...definition.presentation, ...tab.presentation };
     const allocated = sheet.getRange(1, 1, tab.minimumDataRows + 1, lastColumn);
     allocated
