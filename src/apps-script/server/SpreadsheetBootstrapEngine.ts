@@ -877,7 +877,7 @@ function ensureTabColumns_(
           .setNumberFormat(column.numberFormat);
       if (column.horizontalAlignment)
         sheet
-          .getRange(1, columnNumber, tab.minimumDataRows + 1, 1)
+          .getRange(2, columnNumber, tab.minimumDataRows, 1)
           .setHorizontalAlignment(column.horizontalAlignment);
     }
     void columnNumber;
@@ -1849,10 +1849,12 @@ function installPresentation_(
     const needsInitialPresentation =
       plan.createdTabs.includes(tab.id) ||
       (!plan.record.applied && plan.record.tabs[tab.id]?.state !== "complete");
-    if (!needsInitialPresentation) continue;
     const sheet = plan.sheets[tab.id]!;
-    const presentation = { ...definition.presentation, ...tab.presentation };
     const lastColumn = Math.max(sheet.getLastColumn(), tab.columns.length);
+    const header = sheet.getRange(1, 1, 1, lastColumn);
+    header.setHorizontalAlignment("left").setVerticalAlignment("middle");
+    if (!needsInitialPresentation) continue;
+    const presentation = { ...definition.presentation, ...tab.presentation };
     const allocated = sheet.getRange(1, 1, tab.minimumDataRows + 1, lastColumn);
     allocated
       .setFontFamily(presentation.fontFamily)
@@ -1860,7 +1862,6 @@ function installPresentation_(
       .setFontColor(presentation.textColor);
     sheet.setFrozenRows(presentation.frozenHeaderRows);
     sheet.setFrozenColumns(0);
-    const header = sheet.getRange(1, 1, 1, lastColumn);
     header
       .setFontWeight("bold")
       .setBackground(presentation.headerBackground)
@@ -1898,7 +1899,7 @@ function installPresentation_(
       if (!column.horizontalAlignment) continue;
       const columnNumber = resolveColumnNumber_(tab, sheet, layout, column.id, columnCache);
       sheet
-        .getRange(1, columnNumber, tab.minimumDataRows + 1, 1)
+        .getRange(2, columnNumber, tab.minimumDataRows, 1)
         .setHorizontalAlignment(column.horizontalAlignment);
     }
   }
