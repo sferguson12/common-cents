@@ -66,7 +66,7 @@ function saveInitializationStatus_(runId: string, message: string): void {
 }
 
 // oxlint-disable-next-line no-unused-vars -- Run manually from the Apps Script editor.
-function clearBootstrapStateForTesting_(): string {
+function clearBootstrapStateForTesting(): string {
   const lock = LockService.getDocumentLock();
   if (!lock || !lock.tryLock(0)) {
     throw new Error("Cannot clear bootstrap state while spreadsheet initialization is running.");
