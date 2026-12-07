@@ -72,7 +72,7 @@ function packagedDefinition(): Record<string, unknown> {
 describe("SpreadsheetBootstrapEngine", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it("blocks an unrecorded managed sheet during preflight without writing progress", () => {
+  it("blocks an unrecorded managed sheet during preflight without writing the record", () => {
     const properties = {
       getProperty: () => null,
       setProperty: vi.fn(),
@@ -101,11 +101,13 @@ describe("SpreadsheetBootstrapEngine", () => {
   it("writes registry formulas in contiguous batches and preserves unmapped gaps", () => {
     const ranges: Array<{
       getFormulas: ReturnType<typeof vi.fn>;
+      getValues: ReturnType<typeof vi.fn>;
       setFormulas: ReturnType<typeof vi.fn>;
     }> = [];
     const getRange = vi.fn((_row: number, _column: number, rowCount: number) => {
       const range = {
         getFormulas: vi.fn(() => Array.from({ length: rowCount }, () => [""])),
+        getValues: vi.fn(() => Array.from({ length: rowCount }, () => [""])),
         setFormulas: vi.fn(),
       };
       ranges.push(range);
@@ -148,13 +150,10 @@ describe("SpreadsheetBootstrapEngine", () => {
     const setValues = vi.fn();
     const getRange = vi.fn(() => ({ setValues }));
     const sheet = { getRange };
-    const properties = { setProperty: vi.fn() };
     const plan = {
       fresh: true,
       createdTabs: ["categories"],
-      record: {
-        tabs: { categories: { state: "incomplete", started: {}, complete: {} } },
-      },
+      record: { applied: null, tabs: {} },
       sheets: { categories: sheet },
     };
     const definition = {
@@ -170,7 +169,7 @@ describe("SpreadsheetBootstrapEngine", () => {
       ],
     };
 
-    installCategorySeeds(definition, plan, properties);
+    installCategorySeeds(definition, plan);
 
     expect(getRange).toHaveBeenCalledOnce();
     expect(getRange).toHaveBeenCalledWith(2, 1, 2, 2);
@@ -184,13 +183,10 @@ describe("SpreadsheetBootstrapEngine", () => {
     const setValues = vi.fn();
     const getRange = vi.fn(() => ({ setValues }));
     const sheet = { getRange };
-    const properties = { setProperty: vi.fn() };
     const plan = {
       fresh: true,
       createdTabs: ["settings"],
-      record: {
-        tabs: { settings: { state: "incomplete", started: {}, complete: {} } },
-      },
+      record: { applied: null, tabs: {} },
       sheets: { settings: sheet },
     };
     const definition = {
@@ -206,7 +202,7 @@ describe("SpreadsheetBootstrapEngine", () => {
       ],
     };
 
-    installSettings(definition, plan, undefined, properties);
+    installSettings(definition, plan, undefined);
 
     expect(getRange).toHaveBeenCalledOnce();
     expect(getRange).toHaveBeenCalledWith(2, 1, 2, 3);
@@ -220,13 +216,10 @@ describe("SpreadsheetBootstrapEngine", () => {
     const setValues = vi.fn();
     const getRange = vi.fn(() => ({ setValues }));
     const sheet = { getRange };
-    const properties = { setProperty: vi.fn() };
     const plan = {
       fresh: true,
       createdTabs: ["tab-layout"],
-      record: {
-        tabs: { "tab-layout": { state: "incomplete", started: {}, complete: {} } },
-      },
+      record: { applied: null, tabs: {} },
       sheets: { "tab-layout": sheet },
     };
     const definition = {
@@ -247,7 +240,7 @@ describe("SpreadsheetBootstrapEngine", () => {
       ],
     };
 
-    installMappings(definition, plan, undefined, properties);
+    installMappings(definition, plan);
 
     expect(getRange).toHaveBeenCalledOnce();
     expect(getRange).toHaveBeenCalledWith(2, 1, 2, 4);
@@ -261,13 +254,10 @@ describe("SpreadsheetBootstrapEngine", () => {
     const setValues = vi.fn();
     const getRange = vi.fn(() => ({ setValues }));
     const sheet = { getRange };
-    const properties = { setProperty: vi.fn() };
     const plan = {
       fresh: true,
       createdTabs: ["categories"],
-      record: {
-        tabs: { categories: { state: "incomplete", started: {}, complete: {} } },
-      },
+      record: { applied: null, tabs: {} },
       sheets: { categories: sheet },
     };
     const definition = {
@@ -283,7 +273,7 @@ describe("SpreadsheetBootstrapEngine", () => {
       ],
     };
 
-    installCategorySeeds(definition, plan, properties);
+    installCategorySeeds(definition, plan);
 
     expect(getRange).toHaveBeenCalledOnce();
     expect(getRange).toHaveBeenCalledWith(2, 1, 2, 2);
@@ -297,13 +287,10 @@ describe("SpreadsheetBootstrapEngine", () => {
     const setValues = vi.fn();
     const getRange = vi.fn(() => ({ setValues }));
     const sheet = { getRange };
-    const properties = { setProperty: vi.fn() };
     const plan = {
       fresh: true,
       createdTabs: ["settings"],
-      record: {
-        tabs: { settings: { state: "incomplete", started: {}, complete: {} } },
-      },
+      record: { applied: null, tabs: {} },
       sheets: { settings: sheet },
     };
     const definition = {
@@ -319,7 +306,7 @@ describe("SpreadsheetBootstrapEngine", () => {
       ],
     };
 
-    installSettings(definition, plan, undefined, properties);
+    installSettings(definition, plan, undefined);
 
     expect(getRange).toHaveBeenCalledOnce();
     expect(getRange).toHaveBeenCalledWith(2, 1, 2, 3);
@@ -333,13 +320,10 @@ describe("SpreadsheetBootstrapEngine", () => {
     const setValues = vi.fn();
     const getRange = vi.fn(() => ({ setValues }));
     const sheet = { getRange };
-    const properties = { setProperty: vi.fn() };
     const plan = {
       fresh: true,
       createdTabs: ["tab-layout"],
-      record: {
-        tabs: { "tab-layout": { state: "incomplete", started: {}, complete: {} } },
-      },
+      record: { applied: null, tabs: {} },
       sheets: { "tab-layout": sheet },
     };
     const definition = {
@@ -360,7 +344,7 @@ describe("SpreadsheetBootstrapEngine", () => {
       ],
     };
 
-    installMappings(definition, plan, undefined, properties);
+    installMappings(definition, plan);
 
     expect(getRange).toHaveBeenCalledOnce();
     expect(getRange).toHaveBeenCalledWith(2, 1, 2, 4);

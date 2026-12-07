@@ -41,7 +41,7 @@ Category, Group, Type, Visibility, and Note are distinct concepts. A category na
 
 ## Default starter set
 
-Bootstrap adds the following initial categories to a new workbook. `Note` is blank and `Visibility` is `Show` for every row. The category name is the natural key used to resume an interrupted write and avoid duplicates.
+Bootstrap adds the following initial categories to a new workbook. `Note` is blank and `Visibility` is `Show` for every row. The category name is the natural key used to identify each category and avoid duplicates during initialization and additive updates.
 
 | Category          | Group          | Type     |
 | ----------------- | -------------- | -------- |

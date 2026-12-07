@@ -73,13 +73,34 @@ function clearBootstrapStateForTesting(): string {
   }
 
   try {
-    PropertiesService.getDocumentProperties().deleteProperty(BOOTSTRAP_RECORD_PROPERTY);
-    PropertiesService.getDocumentProperties().deleteProperty(
-      BOOTSTRAP_STATUS_PROPERTY,
-    );
+    const properties = PropertiesService.getDocumentProperties();
+    properties.deleteProperty(BOOTSTRAP_RECORD_PROPERTY);
+    properties.deleteProperty(BOOTSTRAP_STATUS_PROPERTY);
     const message = "Bootstrap state cleared. Managed sheets were not changed.";
     Logger.log(message);
     return message;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// oxlint-disable-next-line no-unused-vars -- Run manually from the Apps Script editor.
+function logDocumentPropertiesForTesting(): string {
+  const lock = LockService.getDocumentLock();
+  if (!lock || !lock.tryLock(0)) {
+    throw new Error(
+      "Cannot read document properties while spreadsheet initialization is running.",
+    );
+  }
+
+  try {
+    const output = JSON.stringify(
+      PropertiesService.getDocumentProperties().getProperties(),
+      null,
+      2,
+    );
+    Logger.log(output);
+    return output;
   } finally {
     lock.releaseLock();
   }

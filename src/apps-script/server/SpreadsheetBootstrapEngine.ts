@@ -82,7 +82,7 @@ type WorkbookDefinition = {
 };
 
 type BootstrapResult = {
-  status: "created" | "already-initialized" | "resumed" | "blocked" | "partial" | "failed";
+  status: "created" | "updated" | "already-initialized" | "blocked" | "failed";
   message: string;
   tabs?: string[];
 };
@@ -103,19 +103,11 @@ type DefinitionSnapshot = {
   columnVisibility: Record<string, boolean>;
 };
 
-type TabProgress = {
-  sheetId?: number;
-  state: "creating" | "incomplete" | "complete";
-  started: Record<string, true>;
-  complete: Record<string, true>;
-};
-
 type BootstrapRecord = {
   spreadsheetId: string;
   revision: string | null;
   applied: DefinitionSnapshot | null;
-  pending: { revision: string; signature: string } | null;
-  tabs: Record<string, TabProgress>;
+  tabs: Record<string, { sheetId: number }>;
 };
 
 type WorkbookPlan = {
@@ -138,31 +130,22 @@ function runSpreadsheetBootstrap_(
   const definition = JSON.parse(definitionJson!) as WorkbookDefinition;
   const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
   const properties = PropertiesService.getDocumentProperties();
-  let plan: WorkbookPlan | undefined;
   let activeTab = "workbook";
   let activeOperation = "preflight";
-  let wrote = false;
 
   try {
     reportProgress?.("Checking the current workbook…");
-    plan = preflightWorkbook_(definition, spreadsheet, properties);
+    const plan = preflightWorkbook_(definition, spreadsheet, properties);
     if (
       plan.changed === false &&
       !plan.fresh &&
-      Object.values(plan.record.tabs).every((tab) => tab.state === "complete")
+      definition.tabs.every((tab) => Boolean(plan.record.tabs[tab.id]?.sheetId))
     ) {
       return {
         status: "already-initialized",
         message: "Spreadsheet initialization is already complete.",
       };
     }
-
-    const resumed = !plan.fresh;
-    plan.record.pending = {
-      revision: definition.revision,
-      signature: snapshotSignature_(snapshotDefinition_(definition)),
-    };
-    saveBootstrapRecord_(properties, plan.record);
 
     const orderedTabs = [...definition.tabs].sort((left, right) =>
       left.id === TAB_LAYOUT_ID ? -1 : right.id === TAB_LAYOUT_ID ? 1 : 0,
@@ -171,29 +154,28 @@ function runSpreadsheetBootstrap_(
       activeTab = tab.name;
       activeOperation = "sheet creation and headers";
       reportProgress?.(`Preparing the ${tab.name} sheet…`);
-      const sheet = ensureTab_(tab, plan, spreadsheet, properties);
-      wrote = true;
-      ensureTabColumns_(tab, sheet, plan, properties);
+      const sheet = ensureTab_(tab, plan, spreadsheet);
+      ensureTabColumns_(tab, sheet, plan);
     }
 
     activeTab = "Settings";
     activeOperation = "setting definitions";
     reportProgress?.("Setting up workbook settings…");
-    installSettings_(definition, plan, spreadsheet, properties);
+    installSettings_(definition, plan, spreadsheet);
 
     activeTab = "Tab Layout";
     activeOperation = "Tab Layout mappings";
     reportProgress?.("Updating Tab Layout mappings…");
-    installMappings_(definition, plan, spreadsheet, properties, reportProgress);
+    installMappings_(definition, plan, reportProgress);
 
     activeOperation = "column visibility";
     reportProgress?.("Applying default column visibility…");
-    installColumnVisibility_(definition, plan, properties);
+    installColumnVisibility_(definition, plan);
 
     activeTab = "Categories";
     activeOperation = "starter category rows";
     reportProgress?.("Adding starter categories…");
-    installCategorySeeds_(definition, plan, properties, reportProgress);
+    installCategorySeeds_(definition, plan, reportProgress);
 
     activeTab = "workbook";
     activeOperation = "formula installation";
@@ -214,34 +196,33 @@ function runSpreadsheetBootstrap_(
 
     activeOperation = "initial tab order";
     reportProgress?.("Setting the initial tab order…");
-    applyInitialTabOrder_(definition, plan, spreadsheet, properties);
+    applyInitialTabOrder_(definition, plan, spreadsheet);
 
     activeOperation = "completion record";
     reportProgress?.("Recording setup completion…");
     plan.record.applied = snapshotDefinition_(definition);
     plan.record.revision = definition.revision;
-    plan.record.pending = null;
-    for (const tab of definition.tabs) {
-      const progress = plan.record.tabs[tab.id];
-      progress.state = "complete";
-      for (const additionId of Object.keys(progress.started)) progress.complete[additionId] = true;
-    }
+    plan.record.tabs = Object.fromEntries(
+      definition.tabs.map((tab) => [tab.id, { sheetId: plan.sheets[tab.id]!.getSheetId() }]),
+    );
     saveBootstrapRecord_(properties, plan.record);
 
     return {
-      status: resumed ? "resumed" : "created",
-      message: resumed
-        ? "Spreadsheet initialization resumed and completed."
-        : "Spreadsheet initialization completed.",
+      status: plan.fresh ? "created" : "updated",
+      message: plan.fresh
+        ? "Spreadsheet initialization completed."
+        : "Spreadsheet update completed.",
       tabs: definition.tabs.map((tab) => tab.name),
     };
   } catch (error) {
-    if (plan) saveBootstrapRecord_(properties, plan.record);
     const detail = error instanceof Error ? error.message : "operation failed";
-    const blocked = activeOperation === "preflight" && !wrote;
+    const blocked = activeOperation === "preflight";
     return {
-      status: blocked ? "blocked" : wrote || plan?.record.pending ? "partial" : "failed",
-      message: `Spreadsheet initialization is ${blocked ? "blocked" : "incomplete"}. Tab: ${activeTab}. Operation: ${activeOperation}. ${detail}`,
+      status: blocked ? "blocked" : "failed",
+      message:
+        `Spreadsheet initialization ${blocked ? "is blocked" : "failed"}. ` +
+        `Tab: ${activeTab}. Operation: ${activeOperation}. ${detail}` +
+        (blocked ? "" : " Writes completed before failure remain; remove affected additions before rerunning."),
       tabs: [activeTab],
     };
   }
@@ -259,17 +240,27 @@ function preflightWorkbook_(
       spreadsheetId: spreadsheet.getId(),
       revision: null,
       applied: null,
-      pending: null,
       tabs: {},
     };
   } else {
     try {
-      record = JSON.parse(saved) as BootstrapRecord;
+      const parsed = JSON.parse(saved) as BootstrapRecord;
+      record = {
+        spreadsheetId: parsed.spreadsheetId,
+        revision: parsed.revision,
+        applied: parsed.applied,
+        tabs: {},
+      };
+      // Only identities from the last successfully applied definition are trusted.
+      for (const tabId of Object.keys(parsed.applied?.tabs ?? {})) {
+        const sheetId = parsed.tabs?.[tabId]?.sheetId;
+        if (typeof sheetId === "number") record.tabs[tabId] = { sheetId };
+      }
     } catch {
-      throw new Error("The bootstrap progress record is malformed; inspect it before continuing.");
+      throw new Error("The bootstrap record is malformed; inspect it before running setup.");
     }
     if (record.spreadsheetId !== spreadsheet.getId()) {
-      throw new Error("The bootstrap progress record belongs to a different spreadsheet.");
+      throw new Error("The bootstrap record belongs to a different spreadsheet.");
     }
   }
 
@@ -279,24 +270,15 @@ function preflightWorkbook_(
       "This definition changes or removes an applied item; a separate migration is required.",
     );
   }
-  if (record.pending && record.pending.signature !== snapshotSignature_(snapshot)) {
-    throw new Error(
-      "A previous bootstrap attempt is pending for a different definition. Its progress record and workbook data were left unchanged. Restore the exact earlier definition and revision to resume it, then apply this additive revision; otherwise inspect and resolve the partial workbook state manually before retrying.",
-    );
-  }
-  if (record.pending && record.pending.revision !== definition.revision) {
-    throw new Error("The in-progress definition revision does not match the packaged revision.");
-  }
-
-  const fresh = record.applied === null && record.pending === null;
+  const fresh = record.applied === null;
   const changed =
     fresh || !record.applied || JSON.stringify(record.applied) !== JSON.stringify(snapshot);
   const sheets: Record<string, GoogleAppsScript.Spreadsheet.Sheet | null> = {};
   for (const tab of definition.tabs) {
-    const progress = record.tabs[tab.id];
+    const tabRecord = record.tabs[tab.id];
     let sheet: GoogleAppsScript.Spreadsheet.Sheet | null = null;
-    if (progress?.sheetId !== undefined) {
-      sheet = spreadsheet.getSheetById(progress.sheetId);
+    if (tabRecord?.sheetId !== undefined) {
+      sheet = spreadsheet.getSheetById(tabRecord.sheetId);
       if (!sheet) throw new Error(`The recorded ${tab.name} sheet is missing.`);
     } else {
       sheet = spreadsheet.getSheetByName(tab.name);
@@ -313,7 +295,7 @@ function preflightWorkbook_(
   if (layout) validateExistingMappings_(definition, sheets, layout, record);
   validateSettingRows_(definition, sheets, layout, record);
   validateCategorySeedRows_(definition, sheets, layout, record);
-  validateUnmappedColumns_(definition, sheets, layout, record);
+  validateUnmappedColumns_(definition, sheets, layout);
   const plan = { record, sheets, fresh, changed, createdTabs: [], addedColumns: {} };
   return plan;
 }
@@ -370,10 +352,6 @@ function snapshotDefinition_(
 function signature_(value: unknown): string {
   const digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, JSON.stringify(value));
   return Utilities.base64Encode(digest);
-}
-
-function snapshotSignature_(snapshot: DefinitionSnapshot): string {
-  return signature_(snapshot);
 }
 
 function isAdditiveSnapshot_(
@@ -435,74 +413,33 @@ function writeRowsInBatch_(
   sheet.getRange(firstRow, firstColumn, rows.length, width).setValues(rows);
 }
 
-function markAdditionsStarted_(
-  plan: WorkbookPlan,
-  properties: GoogleAppsScript.Properties.Properties,
-  tabId: string,
-  additionIds: string[],
-): void {
-  const progress = plan.record.tabs[tabId];
-  if (!progress) throw new Error(`The ${tabId} tab has no bootstrap progress record.`);
-  for (const additionId of additionIds) {
-    if (progress.complete[additionId]) continue;
-    progress.started[additionId] = true;
-  }
-  progress.state = "incomplete";
-  saveBootstrapRecord_(properties, plan.record);
-}
-
 function applyInitialTabOrder_(
   definition: WorkbookDefinition,
   plan: WorkbookPlan,
   spreadsheet: GoogleAppsScript.Spreadsheet.Spreadsheet,
-  properties: GoogleAppsScript.Properties.Properties,
 ): void {
   if (plan.record.applied !== null) return;
   const orderedSheets = definition.tabOrder.map((tabId) => plan.sheets[tabId]);
   if (orderedSheets.some((sheet) => !sheet)) return;
-  const progress = plan.record.tabs[TAB_LAYOUT_ID];
-  if (!progress) throw new Error("Tab Layout creation progress is missing.");
-  const additionId = "tab-order";
-  if (progress.complete[additionId]) return;
-  if (!progress.started[additionId]) {
-    markAdditionStarted_(plan, properties, TAB_LAYOUT_ID, additionId);
-  }
   for (const [index, sheet] of orderedSheets.entries()) {
     sheet!.activate();
     spreadsheet.moveActiveSheet(index + 1);
   }
   spreadsheet.setActiveSheet(orderedSheets[0]!);
-  progress.complete[additionId] = true;
-  saveBootstrapRecord_(properties, plan.record);
 }
 
 function ensureTab_(
   tab: WorkbookTabDefinition,
   plan: WorkbookPlan,
   spreadsheet: GoogleAppsScript.Spreadsheet.Spreadsheet,
-  properties: GoogleAppsScript.Properties.Properties,
 ): GoogleAppsScript.Spreadsheet.Sheet {
-  let progress = plan.record.tabs[tab.id];
-  if (!progress) {
-    progress = { state: "creating", started: {}, complete: {} };
-    plan.record.tabs[tab.id] = progress;
-    saveBootstrapRecord_(properties, plan.record);
-  }
   let sheet = plan.sheets[tab.id];
   if (!sheet) {
-    if (progress.sheetId !== undefined) {
-      sheet = spreadsheet.getSheetById(progress.sheetId);
-      if (!sheet) throw new Error("The tab was recorded but cannot be found.");
-    } else {
-      sheet = spreadsheet.insertSheet(tab.name);
-      const extraColumns = sheet.getMaxColumns() - tab.columns.length;
-      if (extraColumns > 0) sheet.deleteColumns(tab.columns.length + 1, extraColumns);
-      progress.sheetId = sheet.getSheetId();
-      progress.state = "incomplete";
-      plan.sheets[tab.id] = sheet;
-      plan.createdTabs.push(tab.id);
-      saveBootstrapRecord_(properties, plan.record);
-    }
+    sheet = spreadsheet.insertSheet(tab.name);
+    const extraColumns = sheet.getMaxColumns() - tab.columns.length;
+    if (extraColumns > 0) sheet.deleteColumns(tab.columns.length + 1, extraColumns);
+    plan.sheets[tab.id] = sheet;
+    plan.createdTabs.push(tab.id);
   }
 
   ensureGrid_(sheet, tab.minimumDataRows + 1, tab.columns.length);
@@ -532,7 +469,6 @@ function ensureTabColumns_(
   tab: WorkbookTabDefinition,
   sheet: GoogleAppsScript.Spreadsheet.Sheet,
   plan: WorkbookPlan,
-  properties: GoogleAppsScript.Properties.Properties,
 ): void {
   if (tab.id === TAB_LAYOUT_ID || plan.createdTabs.includes(tab.id)) return;
   const layout = plan.sheets[TAB_LAYOUT_ID];
@@ -542,7 +478,6 @@ function ensureTabColumns_(
     mappings.filter((row) => row.tabId === tab.id).map((row) => [row.columnId, row]),
   );
   for (const column of tab.columns) {
-    const additionId = `column:${tab.id}:${column.id}`;
     if (byColumnId.has(column.id)) continue;
     const headers = getHeaderValues_(sheet);
     const matching = headers.flatMap((header, index) =>
@@ -557,12 +492,10 @@ function ensureTabColumns_(
           const index = headers.findIndex((header) => header === row.header);
           return index + 1;
         });
-      const resumedColumn = plan.record.tabs[tab.id]?.started[additionId] ? matching : [];
       const lastManagedColumn = Math.max(
         0,
         ...managedColumns,
         ...(plan.addedColumns[tab.id] ?? []),
-        ...resumedColumn,
       );
       if (sheet.getLastColumn() > lastManagedColumn) {
         throw new Error(
@@ -570,15 +503,11 @@ function ensureTabColumns_(
         );
       }
     }
-    markAdditionStarted_(plan, properties, tab.id, additionId);
-    let columnNumber: number;
-    if (matching.length === 1) {
-      columnNumber = matching[0];
-    } else {
-      columnNumber = Math.max(sheet.getLastColumn(), 0) + 1;
-      ensureGrid_(sheet, tab.minimumDataRows + 1, columnNumber);
-      sheet.getRange(1, columnNumber).setValue(literalValue_(column.header));
-    }
+    if (matching.length > 0)
+      throw new Error(`The ${tab.name} header ${column.header} already exists without a mapping.`);
+    const columnNumber = Math.max(sheet.getLastColumn(), 0) + 1;
+    ensureGrid_(sheet, tab.minimumDataRows + 1, columnNumber);
+    sheet.getRange(1, columnNumber).setValue(literalValue_(column.header));
     if (!plan.createdTabs.includes(tab.id)) {
       plan.addedColumns[tab.id] ??= [];
       plan.addedColumns[tab.id].push(columnNumber);
@@ -610,7 +539,6 @@ function ensureTabColumns_(
 function installColumnVisibility_(
   definition: WorkbookDefinition,
   plan: WorkbookPlan,
-  properties: GoogleAppsScript.Properties.Properties,
 ): void {
   const layout = plan.sheets[TAB_LAYOUT_ID];
   if (!layout)
@@ -623,38 +551,9 @@ function installColumnVisibility_(
       const columnKey = `${tab.id}:${columnId}`;
       if (plan.record.applied?.columnVisibility?.[columnKey]) continue;
       const columnNumber = resolveColumnNumber_(tab, sheet, layout, columnId, columnCache);
-      applyHiddenColumnOnce_(tab, sheet, columnId, columnNumber, plan, properties);
+      if (plan.fresh || !sheet.isColumnHiddenByUser(columnNumber)) sheet.hideColumns(columnNumber);
     }
   }
-}
-
-function applyHiddenColumnOnce_(
-  tab: WorkbookTabDefinition,
-  sheet: GoogleAppsScript.Spreadsheet.Sheet,
-  columnId: string,
-  columnNumber: number,
-  plan: WorkbookPlan,
-  properties: GoogleAppsScript.Properties.Properties,
-): void {
-  const additionId = `visibility:${columnId}`;
-  const progress = plan.record.tabs[tab.id];
-  if (progress.complete[additionId]) return;
-  if (!progress.started[additionId]) markAdditionStarted_(plan, properties, tab.id, additionId);
-  if (plan.fresh || !sheet.isColumnHiddenByUser(columnNumber)) sheet.hideColumns(columnNumber);
-  progress.complete[additionId] = true;
-  saveBootstrapRecord_(properties, plan.record);
-}
-
-function markAdditionStarted_(
-  plan: WorkbookPlan,
-  properties: GoogleAppsScript.Properties.Properties,
-  tabId: string,
-  additionId: string,
-): void {
-  const progress = plan.record.tabs[tabId];
-  progress.state = "incomplete";
-  progress.started[additionId] = true;
-  saveBootstrapRecord_(properties, plan.record);
 }
 
 function ensureGrid_(
@@ -740,21 +639,16 @@ function validateExistingMappings_(
     if (!tab || mapping.tabId === TAB_LAYOUT_ID) {
       throw new Error("The Tab Layout registry contains an unknown or self-mapped tab.");
     }
-    const mappingId = `mapping:${mapping.tabId}:${mapping.columnId}`;
     const isApplied = Boolean(record.applied?.columns[`${mapping.tabId}:${mapping.columnId}`]);
-    const layoutProgress = record.tabs[TAB_LAYOUT_ID];
-    const isInProgress = Boolean(
-      layoutProgress?.started[mappingId] || layoutProgress?.complete[mappingId],
-    );
-    if (!isApplied && !isInProgress) {
+    if (!isApplied) {
       throw new Error(
         `The Tab Layout mapping for ${mapping.tabId}.${mapping.columnId} has no recorded application ownership.`,
       );
     }
     const target =
       sheets[tab.id] ??
-      (record.tabs[tab.id]?.sheetId !== undefined
-        ? SpreadsheetApp.getActiveSpreadsheet().getSheetById(record.tabs[tab.id].sheetId!)
+      (record.tabs[tab.id]
+        ? SpreadsheetApp.getActiveSpreadsheet().getSheetById(record.tabs[tab.id].sheetId)
         : null);
     if (!target) continue;
     if (target.getName() !== mapping.tabName)
@@ -811,9 +705,8 @@ function validateSettingRows_(
   }
   for (const setting of definition.settings) {
     const row = found.get(setting.name.toLocaleLowerCase());
-    const additionId = `setting:${setting.name}`;
     if (row === undefined) {
-      if (record.tabs.settings?.complete[additionId]) {
+      if (record.applied?.settings[setting.name]) {
         throw new Error(`The recorded setting ${setting.name} is missing.`);
       }
       continue;
@@ -824,14 +717,8 @@ function validateSettingRows_(
         `The configured setting ${setting.name} conflicts with an existing case variant.`,
       );
     }
-    if (!record.applied?.settings[setting.name] && !record.tabs.settings?.started[additionId]) {
+    if (!record.applied?.settings[setting.name]) {
       throw new Error(`An unowned row already uses the configured setting name ${setting.name}.`);
-    }
-    if (record.tabs.settings?.started[additionId] && !record.applied?.settings[setting.name]) {
-      const description = rowValues[row - 2][descriptionColumn - 1];
-      if (description !== "" && description !== setting.description) {
-        throw new Error(`The incomplete ${setting.name} setting has conflicting metadata.`);
-      }
     }
   }
 
@@ -881,22 +768,11 @@ function validateCategorySeedRows_(
   }
 
   for (const seed of tab.seedRows ?? []) {
-    const seedId = `seed:${tab.id}:${seed.key}`;
     const applied = Boolean(record.applied?.seedRows?.[`${tab.id}:${seed.key}`]);
-    const started = Boolean(record.tabs[tab.id]?.started[seedId]);
-    const completed = Boolean(record.tabs[tab.id]?.complete[seedId]);
     const row = names.get(seed.key.toLocaleLowerCase());
     if (row === undefined) continue;
-    if (applied || completed) continue;
-    if (!started) {
-      throw new Error(`An unowned Categories row already uses the starter name ${seed.key}.`);
-    }
-    for (const [columnId, expected] of Object.entries(seed.values)) {
-      const value = sheet.getRange(row, positions[columnId]).getValue();
-      if (!isBlankValue_(value) && value !== expected) {
-        throw new Error(`The interrupted starter category ${seed.key} has conflicting content.`);
-      }
-    }
+    if (applied) continue;
+    throw new Error(`An unowned Categories row already uses the starter name ${seed.key}.`);
   }
 }
 
@@ -920,7 +796,6 @@ function validateUnmappedColumns_(
   definition: WorkbookDefinition,
   sheets: Record<string, GoogleAppsScript.Spreadsheet.Sheet | null>,
   layout: GoogleAppsScript.Spreadsheet.Sheet | null,
-  record: BootstrapRecord,
 ): void {
   if (!layout) return;
   const mappings = getMappingRows_(layout);
@@ -932,8 +807,7 @@ function validateUnmappedColumns_(
     for (const column of tab.columns) {
       if (mappings.some((row) => row.tabId === tab.id && row.columnId === column.id)) continue;
       const matches = headers.filter((header) => header === column.header).length;
-      const additionId = `column:${tab.id}:${column.id}`;
-      if (matches > 0 && !record.tabs[tab.id]?.started[additionId]) {
+      if (matches > 0) {
         throw new Error(
           `An unmapped column already uses the configured ${tab.name} header ${column.header}.`,
         );
@@ -946,7 +820,6 @@ function installSettings_(
   definition: WorkbookDefinition,
   plan: WorkbookPlan,
   spreadsheet: GoogleAppsScript.Spreadsheet.Spreadsheet,
-  properties: GoogleAppsScript.Properties.Properties,
 ): void {
   const tab = definition.tabs.find((candidate) => candidate.id === "settings")!;
   const sheet = plan.sheets[tab.id]!;
@@ -968,19 +841,11 @@ function installSettings_(
       }
       return row;
     });
-    markAdditionsStarted_(
-      plan,
-      properties,
-      tab.id,
-      definition.settings.map((setting) => `setting:${setting.name}`),
-    );
     writeRowsInBatch_(sheet, 2, 1, rows);
     for (const [index, setting] of definition.settings.entries()) {
       if (setting.numberFormat)
         sheet.getRange(index + 2, valueIndex + 1).setNumberFormat(setting.numberFormat);
-      plan.record.tabs[tab.id].complete[`setting:${setting.name}`] = true;
     }
-    saveBootstrapRecord_(properties, plan.record);
     return;
   }
   const settingColumn = resolveColumnNumber_(
@@ -1013,10 +878,8 @@ function installSettings_(
     );
     if (existingRows.length > 1) throw new Error(`The setting ${setting.name} is ambiguous.`);
     let row = existingRows[0];
-    const additionId = `setting:${setting.name}`;
     const isNew = row === undefined;
     if (row === undefined) {
-      markAdditionStarted_(plan, properties, tab.id, additionId);
       row = firstBlankRow_(sheet, settingColumn);
       writeLiteral_(sheet.getRange(row, settingColumn), setting.name);
       writeLiteral_(sheet.getRange(row, descriptionColumn), setting.description);
@@ -1026,19 +889,8 @@ function installSettings_(
     } else if (values[row - 2] !== setting.name) {
       throw new Error(`The setting ${setting.name} conflicts with an existing case variant.`);
     }
-    const settingProgress = plan.record.tabs[tab.id];
-    const resuming = settingProgress.started[additionId] && !settingProgress.complete[additionId];
-    if (resuming) {
-      const descriptionRange = sheet.getRange(row, descriptionColumn);
-      const existingDescription = descriptionRange.getValue();
-      if (existingDescription === "") writeLiteral_(descriptionRange, setting.description);
-      else if (existingDescription !== setting.description) {
-        throw new Error(`The incomplete ${setting.name} setting has conflicting description text.`);
-      }
-    }
     const valueRange = sheet.getRange(row, valueColumn);
-    if ((isNew || resuming) && setting.numberFormat)
-      valueRange.setNumberFormat(setting.numberFormat);
+    if (isNew && setting.numberFormat) valueRange.setNumberFormat(setting.numberFormat);
   }
   void spreadsheet;
 }
@@ -1055,7 +907,6 @@ function firstBlankRow_(sheet: GoogleAppsScript.Spreadsheet.Sheet, column: numbe
 function installCategorySeeds_(
   definition: WorkbookDefinition,
   plan: WorkbookPlan,
-  properties: GoogleAppsScript.Properties.Properties,
   reportProgress?: (message: string) => void,
 ): void {
   const tab = definition.tabs.find((candidate) => candidate.id === "categories")!;
@@ -1063,12 +914,6 @@ function installCategorySeeds_(
   if (plan.fresh && plan.createdTabs.includes(tab.id)) {
     const seeds = tab.seedRows ?? [];
     if (seeds.length === 0) return;
-    markAdditionsStarted_(
-      plan,
-      properties,
-      tab.id,
-      seeds.map((seed) => `seed:${tab.id}:${seed.key}`),
-    );
     const rows = seeds.map((seed) =>
       tab.columns.map((column) => {
         const value = seed.values[column.id];
@@ -1077,16 +922,11 @@ function installCategorySeeds_(
       }),
     );
     writeRowsInBatch_(sheet, 2, 1, rows);
-    for (const seed of seeds)
-      plan.record.tabs[tab.id].complete[`seed:${tab.id}:${seed.key}`] = true;
-    saveBootstrapRecord_(properties, plan.record);
     return;
   }
   const positions = categoryColumnPositions_(tab, sheet, plan.sheets[TAB_LAYOUT_ID]!);
   for (const seed of tab.seedRows ?? []) {
-    const seedId = `seed:${tab.id}:${seed.key}`;
     if (plan.record.applied?.seedRows?.[`${tab.id}:${seed.key}`]) continue;
-    if (plan.record.tabs[tab.id]?.complete[seedId]) continue;
     reportProgress?.(`Adding category ${seed.key}…`);
 
     const lastRow = Math.max(sheet.getLastRow(), 1);
@@ -1100,30 +940,16 @@ function installCategorySeeds_(
         : [],
     );
     if (matches.length > 1) throw new Error(`The starter category ${seed.key} is ambiguous.`);
-    let row = matches[0];
-    const started = Boolean(plan.record.tabs[tab.id]?.started[seedId]);
-    if (row !== undefined && !started) {
+    if (matches.length > 0) {
       throw new Error(`An unowned Categories row already uses the starter name ${seed.key}.`);
     }
-    if (row === undefined) {
-      if (!started) markAdditionStarted_(plan, properties, tab.id, seedId);
-      const width = Math.max(sheet.getLastColumn(), tab.columns.length);
-      const data = sheet.getRange(2, 1, Math.max(1, sheet.getMaxRows() - 1), width).getValues();
-      const blankIndex = data.findIndex((values) => values.every(isBlankValue_));
-      row = blankIndex < 0 ? sheet.getMaxRows() + 1 : blankIndex + 2;
-    }
-
+    const width = Math.max(sheet.getLastColumn(), tab.columns.length);
+    const data = sheet.getRange(2, 1, Math.max(1, sheet.getMaxRows() - 1), width).getValues();
+    const blankIndex = data.findIndex((values) => values.every(isBlankValue_));
+    const row = blankIndex < 0 ? sheet.getMaxRows() + 1 : blankIndex + 2;
     for (const [columnId, expected] of Object.entries(seed.values)) {
-      const cell = sheet.getRange(row, positions[columnId]);
-      const current = cell.getValue();
-      if (isBlankValue_(current)) {
-        if (!isBlankValue_(expected)) writeNative_(cell, expected);
-      } else if (current !== expected) {
-        throw new Error(`The interrupted starter category ${seed.key} has conflicting content.`);
-      }
+      writeNative_(sheet.getRange(row, positions[columnId]), expected);
     }
-    plan.record.tabs[tab.id].complete[seedId] = true;
-    saveBootstrapRecord_(properties, plan.record);
   }
 }
 
@@ -1142,23 +968,13 @@ function literalValue_(value: string): string {
 function installMappings_(
   definition: WorkbookDefinition,
   plan: WorkbookPlan,
-  spreadsheet: GoogleAppsScript.Spreadsheet.Spreadsheet,
-  properties: GoogleAppsScript.Properties.Properties,
   reportProgress?: (message: string) => void,
 ): void {
   const layout = plan.sheets[TAB_LAYOUT_ID]!;
   if (plan.fresh && plan.createdTabs.includes(TAB_LAYOUT_ID)) {
     const entries = definition.tabs
       .filter((tab) => tab.id !== TAB_LAYOUT_ID)
-      .flatMap((tab) =>
-        tab.columns.map((column) => ({ tab, column, id: `mapping:${tab.id}:${column.id}` })),
-      );
-    markAdditionsStarted_(
-      plan,
-      properties,
-      TAB_LAYOUT_ID,
-      entries.map((entry) => entry.id),
-    );
+      .flatMap((tab) => tab.columns.map((column) => ({ tab, column })));
     const rows = entries.map(({ tab, column }) => [
       literalValue_(tab.id),
       literalValue_(tab.name),
@@ -1166,9 +982,6 @@ function installMappings_(
       literalValue_(column.header),
     ]);
     writeRowsInBatch_(layout, 2, 1, rows);
-    for (const entry of entries)
-      plan.record.tabs[TAB_LAYOUT_ID].complete[entry.id] = true;
-    saveBootstrapRecord_(properties, plan.record);
     return;
   }
   const mappings = getMappingRows_(layout);
@@ -1178,9 +991,7 @@ function installMappings_(
     const sheet = plan.sheets[tab.id]!;
     for (const column of tab.columns) {
       let mapping = mappings.find((row) => row.tabId === tab.id && row.columnId === column.id);
-      const additionId = `mapping:${tab.id}:${column.id}`;
       if (!mapping) {
-        markAdditionStarted_(plan, properties, TAB_LAYOUT_ID, additionId);
         const row = firstEmptyMappingRow_(layout);
         const headerRow = getHeaderValues_(sheet);
         const headerMatches = headerRow.flatMap((header, index) =>
@@ -1206,7 +1017,6 @@ function installMappings_(
       }
     }
   }
-  void spreadsheet;
 }
 
 function firstEmptyMappingRow_(layout: GoogleAppsScript.Spreadsheet.Sheet): number {
@@ -1245,24 +1055,27 @@ function installFormulas_(
   const layout = plan.sheets[TAB_LAYOUT_ID]!;
   const mappings = getMappingRows_(layout);
   for (const formula of definition.formulas ?? []) {
-    if (!plan.record.applied?.formulas[formula.id]) {
-      markAdditionStarted_(
-        plan,
-        PropertiesService.getDocumentProperties(),
-        formula.target.tabId,
-        `formula:${formula.id}`,
-      );
-    }
+    const wasApplied = Boolean(plan.record.applied?.formulas[formula.id]);
     if (formula.target.tabId === TAB_LAYOUT_ID && formula.target.a1) {
       const cell = formula.target.a1.match(/^([A-Z]+)2$/);
       if (!cell)
         throw new Error(`Formula ${formula.id} is outside the Tab Layout seed-row contract.`);
-      writeMappedFormulas_(layout, formula, mappings);
+      const targets = wasApplied
+        ? mappings.filter(
+            (mapping) => !plan.record.applied?.columns[`${mapping.tabId}:${mapping.columnId}`],
+          )
+        : mappings;
+      if (targets.length > 0) writeMappedFormulas_(layout, formula, targets);
       continue;
     }
+    if (wasApplied) continue;
     const target = resolveTargetRange_(definition, formula.target, plan.sheets, layout);
     const currentFormulas = target.getFormulas();
-    if (currentFormulas.some((row) => row.some((value) => value && value !== formula.formula))) {
+    const currentValues = target.getValues();
+    if (
+      currentFormulas.some((row) => row.some(Boolean)) ||
+      currentValues.some((row) => row.some((value) => !isBlankValue_(value)))
+    ) {
       throw new Error(`Formula ${formula.id} conflicts with existing workbook content.`);
     }
     if (formula.notation === "R1C1") target.setFormulaR1C1(formula.formula);
@@ -1293,17 +1106,15 @@ function writeMappedFormulas_(
   for (const group of mappingRowGroups_(mappings)) {
     const range = layout.getRange(group[0].row, column, group.length, 1);
     const formulas = range.getFormulas();
+    const values = range.getValues();
     let changed = false;
     for (const [index, mapping] of group.entries()) {
       const expected = mappingFormula_(formula, mapping.row);
-      const current = formulas[index][0];
-      if (current && current !== expected) {
+      if (formulas[index][0] || !isBlankValue_(values[index][0])) {
         throw new Error(`A Tab Layout formula conflicts at row ${mapping.row}.`);
       }
-      if (!current) {
-        formulas[index][0] = expected;
-        changed = true;
-      }
+      formulas[index][0] = expected;
+      changed = true;
     }
     if (changed) range.setFormulas(formulas);
   }
@@ -1365,29 +1176,22 @@ function installValidations_(
   const layout = plan.sheets[TAB_LAYOUT_ID]!;
   for (const validation of definition.validations ?? []) {
     if (!validation.target) throw new Error(`Validation ${validation.id} has no target.`);
-    if (!plan.record.applied?.validations[validation.id]) {
-      markAdditionStarted_(
-        plan,
-        PropertiesService.getDocumentProperties(),
-        validation.target.tabId,
-        `validation:${validation.id}`,
-      );
-    }
+    if (plan.record.applied?.validations[validation.id]) continue;
     const target = resolveTargetRange_(definition, validation.target, plan.sheets, layout);
     const builder = buildValidation_(validation, definition, plan.sheets, layout, spreadsheet);
     const expected = builder.build();
-    // The configured validation applies to this range as a unit; compare its anchor rule.
     const existingRule = plan.fresh ? null : target.getDataValidation();
-    if (existingRule && !sameValidation_(existingRule, expected)) {
+    if (existingRule) {
       throw new Error(
-        `Validation ${validation.id} conflicts with the existing rule at ${target.getA1Notation()}.`,
+        `Validation ${validation.id} already exists at ${target.getA1Notation()} but is not part of the applied definition.`,
       );
     }
-    if (!existingRule) target.setDataValidation(expected);
+    target.setDataValidation(expected);
   }
 
   for (const setting of definition.settings) {
     if (!setting.validation) continue;
+    if (plan.record.applied?.settings[setting.name]) continue;
     const tab = definition.tabs.find((candidate) => candidate.id === "settings")!;
     const sheet = plan.sheets[tab.id]!;
     const row = resolveSettingRow_(definition, setting.name, plan.sheets, layout);
@@ -1402,13 +1206,7 @@ function installValidations_(
       row,
     );
     const expected = builder.build();
-    const current = plan.fresh ? null : range.getDataValidation();
-    if (current && !sameValidation_(current, expected)) {
-      throw new Error(
-        `The validation for setting ${setting.name} conflicts with an existing rule.`,
-      );
-    }
-    if (!current) range.setDataValidation(expected);
+    range.setDataValidation(expected);
   }
 }
 
@@ -1490,43 +1288,6 @@ function buildValidation_(
   return builder;
 }
 
-function sameValidation_(
-  left: GoogleAppsScript.Spreadsheet.DataValidation,
-  right: GoogleAppsScript.Spreadsheet.DataValidation,
-): boolean {
-  if (
-    String(left.getCriteriaType()) !== String(right.getCriteriaType()) ||
-    left.getAllowInvalid() !== right.getAllowInvalid() ||
-    left.getHelpText() !== right.getHelpText()
-  ) {
-    return false;
-  }
-
-  const leftValues = left.getCriteriaValues();
-  const rightValues = right.getCriteriaValues();
-  if (String(left.getCriteriaType()) === "CUSTOM_FORMULA") {
-    const actualFormula = leftValues[0];
-    const expectedFormula = rightValues[0];
-    if (typeof actualFormula !== "string" || typeof expectedFormula !== "string") return false;
-    return actualFormula === expectedFormula;
-  }
-
-  const normalize = (rule: GoogleAppsScript.Spreadsheet.DataValidation): string =>
-    JSON.stringify({
-      criteria: String(rule.getCriteriaType()),
-      values: rule.getCriteriaValues().map((value) => {
-        if (value && typeof value === "object" && "getA1Notation" in value) {
-          const range = value as GoogleAppsScript.Spreadsheet.Range;
-          return `${range.getSheet().getSheetId()}:${range.getA1Notation()}`;
-        }
-        return value;
-      }),
-      allowInvalid: rule.getAllowInvalid(),
-      helpText: rule.getHelpText(),
-    });
-  return normalize(left) === normalize(right);
-}
-
 function resolveSettingRow_(
   definition: WorkbookDefinition,
   settingName: string,
@@ -1553,9 +1314,7 @@ function installPresentation_(
   const layout = plan.sheets[TAB_LAYOUT_ID]!;
   const columnCache = createColumnResolutionCache_(definition, plan.sheets, layout);
   for (const tab of definition.tabs) {
-    const needsInitialPresentation =
-      plan.createdTabs.includes(tab.id) ||
-      (!plan.record.applied && plan.record.tabs[tab.id]?.state !== "complete");
+    const needsInitialPresentation = plan.createdTabs.includes(tab.id);
     const sheet = plan.sheets[tab.id]!;
     const lastColumn = Math.max(sheet.getLastColumn(), tab.columns.length);
     const header = sheet.getRange(1, 1, 1, lastColumn);
@@ -1587,7 +1346,7 @@ function installPresentation_(
           .setFirstRowColor(presentation.rowColors[0])
           .setSecondRowColor(presentation.rowColors[1]);
       } else {
-        if (existing.length > 0 && plan.record.tabs[tab.id]?.state === "complete") {
+        if (existing.length > 0 && plan.record.applied?.tabs[tab.id]) {
           throw new Error(`The ${tab.name} tab has a conflicting row-banding range.`);
         }
         range
@@ -1672,30 +1431,11 @@ function installWarnings_(
   const layout = plan.sheets[TAB_LAYOUT_ID]!;
   const columnCache = createColumnResolutionCache_(definition, plan.sheets, layout);
   const warnings = allWarningDefinitions_(definition);
-  if (plan.fresh) {
-    const warningsByTab = new Map<string, string[]>();
-    for (const warning of warnings) {
-      const ids = warningsByTab.get(warning.target.tabId) ?? [];
-      ids.push(`warning:${warning.id}`);
-      warningsByTab.set(warning.target.tabId, ids);
-    }
-    for (const [tabId, additionIds] of warningsByTab) {
-      markAdditionsStarted_(plan, PropertiesService.getDocumentProperties(), tabId, additionIds);
-    }
-  }
   const protectionsBySheetId = new Map<number, GoogleAppsScript.Spreadsheet.Protection[]>();
   for (const warning of warnings) {
     const owningTabId = warning.target.tabId;
-    const additionId = `warning:${warning.id}`;
-    const isNewSheet = plan.fresh && plan.createdTabs.includes(owningTabId);
-    if (!plan.record.applied?.warnings[warning.id] && !plan.fresh) {
-      markAdditionStarted_(
-        plan,
-        PropertiesService.getDocumentProperties(),
-        owningTabId,
-        additionId,
-      );
-    }
+    if (plan.record.applied?.warnings[warning.id]) continue;
+    const isNewSheet = plan.createdTabs.includes(owningTabId);
     const range = resolveTargetRange_(definition, warning.target, plan.sheets, layout, columnCache);
     const description = `Bootstrap: ${warning.id} — ${warning.description}`;
     const sheet = range.getSheet();
@@ -1709,11 +1449,9 @@ function installWarnings_(
     );
     if (matching.length > 1) throw new Error(`Warning protection ${warning.id} is duplicated.`);
     if (matching.length === 1) {
-      if (matching[0].getRange().getA1Notation() !== range.getA1Notation()) {
-        throw new Error(`Warning protection ${warning.id} conflicts with its configured range.`);
-      }
-      matching[0].setWarningOnly(true);
-      continue;
+      throw new Error(
+        `Warning protection ${warning.id} already exists but is not in the applied definition.`,
+      );
     }
     const overlaps = protections.some((protection) => rangesOverlap_(protection.getRange(), range));
     if (overlaps)
