@@ -2,7 +2,7 @@
 
 **Status:** Proposal requiring human review and approval before implementation. The user's supplied three-column schema and ownership decisions are design inputs; the proposed operational details and open decisions below require review.
 
-**Related issue:** [#4 — Design the Settings tab](https://github.com/sferguson12/common-cents/issues/4)
+**Related issue:** [#13 — Design the Settings tab](https://github.com/sferguson12/common-cents/issues/13)
 
 ## Summary and scope
 
@@ -16,7 +16,7 @@ The approved Settings structure and each setting's definition are inputs to the 
 
 ### User-supplied requirements and decisions
 
-Issue #4 requests a reviewable design for the Settings tab, including hourly rate configuration, discovery and updates, defaults and validation, relationships to other tabs, and user editability. The user's **Common Cents — Settings Schema** supplies these decisions:
+Issue #13 requests a reviewable design for the Settings tab, including hourly rate configuration, discovery and updates, defaults and validation, relationships to other tabs, and user editability. The user's **Common Cents — Settings Schema** supplies these decisions:
 
 - Exactly three initial columns: `Setting`, `Value`, and `Description`.
 - Setting names are unique, application-defined natural keys. There is no separate Setting ID. Custom formula data validation can enforce uniqueness, consistent with the Categories tab.
@@ -100,9 +100,9 @@ Spreadsheet formulas use `COLUMN_REF("settings", "setting")` as the lookup range
 
 ### Hourly Rate and Transactions
 
-`Hourly Rate` is the only initial setting identified by the requirements. Its Description explains that current hourly earnings are used to calculate the working hours represented by a transaction. Define its Value type as numeric with currency display formatting and type-appropriate numeric validation. Bootstrap creates the Setting and Description but leaves Value blank; no rate is initialized. Whether blank, zero, or a negative value is valid remains unresolved. The calculation and handling of unavailable or invalid rates are addressed by [issue #8](https://github.com/sferguson12/common-cents/issues/8). No currency setting, per-account rate, historical rate table, or rate snapshot is introduced.
+`Hourly Rate` is the only initial setting identified by the requirements. Its Description explains that current hourly earnings are used to calculate the working hours represented by a transaction. Define its Value type as numeric with currency display formatting and type-appropriate numeric validation. Bootstrap creates the Setting and Description but leaves Value blank; no rate is initialized. Whether blank, zero, or a negative value is valid remains unresolved. The calculation and handling of unavailable or invalid rates are addressed by [issue #16](https://github.com/sferguson12/common-cents/issues/16). No currency setting, per-account rate, historical rate table, or rate snapshot is introduced.
 
-Settings supplies the current value to the Hours calculation; the calculation and refresh behavior remain owned by the transaction design and issue #8. Accounts and Categories retain their record registries; this proposal moves none of their account or category attributes into Settings.
+Settings supplies the current value to the Hours calculation; the calculation and refresh behavior remain owned by the transaction design and issue #16. Accounts and Categories retain their record registries; this proposal moves none of their account or category attributes into Settings.
 
 ## Key decisions, alternatives, and tradeoffs
 
@@ -134,13 +134,13 @@ The following decisions remain open rather than being implied by this schema:
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Hourly Rate value validation            | Whether blank, zero, or a negative number is valid remains unresolved. Bootstrap leaves the initial Value blank and applies only the approved numeric type validation.          |
 | Changes to existing setting definitions | Additive updates preserve existing Setting names, Values, formats, and Descriptions. Any future change or removal of an existing definition needs a separately approved policy. |
-| Transaction Hours behavior              | How missing or invalid rates affect Hours and how values refresh after rate changes is deferred to [issue #8](https://github.com/sferguson12/common-cents/issues/8).            |
+| Transaction Hours behavior              | How missing or invalid rates affect Hours and how values refresh after rate changes is deferred to [issue #16](https://github.com/sferguson12/common-cents/issues/16).            |
 
 Human review must also approve the proposed identity comparison, rejection settings, and error handling before implementation. The Setting and Description warning protections and additive update behavior are established inputs to bootstrap; they are not open choices in this design.
 
 ## Validation considerations and authoritative references
 
-The proposal was checked against issue #4, the supplied Settings Schema, repository instructions, and the related transaction and Categories proposals. Google documentation was consulted for the linked platform claims. No workbook experiment, application implementation, or automated test was performed.
+The proposal was checked against issue #13, the supplied Settings Schema, repository instructions, and the related transaction and Categories proposals. Google documentation was consulted for the linked platform claims. No workbook experiment, application implementation, or automated test was performed.
 
 When implementation is authorized and the affected decisions are resolved, verify with a synthetic workbook that:
 

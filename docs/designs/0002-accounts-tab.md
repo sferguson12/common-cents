@@ -2,7 +2,7 @@
 
 **Status:** Proposal requiring human review and approval before implementation.
 
-**Related issue:** [#2 — Design the Accounts tab](https://github.com/sferguson12/common-cents/issues/2)
+**Related issue:** [#11 — Design the Accounts tab](https://github.com/sferguson12/common-cents/issues/11)
 
 ## Objective and scope
 

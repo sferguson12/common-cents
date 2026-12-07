@@ -2,13 +2,13 @@
 
 **Status:** Proposal requiring human review and approval before implementation.
 
-**Related issue:** [#1 — Design the core transaction spreadsheet](https://github.com/sferguson12/common-cents/issues/1)
+**Related issue:** [#1 — Design the Transactions tab](https://github.com/sferguson12/common-cents/issues/1)
 
 ## Objective and scope
 
 Document the structure of the `Transactions` sheet and the purpose of each column. The workbook starts with a blank Transactions sheet: this design specifies headers and field meanings, not sample transactions or source records.
 
-This design defines transaction sources and limits matching candidates to manually entered transactions. It does not define the data-entry, import, synchronization, or matching workflow. CSV imports and Plaid integration will be designed separately; the matching workflow is deferred to [issue #9](https://github.com/sferguson12/common-cents/issues/9).
+This design defines transaction sources and limits matching candidates to manually entered transactions. It does not define the data-entry, import, synchronization, or matching workflow. CSV imports and Plaid integration will be designed separately; the matching workflow is deferred to [issue #17](https://github.com/sferguson12/common-cents/issues/17).
 
 The approved Transactions structure and declarative column requirements are inputs to the `Transactions` tab definition in the JSON workbook configuration described by the [spreadsheet bootstrap design](0007-spreadsheet-bootstrap.md). Unresolved schema or configuration details remain open; this document does not supply them by inventing a population workflow.
 
@@ -36,7 +36,7 @@ The header labels in the table are the initial physical labels for the `Transact
 | 4             | Category              | Optional category name. Its meaning and available names are defined by the Categories design.                                                                                                                       |
 | 5             | Amount                | Signed numeric amount in dollars. For asset accounts, debits are negative and credits positive. For liability accounts, charges are negative and payments positive.                                                 |
 | 6             | Tags                  | Optional labels that support organizing or filtering transactions. Multiple tags are stored as comma-delimited values.                                                                                              |
-| 7             | Hours                 | Numeric hour value associated with the transaction and the current `Hourly Rate` in Settings. Calculation and refresh behavior are deferred to [issue #8](https://github.com/sferguson12/common-cents/issues/8).    |
+| 7             | Hours                 | Numeric hour value associated with the transaction and the current `Hourly Rate` in Settings. Calculation and refresh behavior are deferred to [issue #16](https://github.com/sferguson12/common-cents/issues/16).    |
 | 8             | Account               | Readable account name associated with the transaction.                                                                                                                                                              |
 | 9             | Account #             | Masked account number for readable account context. This field must not contain a full account number.                                                                                                              |
 | 10            | Account ID            | Stable internal identifier of the associated account.                                                                                                                                                               |
@@ -61,7 +61,7 @@ Dates represent calendar dates, not times of day. `Date`, `Month`, `Week`, `Stat
 
 `Transaction ID` identifies the internal ledger row. `Source` uses the canonical values `Manual`, `Plaid`, and `CSV`. A manual entry has no external transaction identity and leaves `Source Transaction ID` blank. For imported transactions with an external identifier, the external identity is the unique pair `Source` and `Source Transaction ID`; `Account ID` does not qualify or scope that pair.
 
-Only transactions whose current `Source` is `Manual` are candidates for matching against transactions imported through Plaid or CSV. `Source` describes current provenance rather than an immutable record of the original entry method. Matching state belongs in `Metadata`; eligibility details, matching criteria, source transitions, and field preservation are deferred to [issue #9](https://github.com/sferguson12/common-cents/issues/9). `Manual` does not introduce a pending-transaction state; the ledger still represents posted transactions only.
+Only transactions whose current `Source` is `Manual` are candidates for matching against transactions imported through Plaid or CSV. `Source` describes current provenance rather than an immutable record of the original entry method. Matching state belongs in `Metadata`; eligibility details, matching criteria, source transitions, and field preservation are deferred to [issue #17](https://github.com/sferguson12/common-cents/issues/17). `Manual` does not introduce a pending-transaction state; the ledger still represents posted transactions only.
 
 These source names document transaction provenance without imposing a dropdown or allowed-value constraint on the Transactions sheet.
 
@@ -70,9 +70,9 @@ These source names document transaction provenance without imposing a dropdown o
 ## Assumptions and open decisions
 
 - The initial schema is the 22 columns above. The ledger represents posted transactions only; pending transactions are not represented as a separate state or column. `Source` records current provenance; retention of any earlier manual origin after matching remains for the matching workflow design.
-- `Statement Date` is the reconciliation representation, and `Source` plus `Source Transaction ID` represent external identity when populated. Matching state is stored in `Metadata`; the specific properties and state transitions remain for [issue #9 — Design matching manual transactions to Plaid and CSV imports](https://github.com/sferguson12/common-cents/issues/9).
+- `Statement Date` is the reconciliation representation, and `Source` plus `Source Transaction ID` represent external identity when populated. Matching state is stored in `Metadata`; the specific properties and state transitions remain for [issue #17 — Design matching manual transactions to Plaid and CSV imports](https://github.com/sferguson12/common-cents/issues/17).
 - The initial column order is presentational. Stable logical identifiers and the mapping of logical identifiers to physical headers follow the Tab Layout design.
-- How `Hours` is calculated and refreshed is deferred to [issue #8 — Design transaction Hours calculation and refresh behavior](https://github.com/sferguson12/common-cents/issues/8); the `Hourly Rate` setting is defined by the [Settings design](0004-settings-tab.md).
+- How `Hours` is calculated and refreshed is deferred to [issue #16 — Design transaction Hours calculation and refresh behavior](https://github.com/sferguson12/common-cents/issues/16); the `Hourly Rate` setting is defined by the [Settings design](0004-settings-tab.md).
 - `Tags` are comma-delimited when multiple values are present. Escaping commas within an individual tag remains undefined.
 - Metadata properties beyond its established role for matching state remain open for the matching workflow design.
 

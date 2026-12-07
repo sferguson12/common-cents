@@ -2,7 +2,7 @@
 
 **Status:** Proposal requiring human review and approval before implementation. The five-column schema, category lifecycle decisions, and starter set supplied by the user are established design inputs; spreadsheet presentation and implementation remain separate concerns.
 
-**Related issue:** [#3 — Design the Categories tab](https://github.com/sferguson12/common-cents/issues/3)
+**Related issue:** [#12 — Design the Categories tab](https://github.com/sferguson12/common-cents/issues/12)
 
 ## Objective and scope
 

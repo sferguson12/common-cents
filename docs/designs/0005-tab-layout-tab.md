@@ -2,7 +2,7 @@
 
 **Status:** Proposal requiring human review and approval before implementation.
 
-**Related issue:** [#5 — Design the tab layout sheet](https://github.com/sferguson12/common-cents/issues/5)
+**Related issue:** [#14 — Design the tab layout sheet](https://github.com/sferguson12/common-cents/issues/14)
 
 ## Objective and scope
 

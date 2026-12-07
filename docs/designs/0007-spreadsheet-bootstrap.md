@@ -2,7 +2,7 @@
 
 **Status:** Proposal requiring human review and approval before implementation. Related tab proposals remain subject to their own approval; this document does not settle their open business rules.
 
-**Related issue:** [#7 — Design spreadsheet bootstrap and presentation configuration](https://github.com/sferguson12/common-cents/issues/7)
+**Related issue:** [#15 — Design spreadsheet bootstrap and presentation configuration](https://github.com/sferguson12/common-cents/issues/15)
 
 ## Summary and scope
 
@@ -16,7 +16,7 @@ The proposal covers initial setup and additive updates to later approved definit
 
 ### Established requirements
 
-- Issue #7 requires JSON configuration, creation of missing tabs, required formulas and validation, warning-only protected ranges, a proposed font and color scheme, frozen headers where appropriate, and default zebra striping for most sheets.
+- Issue #15 requires JSON configuration, creation of missing tabs, required formulas and validation, warning-only protected ranges, a proposed font and color scheme, frozen headers where appropriate, and default zebra striping for most sheets.
 - Existing tabs, user data, successful repeated runs, and additive updates need explicit behavior.
 - The user's clarification starts setup at a new menu selection after manual creation of the blank spreadsheet and binding of the Apps Script container.
 - `Hourly Rate` is a `Settings` definition with numeric value type and currency formatting. Bootstrap creates its name and description but leaves its `Value` cell blank; it does not initialize a rate. Type-appropriate numeric validation is included without imposing an unresolved positive-only rule.
@@ -27,7 +27,7 @@ The proposal covers initial setup and additive updates to later approved definit
 
 ### Related design inputs and approval boundaries
 
-Issues #1–5 define the initial managed-tab content that feeds this design's JSON workbook definition. The [Transactions](0001-transactions-tab.md), [Accounts](0002-accounts-tab.md), [Categories](0003-categories-tab.md), [Settings](0004-settings-tab.md), and [Tab Layout](0005-tab-layout-tab.md) proposals supply the tab and column identities, physical labels, approved declarative constraints, formulas, validations, warning protections, and initial application metadata that the JSON must represent. Only reviewed and approved details belong in the initial JSON; unresolved rules remain explicit and must not be filled in by assumptions.
+Issues #1 and #11–14 define the initial managed-tab content that feeds this design's JSON workbook definition. The [Transactions](0001-transactions-tab.md), [Accounts](0002-accounts-tab.md), [Categories](0003-categories-tab.md), [Settings](0004-settings-tab.md), and [Tab Layout](0005-tab-layout-tab.md) proposals supply the tab and column identities, physical labels, approved declarative constraints, formulas, validations, warning protections, and initial application metadata that the JSON must represent. Only reviewed and approved details belong in the initial JSON; unresolved rules remain explicit and must not be filled in by assumptions.
 
 The JSON is packaged with the Apps Script and initializes a blank workbook's structure and application-owned content. It does not contain transaction or account records; Categories contain only the approved starter set. Settings definitions are declared in `settings`; Tab Layout mappings are generated as application metadata rows. An initial setting value is included only when explicitly approved, while values users configure remain workbook data. The tab designs define what the workbook contains, while data-entry and provider-population workflows remain separate concerns. For Accounts, bootstrap creates no account rows and does not set a `Class` default; the user selects `Asset` or `Liability` for each account. The `Source Type` list offers `Manual`, `Plaid`, and `CSV`; user-defined `Type` and `Group` remain free text.
 
@@ -229,7 +229,7 @@ The design assumes one bound project and one workbook containing the managed tab
 | Open dependency                               | Effect on implementation                                                                                                                                                                                                                                                                                                                                                                                     |
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Hourly Rate value validation                  | Its initial Value is blank, with numeric type and currency formatting. Do not initialize a rate. Whether later input may be zero or negative remains open; do not impose a positive-only rule.                                                                                                                                                                                                               |
-| Hours calculation and refresh behavior        | Do not install an Hours formula or trigger until [issue #8](https://github.com/sferguson12/common-cents/issues/8) settles the mechanism, sign, and invalid-rate behavior.                                                                                                                                                                                                                                    |
+| Hours calculation and refresh behavior        | Do not install an Hours formula or trigger until [issue #16](https://github.com/sferguson12/common-cents/issues/16) settles the mechanism, sign, and invalid-rate behavior.                                                                                                                                                                                                                                    |
 | Tab Layout formula installation               | Verify that configured E:G formulas are written for each mapping in a synthetic workbook. Do not read back new formula cells at runtime merely to confirm writes; the row convention, rename support, uniqueness constraints, protection targets, and no-self-mapping rule are defined. Bootstrap can install formulas before the user creates the named function, with temporary `#NAME?` results accepted. |
 | Post-bootstrap manual named-function guidance | A separate future issue should define the dialog or wizard for manually creating `COLUMN_REF`; its design and implementation remain outside this deliverable.                                                                                                                                                                                                                                                |
 
@@ -237,7 +237,7 @@ A production definition with unresolved required fields fails preflight and perf
 
 ## Validation considerations and authoritative references
 
-This proposal was reviewed against issue #7, the user's menu-entry clarification, repository instructions, and the five related tab proposals. The linked Google documentation was consulted for platform claims. No application code, runtime configuration, tests, workbook experiment, or deployment was created or executed.
+This proposal was reviewed against issue #15, the user's menu-entry clarification, repository instructions, and the five related tab proposals. The linked Google documentation was consulted for platform claims. No application code, runtime configuration, tests, workbook experiment, or deployment was created or executed.
 
 When implementation is authorized, use synthetic workbooks to verify:
 
