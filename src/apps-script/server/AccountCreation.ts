@@ -1,45 +1,48 @@
-type AccountSource_ = "Manual" | "CSV";
-type AccountClass_ = "Asset" | "Liability";
+type AccountSource = "Manual" | "CSV";
+type AccountClass = "Asset" | "Liability";
 
-type ManualAccountInput_ = {
+type ManualAccountInput = {
   name: string;
   accountNumber: string;
   institution: string;
   type: string;
-  source: AccountSource_;
-  accountClass: AccountClass_;
+  source: AccountSource;
+  accountClass: AccountClass;
 };
 
-type ManualAccountResult_ = {
+type ManualAccountResult = {
   status: "created" | "failed" | "uncertain";
   message: string;
   id?: string;
 };
 
-type AccountWorkbookColumn_ = { id: string; header: string };
-type AccountWorkbookTab_ = {
-  id: string;
-  name: string;
-  minimumDataRows: number;
-  columns: AccountWorkbookColumn_[];
-};
-type AccountWorkbookDefinition_ = { tabs: AccountWorkbookTab_[] };
-type ResolvedAccounts_ = {
-  sheet: GoogleAppsScript.Spreadsheet.Sheet;
-  tab: AccountWorkbookTab_;
-  columns: Record<string, number>;
-};
-type AccountInput_ = {
+type AccountInput = {
   name: string;
   accountNumber: string;
   institution: string;
   type: string;
-  source: AccountSource_;
-  accountClass: AccountClass_;
+  source: AccountSource;
+  accountClass: AccountClass;
 };
 
-const ACCOUNT_TAB_ID_ = "accounts";
-const TAB_LAYOUT_SHEET_NAME_ = "Tab Layout";
+const ACCOUNT_TAB_ID = "accounts";
+const ACCOUNT_COLUMN_IDS = [
+  "name",
+  "accountNumber",
+  "accountId",
+  "institution",
+  "source",
+  "type",
+  "class",
+  "group",
+  "visibility",
+  "sourceConnectionId",
+  "sourceAccountId",
+  "closedDate",
+  "dateAdded",
+  "note",
+  "metadata",
+];
 
 // oxlint-disable-next-line no-unused-vars -- Called by the spreadsheet menu.
 function showAccountCreationDialog(): void {
@@ -50,8 +53,8 @@ function showAccountCreationDialog(): void {
 }
 
 // oxlint-disable-next-line no-unused-vars -- Called from the dialog with google.script.run.
-function createManualAccount(data: ManualAccountInput_): ManualAccountResult_ {
-  let input: AccountInput_;
+function createManualAccount(data: ManualAccountInput): ManualAccountResult {
+  let input: AccountInput;
   try {
     input = validateManualAccountInput_(data);
   } catch (error) {
@@ -64,10 +67,12 @@ function createManualAccount(data: ManualAccountInput_): ManualAccountResult_ {
   try {
     const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
     if (!spreadsheet) throw new Error("The active spreadsheet is unavailable.");
-    const resolved = resolveAccounts_(spreadsheet);
-    const targetRow = findAvailableAccountRow_(resolved);
+    const resolved = resolveTabLayout_(spreadsheet, [
+      { id: ACCOUNT_TAB_ID, columns: ACCOUNT_COLUMN_IDS },
+    ])[ACCOUNT_TAB_ID];
+    const targetRow = nextAccountRow_(resolved);
     if (targetRow === null) {
-      throw new Error("The Accounts tab has no available row within its configured allocation.");
+      throw new Error("The Accounts tab has no empty row available.");
     }
 
     const accountId = Utilities.getUuid();
@@ -90,7 +95,7 @@ function createManualAccount(data: ManualAccountInput_): ManualAccountResult_ {
   }
 }
 
-function validateManualAccountInput_(data: ManualAccountInput_): AccountInput_ {
+function validateManualAccountInput_(data: ManualAccountInput): AccountInput {
   if (!data || typeof data !== "object" || Array.isArray(data)) {
     throw new Error("Enter valid account details.");
   }
@@ -109,127 +114,15 @@ function validateManualAccountInput_(data: ManualAccountInput_): AccountInput_ {
   return { name, accountNumber, institution, type, source, accountClass };
 }
 
-function resolveAccounts_(
-  spreadsheet: GoogleAppsScript.Spreadsheet.Spreadsheet,
-): ResolvedAccounts_ {
-  const rawDefinition = (globalThis as Record<string, unknown>).WORKBOOK_DEFINITION_JSON;
-  if (typeof rawDefinition !== "string") throw new Error("The workbook definition is unavailable.");
-  let definition: AccountWorkbookDefinition_;
-  try {
-    definition = JSON.parse(rawDefinition) as AccountWorkbookDefinition_;
-  } catch {
-    throw new Error("The workbook definition is invalid.");
-  }
-  const tab = definition.tabs?.find((candidate) => candidate.id === ACCOUNT_TAB_ID_);
-  if (
-    !tab ||
-    !Number.isInteger(tab.minimumDataRows) ||
-    tab.minimumDataRows < 1 ||
-    !Array.isArray(tab.columns) ||
-    tab.columns.length === 0
-  ) {
-    throw new Error("The Accounts workbook definition is incomplete.");
-  }
-  const configuredColumnIds = new Set(tab.columns.map((column) => column.id));
-  if (
-    configuredColumnIds.size !== tab.columns.length ||
-    [
-      "name",
-      "accountNumber",
-      "accountId",
-      "institution",
-      "source",
-      "type",
-      "class",
-      "visibility",
-      "dateAdded",
-    ].some((id) => !configuredColumnIds.has(id))
-  ) {
-    throw new Error("The Accounts workbook definition is incomplete.");
-  }
-
-  const layout = spreadsheet.getSheetByName(TAB_LAYOUT_SHEET_NAME_);
-  if (!layout)
-    throw new Error("Tab Layout is missing. Initialize the spreadsheet before adding accounts.");
-  const lastLayoutRow = layout.getLastRow();
-  if (lastLayoutRow < 2) throw new Error("Accounts mapping is incomplete.");
-  const mappingValues = layout.getRange(2, 1, lastLayoutRow - 1, 5).getValues();
-  const accountMappings = mappingValues.filter((row) => row[0] === ACCOUNT_TAB_ID_);
-  if (accountMappings.length !== tab.columns.length) {
-    throw new Error("Accounts mapping is incomplete.");
-  }
-
-  const columns: Record<string, number> = {};
-  let sheetName = "";
-  const usedPositions = new Set<number>();
-  for (const mapping of accountMappings) {
-    const columnId = String(mapping[2] ?? "");
-    const mappedSheetName = String(mapping[1] ?? "");
-    const mappedHeader = String(mapping[3] ?? "");
-    const position = Number(mapping[4]);
-    if (
-      !configuredColumnIds.has(columnId) ||
-      columns[columnId] !== undefined ||
-      !mappedSheetName ||
-      !mappedHeader ||
-      !Number.isInteger(position) ||
-      position < 1 ||
-      usedPositions.has(position)
-    ) {
-      throw new Error("Accounts mapping is incomplete.");
-    }
-    if (sheetName && sheetName !== mappedSheetName) {
-      throw new Error("Accounts mappings point to different sheets.");
-    }
-    sheetName = mappedSheetName;
-    columns[columnId] = position;
-    usedPositions.add(position);
-  }
-  if (Object.keys(columns).length !== tab.columns.length) {
-    throw new Error("Accounts mapping is incomplete.");
-  }
-  const sheet = spreadsheet.getSheetByName(sheetName);
-  if (!sheet) throw new Error("The Accounts sheet named in Tab Layout is unavailable.");
-  const headerWidth = Math.max(sheet.getLastColumn(), ...Object.values(columns));
-  const headers = sheet.getRange(1, 1, 1, headerWidth).getValues()[0];
-  for (const mapping of accountMappings) {
-    const columnId = String(mapping[2]);
-    const position = columns[columnId];
-    const matchingPositions = headers.flatMap((header, index) =>
-      header === mapping[3] ? [index + 1] : [],
-    );
-    if (matchingPositions.length !== 1 || matchingPositions[0] !== position) {
-      throw new Error(
-        "Accounts headers do not match Tab Layout. Resolve the mapping before adding accounts.",
-      );
-    }
-  }
-  if (sheet.getMaxRows() < tab.minimumDataRows + 1) {
-    throw new Error("The Accounts tab has fewer rows than its configured allocation.");
-  }
-  return { sheet, tab, columns };
-}
-
-function findAvailableAccountRow_(resolved: ResolvedAccounts_): number | null {
-  const rowCount = resolved.tab.minimumDataRows;
-  const names = resolved.sheet.getRange(2, resolved.columns.name, rowCount, 1).getValues();
-  const accountIds = resolved.sheet
-    .getRange(2, resolved.columns.accountId, rowCount, 1)
-    .getValues();
-  const index = names.findIndex(
-    ([name], rowIndex) => isBlankAccountKey_(name) && isBlankAccountKey_(accountIds[rowIndex][0]),
-  );
-  return index === -1 ? null : index + 2;
-}
-
-function isBlankAccountKey_(value: unknown): boolean {
-  return value === "" || value === null;
+function nextAccountRow_(resolved: ResolvedTabLayoutTab): number | null {
+  const row = Math.max(2, resolved.sheet.getLastRow() + 1);
+  return row <= resolved.sheet.getMaxRows() ? row : null;
 }
 
 function createAccountRow_(
-  input: AccountInput_,
+  input: AccountInput,
   accountId: string,
-  resolved: ResolvedAccounts_,
+  resolved: ResolvedTabLayoutTab,
 ): unknown[] {
   const values = Array<unknown>(
     Math.max(resolved.sheet.getLastColumn(), ...Object.values(resolved.columns)),
@@ -249,7 +142,7 @@ function createAccountRow_(
   return values;
 }
 
-function writeAccountRow_(resolved: ResolvedAccounts_, row: number, values: unknown[]): void {
+function writeAccountRow_(resolved: ResolvedTabLayoutTab, row: number, values: unknown[]): void {
   for (const column of Object.values(resolved.columns)) {
     const value = values[column - 1];
     resolved.sheet

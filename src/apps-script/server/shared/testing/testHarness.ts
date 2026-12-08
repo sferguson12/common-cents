@@ -220,9 +220,6 @@ export function makeAccountCreationEnvironment(dependencies: {
   const sourceDirectory = new URL("../../", import.meta.url);
   const context = createContext({
     Date,
-    WORKBOOK_DEFINITION_JSON: JSON.stringify({
-      tabs: [{ id: "accounts", name: "Accounts", minimumDataRows: 5, columns: accountColumns }],
-    }),
     Utilities: { getUuid: dependencies.uuid, formatDate: dependencies.formatDate },
     SpreadsheetApp: {
       getActiveSpreadsheet: () => ({
@@ -236,6 +233,7 @@ export function makeAccountCreationEnvironment(dependencies: {
   for (const file of [
     "shared/TextValidation.ts",
     "shared/SpreadsheetValues.ts",
+    "shared/TabLayout.ts",
     "AccountCreation.ts",
   ]) {
     const source = readFileSync(new URL(file, sourceDirectory), "utf8");
@@ -302,6 +300,7 @@ export function makeSpreadsheetBootstrapEnvironment(dependencies: {
     [
       "shared/TextValidation.ts",
       "shared/SpreadsheetValues.ts",
+      "shared/TabLayout.ts",
       ...spreadsheetBootstrapFiles,
       "SpreadsheetBootstrap.ts",
       "AccountCreation.ts",

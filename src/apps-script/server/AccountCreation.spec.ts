@@ -121,7 +121,7 @@ describe("manual Account creation", () => {
     expect(accounts.formulas[2][accountNumberColumn]).toBe("");
   });
 
-  it("does not write when the configured account allocation is full", () => {
+  it("does not write when the Accounts sheet has no row after the last populated row", () => {
     for (let row = 2; row <= 6; row += 1) {
       writeAccount(accounts, row, { name: `Account ${row}`, accountId: `id-${row}` });
     }
@@ -131,7 +131,7 @@ describe("manual Account creation", () => {
       createAccount({ name: "One more", type: "Other", source: "Manual", accountClass: "Asset" }),
     ).toMatchObject({
       status: "failed",
-      message: "The Accounts tab has no available row within its configured allocation.",
+      message: "The Accounts tab has no empty row available.",
     });
     expect(JSON.stringify(accounts.values)).toBe(before);
     expect(accounts.writeCount).toBe(0);
@@ -166,22 +166,18 @@ describe("manual Account creation", () => {
       createAccount({ name: "A", type: "Checking", source: "Manual", accountClass: "Asset" }),
     ).toMatchObject({
       status: "failed",
-      message: "Accounts mapping is incomplete.",
+      message: "A required Tab Layout mapping is missing for accounts.name.",
     });
     expect(accounts.writeCount).toBe(0);
   });
 
-  it("rejects an ambiguous physical header before writing", () => {
+  it("uses the mapped logical column without validating its physical header", () => {
     accounts.values[0][15] = "Name";
 
     expect(
       createAccount({ name: "New", type: "Other", source: "Manual", accountClass: "Asset" }),
-    ).toMatchObject({
-      status: "failed",
-      message:
-        "Accounts headers do not match Tab Layout. Resolve the mapping before adding accounts.",
-    });
-    expect(accounts.writeCount).toBe(0);
+    ).toMatchObject({ status: "created" });
+    expect(accounts.values[1][physicalOrder.indexOf("name")]).toBe("New");
   });
 
   it("skips an occupied partial row and writes to the next blank row", () => {
@@ -199,7 +195,7 @@ describe("manual Account creation", () => {
     expect(accounts.values[2][physicalOrder.indexOf("name")]).toBe("A");
   });
 
-  it("reuses a row with blank name and ID, overwrites mapped cells, and preserves unmapped cells", () => {
+  it("appends after the last populated row and preserves unrelated data in blank-key rows", () => {
     accounts.values[1][physicalOrder.indexOf("accountNumber")] = "orphaned number";
     accounts.values[1][15] = "Unrelated note";
 
@@ -211,9 +207,10 @@ describe("manual Account creation", () => {
     });
 
     expect(result.status).toBe("created");
-    expect(accounts.values[1][physicalOrder.indexOf("name")]).toBe("A");
-    expect(accounts.values[1][physicalOrder.indexOf("accountId")]).toBe("new-account-id");
-    expect(accounts.values[1][physicalOrder.indexOf("accountNumber")]).toBe("");
+    expect(accounts.values[1][physicalOrder.indexOf("name")]).toBe("");
+    expect(accounts.values[1][physicalOrder.indexOf("accountId")]).toBe("");
+    expect(accounts.values[1][physicalOrder.indexOf("accountNumber")]).toBe("orphaned number");
     expect(accounts.values[1][15]).toBe("Unrelated note");
+    expect(accounts.values[2][physicalOrder.indexOf("name")]).toBe("A");
   });
 });

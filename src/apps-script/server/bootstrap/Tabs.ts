@@ -22,6 +22,8 @@ function ensureTab_(
   let sheet = plan.sheets[tab.id];
   if (!sheet) {
     sheet = spreadsheet.insertSheet(tab.name);
+    const extraColumns = sheet.getMaxColumns() - tab.columns.length;
+    if (extraColumns > 0) sheet.deleteColumns(tab.columns.length + 1, extraColumns);
     plan.sheets[tab.id] = sheet;
     plan.createdTabs.push(tab.id);
   }

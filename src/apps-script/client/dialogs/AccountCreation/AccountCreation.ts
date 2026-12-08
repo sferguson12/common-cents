@@ -6,9 +6,7 @@ type AccountCreationResult = {
   id?: string;
 };
 
-type AccountCreationRunner = {
-  withSuccessHandler<T>(handler: (value: T) => void): AccountCreationRunner;
-  withFailureHandler(handler: (error: Error) => void): AccountCreationRunner;
+type AccountCreationRunner = GoogleScriptRunner & {
   createManualAccount(data: {
     name: string;
     accountNumber: string;
@@ -19,18 +17,12 @@ type AccountCreationRunner = {
   }): void;
 };
 
-declare const google: {
-  script: {
-    host: { close(): void };
-    run: AccountCreationRunner;
-  };
-};
-
 const form = document.getElementById("accountForm") as HTMLFormElement;
 const nameInput = document.getElementById("name") as HTMLInputElement;
 const closeButton = document.getElementById("closeButton") as HTMLButtonElement;
 const saveButton = document.getElementById("saveButton") as HTMLButtonElement;
 const status = document.getElementById("status") as HTMLElement;
+const accountCreationRunner = google.script.run as AccountCreationRunner;
 
 function showMessage(value: string, isError = false): void {
   status.textContent = value;
@@ -55,7 +47,7 @@ form.addEventListener("submit", (event) => {
     accountClass: (document.getElementById("accountClass") as HTMLSelectElement).value,
   };
 
-  google.script.run
+  accountCreationRunner
     .withSuccessHandler<AccountCreationResult>((result) => {
       if (result.status !== "created") {
         showMessage(result.message, true);
@@ -65,7 +57,6 @@ form.addEventListener("submit", (event) => {
       }
       showMessage(result.message);
       form.reset();
-      nameInput.focus();
       closeButton.disabled = false;
       saveButton.disabled = false;
     })

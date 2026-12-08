@@ -7,7 +7,6 @@ type FakeElement = {
   className: string;
   listeners: Record<string, (...args: unknown[]) => void>;
   addEventListener: (type: string, listener: (...args: unknown[]) => void) => void;
-  focus: ReturnType<typeof vi.fn>;
 };
 type ScriptCall = {
   success?: (value: unknown) => void;
@@ -26,7 +25,6 @@ function makeElement(value = ""): FakeElement {
     addEventListener(type, listener) {
       this.listeners[type] = listener;
     },
-    focus: vi.fn(),
   };
 }
 
@@ -108,7 +106,6 @@ describe("AccountCreation dialog", () => {
 
     expect(elements.status.textContent).toBe("Account added.");
     expect(form.reset).toHaveBeenCalledOnce();
-    expect(elements.name.focus).toHaveBeenCalledOnce();
     expect(elements.saveButton.disabled).toBe(false);
   });
 

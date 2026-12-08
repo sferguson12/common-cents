@@ -1,23 +1,15 @@
 export {};
 
 type BootstrapResult = { status: string; message: string };
-type GoogleScriptRunner = {
-  withSuccessHandler: <T>(handler: (result: T) => void) => GoogleScriptRunner;
-  withFailureHandler: (handler: () => void) => GoogleScriptRunner;
+type InitializationRunner = GoogleScriptRunner & {
   initializeSpreadsheet: () => void;
   getSpreadsheetInitializationStatus: () => void;
-};
-
-declare const google: {
-  script: {
-    host: { close: () => void };
-    run: GoogleScriptRunner;
-  };
 };
 
 const initializeButton = document.querySelector<HTMLButtonElement>("#initialize");
 const cancelButton = document.querySelector<HTMLButtonElement>("#cancel");
 const statusElement = document.querySelector<HTMLElement>("#status");
+const initializationRunner = google.script.run as InitializationRunner;
 let progressPollTimer: number | null = null;
 let progressRequestInFlight = false;
 let progressPolling = false;
@@ -31,7 +23,7 @@ function stopProgressPolling(): void {
 function pollProgress(): void {
   if (progressRequestInFlight || !progressPolling || !statusElement) return;
   progressRequestInFlight = true;
-  google.script.run
+  initializationRunner
     .withSuccessHandler((progress: string | null) => {
       progressRequestInFlight = false;
       if (progressPolling && progress) statusElement.textContent = progress;
@@ -58,7 +50,7 @@ initializeButton?.addEventListener("click", () => {
   if (cancelButton) cancelButton.disabled = true;
   statusElement.textContent = "Checking the workbook definition…";
 
-  google.script.run
+  initializationRunner
     .withSuccessHandler((result: BootstrapResult) => {
       stopProgressPolling();
       statusElement.textContent = result.message;
