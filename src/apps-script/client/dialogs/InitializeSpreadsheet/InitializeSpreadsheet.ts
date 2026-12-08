@@ -1,6 +1,9 @@
 export {};
 
-type BootstrapResult = { status: string; message: string };
+type BootstrapResult = {
+  status: "created" | "updated" | "already-initialized" | "blocked" | "failed";
+  message: string;
+};
 type InitializationRunner = GoogleScriptRunner & {
   initializeSpreadsheet: () => void;
   getSpreadsheetInitializationStatus: () => void;
@@ -55,7 +58,16 @@ initializeButton?.addEventListener("click", () => {
       stopProgressPolling();
       statusElement.textContent = result.message;
       initializeButton.disabled = result.status !== "blocked";
-      if (cancelButton) cancelButton.disabled = false;
+      if (cancelButton) {
+        cancelButton.disabled = false;
+        if (
+          result.status === "created" ||
+          result.status === "updated" ||
+          result.status === "already-initialized"
+        ) {
+          cancelButton.textContent = "close";
+        }
+      }
     })
     .withFailureHandler(() => {
       stopProgressPolling();

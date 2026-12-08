@@ -4,10 +4,19 @@ import { makeSpreadsheetBootstrapEngineEnvironment } from "../shared/testing/tes
 const { serverGlobals } = makeSpreadsheetBootstrapEngineEnvironment();
 const installFormulas = serverGlobals.installFormulas_ as (
   definition: {
-    tabs: Array<{ id: string; columns: Array<{ id: string; header: string }> }>;
+    tabs: Array<{
+      id: string;
+      minimumDataRows?: number;
+      columns: Array<{ id: string; header: string }>;
+    }>;
     formulas: Array<{
       id: string;
-      target: { tabId: string; a1: string };
+      target: {
+        tabId: string;
+        columnId?: string;
+        rows?: "header" | "setting" | "seedRows" | "allocatedDataRows";
+        a1?: string;
+      };
       formula: string;
       notation: "A1" | "R1C1";
       coverage: "cell" | "seedRows" | "allocatedDataRows";
@@ -51,5 +60,60 @@ describe("bootstrap Formulas operation", () => {
 
     expect(sheet.getRange).toHaveBeenCalledWith("B2");
     expect(setFormula).toHaveBeenCalledWith("=1+1");
+  });
+
+  it("fills a row-relative formula across the allocated data rows", () => {
+    const setFormulasR1C1 = vi.fn();
+    const setFormulaR1C1 = vi.fn();
+    const formulaRange = {
+      getNumRows: () => 3,
+      setFormulaR1C1,
+      setFormulasR1C1,
+    };
+    const sheet = {
+      getLastColumn: () => 2,
+      getRange: vi.fn((row: number, ..._args: number[]) =>
+        row === 1 ? { getValues: () => [["Account", "Account ID"]] } : formulaRange,
+      ),
+    };
+    const layout = {
+      getLastRow: () => 2,
+      getRange: vi.fn(() => ({
+        getValues: () => [["csv-imports", "CSV Imports", "accountId", "Account ID"]],
+      })),
+    };
+    const rowFormula =
+      '=IF(RC[-1]="","",XLOOKUP(RC[-1],COLUMN_REF("accounts","name"),COLUMN_REF("accounts","accountId"),""))';
+
+    installFormulas(
+      {
+        tabs: [
+          { id: "tab-layout", columns: [] },
+          {
+            id: "csv-imports",
+            minimumDataRows: 1000,
+            columns: [{ id: "accountId", header: "Account ID" }],
+          },
+        ],
+        formulas: [
+          {
+            id: "csv-import-account-id",
+            target: { tabId: "csv-imports", columnId: "accountId", rows: "allocatedDataRows" },
+            formula: rowFormula,
+            notation: "R1C1",
+            coverage: "allocatedDataRows",
+          },
+        ],
+      },
+      {
+        createdTabs: ["csv-imports"],
+        addedColumns: {},
+        sheets: { "tab-layout": layout, "csv-imports": sheet },
+      },
+    );
+
+    expect(sheet.getRange).toHaveBeenCalledWith(2, 2, 1000, 1);
+    expect(setFormulasR1C1).toHaveBeenCalledWith([[rowFormula], [rowFormula], [rowFormula]]);
+    expect(setFormulaR1C1).not.toHaveBeenCalled();
   });
 });

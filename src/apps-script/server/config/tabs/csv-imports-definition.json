@@ -3,14 +3,21 @@
   "tab": {
     "id": "csv-imports",
     "name": "CSV Imports",
-    "minimumDataRows": 1000,
+    "minimumDataRows": 50,
     "columns": [
+      {
+        "id": "account",
+        "header": "Account",
+        "ownership": "input",
+        "widthPixels": 200,
+        "horizontalAlignment": "left"
+      },
       {
         "id": "accountId",
         "header": "Account ID",
-        "ownership": "input",
+        "ownership": "formula",
         "numberFormat": "@",
-        "widthPixels": 180,
+        "widthPixels": 150,
         "horizontalAlignment": "left"
       },
       {
@@ -18,20 +25,20 @@
         "header": "Has Header",
         "ownership": "input",
         "widthPixels": 100,
-        "horizontalAlignment": "center"
+        "horizontalAlignment": "left"
       },
       {
         "id": "dateFormat",
         "header": "Date Format",
         "ownership": "input",
-        "widthPixels": 120,
+        "widthPixels": 150,
         "horizontalAlignment": "left"
       },
       {
         "id": "amountSign",
         "header": "Amount Sign",
         "ownership": "input",
-        "widthPixels": 120,
+        "widthPixels": 150,
         "horizontalAlignment": "left"
       },
       {
@@ -39,37 +46,50 @@
         "header": "Date Column",
         "ownership": "input",
         "widthPixels": 100,
-        "horizontalAlignment": "right"
+        "horizontalAlignment": "left"
       },
       {
         "id": "descriptionColumn",
         "header": "Description Column",
         "ownership": "input",
-        "widthPixels": 150,
-        "horizontalAlignment": "right"
+        "widthPixels": 100,
+        "horizontalAlignment": "left"
       },
       {
         "id": "amountColumn",
         "header": "Amount Column",
         "ownership": "input",
-        "widthPixels": 120,
-        "horizontalAlignment": "right"
+        "widthPixels": 100,
+        "horizontalAlignment": "left"
       },
       {
         "id": "sourceIdColumn",
         "header": "Source Transaction ID Column",
         "ownership": "input",
-        "widthPixels": 180,
-        "horizontalAlignment": "right"
+        "widthPixels": 100,
+        "horizontalAlignment": "left"
       }
     ]
   },
+  "formulas": [
+    {
+      "id": "csv-import-account-id",
+      "target": {
+        "tabId": "csv-imports",
+        "columnId": "accountId",
+        "rows": "allocatedDataRows"
+      },
+      "formula": "=IF(INDEX(COLUMN_REF(\"csv-imports\",\"account\"),ROW()-1)=\"\",\"\",XLOOKUP(INDEX(COLUMN_REF(\"csv-imports\",\"account\"),ROW()-1),COLUMN_REF(\"accounts\",\"name\"),COLUMN_REF(\"accounts\",\"accountId\"),\"\"))",
+      "notation": "R1C1",
+      "coverage": "allocatedDataRows"
+    }
+  ],
   "validations": [
     {
       "id": "csv-import-account-range",
-      "target": { "tabId": "csv-imports", "columnId": "accountId", "rows": "allocatedDataRows" },
+      "target": { "tabId": "csv-imports", "columnId": "account", "rows": "allocatedDataRows" },
       "criteria": "range",
-      "arguments": ["accounts", "accountId"],
+      "arguments": ["accounts", "name"],
       "allowInvalid": false
     },
     {

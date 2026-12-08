@@ -12,24 +12,27 @@ The Transactions ledger uses stable internal transaction IDs, canonical amount s
 
 ## Proposed configuration
 
-Add a managed `CSV Imports` tab with logical ID `csv-imports`. Include its definition in workbook bootstrap, with headers in row 1 and data from row 2. Create it empty. The owner edits one profile per Account ID in the workbook. This preserves a visible configuration and uses the existing setup flow. Document properties would avoid a tab but require a separate editing interface for the same settings. See [spreadsheet bootstrap](0007-spreadsheet-bootstrap.md).
+Add a managed `CSV Imports` tab with logical ID `csv-imports`. Include its definition in workbook bootstrap, with headers in row 1 and 50 empty data rows starting at row 2. The owner edits one profile per account in the workbook. Select an account by its name in the first column; calculate Account ID in the next column through `COLUMN_REF` lookups so the owner does not need to copy opaque IDs. This preserves a visible configuration and uses the existing setup flow. Document properties would avoid a tab but require a separate editing interface for the same settings. See [spreadsheet bootstrap](0007-spreadsheet-bootstrap.md).
 
-| Header                       | Logical column ID   | Proposed value                                                       |
-| ---------------------------- | ------------------- | -------------------------------------------------------------------- |
-| Account ID                   | `accountId`         | Required text. Select from the Accounts ID column.                   |
-| Has Header                   | `hasHeader`         | Required checkbox. When checked, skip the first nonblank CSV record. |
-| Date Format                  | `dateFormat`        | Required. `yyyy-MM-dd`, `M/d/yyyy`, or `MM/dd/yyyy`.                 |
-| Amount Sign                  | `amountSign`        | Required. `Keep` or `Reverse` the file's amount signs.               |
-| Date Column                  | `dateColumn`        | Required one-based CSV column number.                                |
-| Description Column           | `descriptionColumn` | Required one-based CSV column number.                                |
-| Amount Column                | `amountColumn`      | Required one-based CSV column number.                                |
-| Source Transaction ID Column | `sourceIdColumn`    | Optional one-based CSV column number for an external identifier.     |
+| Header                       | Logical column ID   | Proposed value                                                       | Width | Alignment |
+| ---------------------------- | ------------------- | -------------------------------------------------------------------- | ----: | --------- |
+| Account                      | `account`           | Required. Select the account name from the Accounts tab.             |   200 | left      |
+| Account ID                   | `accountId`         | Formula. Look up the selected name's ID using Tab Layout mappings.   |   150 | left      |
+| Has Header                   | `hasHeader`         | Required checkbox. When checked, skip the first nonblank CSV record. |   100 | left      |
+| Date Format                  | `dateFormat`        | Required. `yyyy-MM-dd`, `M/d/yyyy`, or `MM/dd/yyyy`.                 |   150 | left      |
+| Amount Sign                  | `amountSign`        | Required. `Keep` or `Reverse` the file's amount signs.               |   150 | left      |
+| Date Column                  | `dateColumn`        | Required one-based CSV column number.                                |   100 | left      |
+| Description Column           | `descriptionColumn` | Required one-based CSV column number.                                |   100 | left      |
+| Amount Column                | `amountColumn`      | Required one-based CSV column number.                                |   100 | left      |
+| Source Transaction ID Column | `sourceIdColumn`    | Optional one-based CSV column number for an external identifier.     |   100 | left      |
 
 The selected account must have a profile with the required Date, Description, and Amount mappings. Report a missing or incomplete selected profile in the dialog. Read only the profile and account data needed for that import; do not audit unrelated profile rows or verify every profile against the Accounts tab.
 
 Offer accounts with a configured profile, `Visibility = Show`, and an explicit Asset or Liability class, following the manual transaction account picker. Use the account name and institution as labels; show the ID when needed to distinguish accounts. The account registry's `Source` value does not control transaction eligibility.
 
 Configure the source polarity explicitly. Both account classes use negative outgoing and positive incoming amounts in the ledger. For example, keep a checking export that represents a debit as negative and reverse a card export that represents a charge as positive. The sign of an export depends on the file. The account class alone cannot determine it. Show the resulting signed amount in the preview.
+
+Use an account-name range validation on `account` against the logical Accounts `name` column through Tab Layout. Fill `accountId` using a row-relative formula that looks up the selected `account` name in `COLUMN_REF("accounts","name")` and returns the matching `COLUMN_REF("accounts","accountId")`. Keep `accountId` as the profile key consumed by the importer. Do not require the owner to select or type the ID.
 
 ## Dialog and record preparation
 

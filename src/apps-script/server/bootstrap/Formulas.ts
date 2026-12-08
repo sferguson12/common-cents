@@ -20,7 +20,11 @@ function installFormulas_(definition: WorkbookDefinition, plan: WorkbookPlan): v
     }
     if (!isNewTarget_(formula.target, plan)) continue;
     const target = resolveTargetRange_(definition, formula.target, plan.sheets, layout);
-    if (formula.notation === "R1C1") target.setFormulaR1C1(formula.formula);
+    if (formula.coverage === "allocatedDataRows") {
+      const formulas = Array.from({ length: target.getNumRows() }, () => [formula.formula]);
+      if (formula.notation === "R1C1") target.setFormulasR1C1(formulas);
+      else target.setFormulas(formulas);
+    } else if (formula.notation === "R1C1") target.setFormulaR1C1(formula.formula);
     else target.setFormula(formula.formula);
   }
 }
