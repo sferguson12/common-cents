@@ -11,6 +11,7 @@ type WorkbookTabDefinition = {
   name: string;
   minimumDataRows: number;
   columns: WorkbookColumnDefinition[];
+  hidden?: boolean;
   hiddenColumns?: string[];
   seedRows?: Array<{ key: string; values: Record<string, string | number | boolean | null> }>;
   presentation?: Partial<WorkbookPresentation>;

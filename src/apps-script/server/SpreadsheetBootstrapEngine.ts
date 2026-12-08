@@ -71,6 +71,11 @@ function runSpreadsheetBootstrap_(
     reportProgress?.("Setting the initial tab order…");
     applyInitialTabOrder_(definition, plan, spreadsheet);
 
+    activeTab = "workbook";
+    activeOperation = "tab visibility";
+    reportProgress?.("Applying sheet visibility…");
+    installTabVisibility_(definition, plan);
+
     activeOperation = "completion record";
     reportProgress?.("Recording setup completion…");
     plan.record.tabs = Object.fromEntries(

@@ -188,6 +188,13 @@ function installColumnVisibility_(definition: WorkbookDefinition, plan: Workbook
     }
   }
 }
+// oxlint-disable-next-line no-unused-vars -- Called by SpreadsheetBootstrapEngine in the Apps Script global runtime.
+function installTabVisibility_(definition: WorkbookDefinition, plan: WorkbookPlan): void {
+  for (const tab of definition.tabs) {
+    if (!tab.hidden) continue;
+    plan.sheets[tab.id]?.hideSheet();
+  }
+}
 function ensureGrid_(
   sheet: GoogleAppsScript.Spreadsheet.Sheet,
   rows: number,

@@ -4,6 +4,7 @@
     "id": "tab-layout",
     "name": "Tab Layout",
     "minimumDataRows": 1000,
+    "hidden": true,
     "columns": [
       {
         "id": "tab",

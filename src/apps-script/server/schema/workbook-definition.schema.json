@@ -124,6 +124,9 @@
           "type": "integer",
           "minimum": 1
         },
+        "hidden": {
+          "type": "boolean"
+        },
         "columns": {
           "type": "array",
           "items": {
