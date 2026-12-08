@@ -185,7 +185,7 @@ function makeEnvironment(transactionDataRows = 5): {
     input: ManualTransactionInput,
     account: TransactionAccount,
     destinationAccount: TransactionAccount | null,
-    date: number,
+    date: Date,
     dateAdded: Date,
   ) => unknown[];
 } {
@@ -465,7 +465,8 @@ describe("manual transaction entry", () => {
 
     const dateColumn = column(app.transactions, "date");
     const dateReads = getRange.mock.calls.filter(
-      ([, readColumn, height, width]) => readColumn === dateColumn && height > 1 && width === 1,
+      ([, readColumn, height, width]) =>
+        readColumn === dateColumn && height !== undefined && height > 1 && width === 1,
     );
     expect(dateReads).toHaveLength(1);
     expect(dateReads[0]).toEqual([2, dateColumn, 25, 1]);

@@ -1,3 +1,5 @@
+export {};
+
 type CsvImportPreviewRow = {
   line: number;
   status: "New" | "Duplicate" | "Invalid";
@@ -51,6 +53,39 @@ const updatePreviewButton = (): void => {
   previewButton.disabled = !accountSelect.value || !fileInput.files?.length;
 };
 
+const previewSelectedCsv = async (): Promise<void> => {
+  const file = fileInput.files?.[0];
+  const accountId = accountSelect.value;
+  if (!file || !accountId) return;
+  previewButton.disabled = true;
+  accountSelect.disabled = true;
+  fileInput.disabled = true;
+  statusElement.textContent = "Reading and validating CSV…";
+  try {
+    csvText = await file.text();
+    runner
+      .withSuccessHandler((result: CsvImportPreview) => {
+        accountSelect.disabled = false;
+        fileInput.disabled = false;
+        renderPreview(result);
+        updatePreviewButton();
+      })
+      .withFailureHandler((error: Error) => {
+        accountSelect.disabled = false;
+        fileInput.disabled = false;
+        statusElement.textContent = error.message;
+        updatePreviewButton();
+      })
+      .previewCsvImport(csvText, accountId);
+  } catch (error) {
+    accountSelect.disabled = false;
+    fileInput.disabled = false;
+    statusElement.textContent =
+      error instanceof Error ? error.message : "The selected file could not be read.";
+    updatePreviewButton();
+  }
+};
+
 const renderPreview = (result: CsvImportPreview): void => {
   clearPreview();
   for (const row of result.rows) {
@@ -76,39 +111,19 @@ const renderPreview = (result: CsvImportPreview): void => {
   importButton.disabled = !result.canImport;
 };
 
-accountSelect.addEventListener("change", () => {
+accountSelect.addEventListener("change", async () => {
   clearPreview();
   updatePreviewButton();
+  if (fileInput.files?.length) await previewSelectedCsv();
 });
-fileInput.addEventListener("change", () => {
+fileInput.addEventListener("change", async () => {
   clearPreview();
   csvText = "";
   updatePreviewButton();
+  if (accountSelect.value) await previewSelectedCsv();
 });
 document.getElementById("closeButton")?.addEventListener("click", () => google.script.host.close());
-previewButton.addEventListener("click", async () => {
-  const file = fileInput.files?.[0];
-  if (!file || !accountSelect.value) return;
-  previewButton.disabled = true;
-  statusElement.textContent = "Reading and validating CSV…";
-  try {
-    csvText = await file.text();
-    runner
-      .withSuccessHandler((result: CsvImportPreview) => {
-        renderPreview(result);
-        updatePreviewButton();
-      })
-      .withFailureHandler((error: Error) => {
-        statusElement.textContent = error.message;
-        updatePreviewButton();
-      })
-      .previewCsvImport(csvText, accountSelect.value);
-  } catch (error) {
-    statusElement.textContent =
-      error instanceof Error ? error.message : "The selected file could not be read.";
-    updatePreviewButton();
-  }
-});
+previewButton.addEventListener("click", previewSelectedCsv);
 importButton.addEventListener("click", () => {
   if (!previewed || !csvText || !accountSelect.value) return;
   importButton.disabled = true;
