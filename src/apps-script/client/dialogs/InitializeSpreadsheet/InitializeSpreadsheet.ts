@@ -65,7 +65,7 @@ initializeButton?.addEventListener("click", () => {
           result.status === "updated" ||
           result.status === "already-initialized"
         ) {
-          cancelButton.textContent = "close";
+          cancelButton.textContent = "Close";
         }
       }
     })
