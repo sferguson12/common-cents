@@ -71,7 +71,7 @@ The following objectives guide future discussions; they do not authorize impleme
 
 ## GitHub access
 
-- Use the project-scoped GitHub MCP configured in `.codex/config.toml` for GitHub operations in this repository. Its helper uses the `gh-common-cents` profile, verifies that the authenticated login matches the `origin` remote owner, and exposes issue search, listing, reading, and writing tools.
+- Use the project-scoped GitHub MCP for GitHub operations in this repository. It exposes issue search, listing, reading, and writing tools.
 - For GitHub CLI commands, prefix every invocation with `GH_CONFIG_DIR="${GH_CONFIG_DIR:-$HOME/.config/gh-common-cents}"`. Never use the default `gh` profile for this repository.
 - An explicit request to perform a GitHub action, including a request that invokes a GitHub skill, authorizes the GitHub access and mutations needed to complete that action. Do not ask the user to repeat that authorization.
 - Assign newly created issues to the current user by default unless the user specifies a different assignee.
