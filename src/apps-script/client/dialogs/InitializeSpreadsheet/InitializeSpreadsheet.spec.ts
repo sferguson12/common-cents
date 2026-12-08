@@ -129,7 +129,7 @@ describe("InitializeSpreadsheet dialog", () => {
     initializeButton.listeners.click();
     calls[0].success?.({ status: "created", message: "Spreadsheet initialized." });
 
-    expect(cancelButton.textContent).toBe("close");
+    expect(cancelButton.textContent).toBe("Close");
 
     calls[1].success?.("Stale progress");
 

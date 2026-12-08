@@ -46,10 +46,7 @@ const ACCOUNT_COLUMN_IDS = [
 
 // oxlint-disable-next-line no-unused-vars -- Called by the spreadsheet menu.
 function showAccountCreationDialog(): void {
-  const dialog = HtmlService.createHtmlOutputFromFile("AccountCreation")
-    .setWidth(500)
-    .setHeight(560);
-  SpreadsheetApp.getUi().showModalDialog(dialog, "Add Account");
+  showDialogOrInitializationRequired_("AccountCreation", "Add Account", 500, 560);
 }
 
 // oxlint-disable-next-line no-unused-vars -- Called from the dialog with google.script.run.

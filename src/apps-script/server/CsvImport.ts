@@ -67,10 +67,7 @@ const CSV_IMPORT_TRANSACTION_FIELDS = [
 
 // oxlint-disable-next-line no-unused-vars -- Called by the spreadsheet menu.
 function showCsvImportDialog(): void {
-  const dialog = HtmlService.createHtmlOutputFromFile("CsvImportDialog")
-    .setWidth(900)
-    .setHeight(700);
-  SpreadsheetApp.getUi().showModalDialog(dialog, "Import CSV Transactions");
+  showDialogOrInitializationRequired_("CsvImportDialog", "Import CSV Transactions", 900, 700);
 }
 
 // oxlint-disable-next-line no-unused-vars -- Called from the dialog through google.script.run.

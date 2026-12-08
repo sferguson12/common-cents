@@ -54,10 +54,12 @@ type ManualTransactionRow = {
 
 // oxlint-disable-next-line no-unused-vars -- Called by the spreadsheet menu.
 function showManualTransactionDialog(): void {
-  const dialog = HtmlService.createHtmlOutputFromFile("ManualTransactionDialog")
-    .setWidth(700)
-    .setHeight(650);
-  SpreadsheetApp.getUi().showModalDialog(dialog, "Add Manual Transaction");
+  showDialogOrInitializationRequired_(
+    "ManualTransactionDialog",
+    "Add Manual Transaction",
+    700,
+    650,
+  );
 }
 
 // oxlint-disable-next-line no-unused-vars -- Called from the dialog through google.script.run.

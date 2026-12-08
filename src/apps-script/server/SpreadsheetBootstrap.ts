@@ -12,13 +12,35 @@ function onOpen(): void {
 // oxlint-disable-next-line no-unused-vars -- Called by the spreadsheet menu.
 function showSpreadsheetInitializationDialog(): void {
   const template = HtmlService.createTemplateFromFile("InitializeSpreadsheet");
-  template.initializationPreviouslyRun =
-    PropertiesService.getDocumentProperties().getProperty(BOOTSTRAP_RECORD_PROPERTY) !== null;
+  template.initializationPreviouslyRun = hasSpreadsheetInitializationRecord_();
   const dialog = template.evaluate().setWidth(440).setHeight(300);
   SpreadsheetApp.getUi().showModalDialog(dialog, "Initialize spreadsheet");
 }
 
 const BOOTSTRAP_STATUS_PROPERTY = "BOOTSTRAP_STATUS_V1";
+
+function hasSpreadsheetInitializationRecord_(): boolean {
+  return PropertiesService.getDocumentProperties().getProperty(BOOTSTRAP_RECORD_PROPERTY) !== null;
+}
+
+// oxlint-disable-next-line no-unused-vars -- Called by the spreadsheet menu dialog entry points.
+function showDialogOrInitializationRequired_(
+  dialogName: string,
+  title: string,
+  width: number,
+  height: number,
+): void {
+  const initialized = hasSpreadsheetInitializationRecord_();
+  const dialog = HtmlService.createHtmlOutputFromFile(
+    initialized ? dialogName : "InitializationRequired",
+  )
+    .setWidth(initialized ? width : 380)
+    .setHeight(initialized ? height : 150);
+  SpreadsheetApp.getUi().showModalDialog(
+    dialog,
+    initialized ? title : "Initialize spreadsheet first",
+  );
+}
 
 // oxlint-disable-next-line no-unused-vars -- Called from the dialog through google.script.run.
 function initializeSpreadsheet(): BootstrapResult {
