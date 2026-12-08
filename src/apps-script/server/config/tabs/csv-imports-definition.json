@@ -25,7 +25,7 @@
         "header": "Has Header",
         "ownership": "input",
         "widthPixels": 100,
-        "horizontalAlignment": "left"
+        "horizontalAlignment": "center"
       },
       {
         "id": "dateFormat",
