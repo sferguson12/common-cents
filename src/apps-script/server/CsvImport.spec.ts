@@ -1,0 +1,379 @@
+import { readFileSync } from "node:fs";
+import { createContext, runInContext } from "node:vm";
+import { transformSync } from "esbuild";
+import { describe, expect, it } from "vitest";
+
+type Row = Record<string, string | number | Date>;
+
+function makeImportEnvironment(existing: Row[] = [], profileOverrides: Partial<Row> = {}) {
+  const accounts = [
+    {
+      accountId: "account-1",
+      name: "Checking",
+      institution: "Bank",
+      accountNumber: "0012",
+      visibility: "Show",
+      class: "Asset",
+    },
+  ];
+  const profiles = [
+    {
+      accountId: "account-1",
+      hasHeader: true,
+      dateFormat: "yyyy-MM-dd",
+      amountSign: "Keep",
+      dateColumn: 1,
+      descriptionColumn: 2,
+      amountColumn: 3,
+      sourceIdColumn: 4,
+      ...profileOverrides,
+    },
+  ];
+  const transactionColumns = [
+    "date",
+    "description",
+    "note",
+    "category",
+    "amount",
+    "tags",
+    "hours",
+    "account",
+    "accountNumber",
+    "accountId",
+    "transactionId",
+    "source",
+    "sourceTransactionId",
+    "institution",
+    "month",
+    "week",
+    "checkNumber",
+    "fullDescription",
+    "statementDate",
+    "transferId",
+    "dateAdded",
+    "metadata",
+  ];
+  const profileValues = [
+    profiles[0].accountId,
+    profiles[0].hasHeader,
+    profiles[0].dateFormat,
+    profiles[0].amountSign,
+    profiles[0].dateColumn,
+    profiles[0].descriptionColumn,
+    profiles[0].amountColumn,
+    profiles[0].sourceIdColumn,
+  ];
+  const transactionValues = Array.from({ length: 1001 }, () => Array<unknown>(22).fill(""));
+  const transactionFormulas = Array.from({ length: 1001 }, () => Array<string>(22).fill(""));
+  const transactionNotes = Array.from({ length: 1001 }, () => Array<string>(22).fill(""));
+  const transactionIndex = Object.fromEntries(transactionColumns.map((id, index) => [id, index]));
+  existing.forEach((record, index) =>
+    Object.entries(record).forEach(([id, value]) => {
+      const column = transactionIndex[id];
+      if (column !== undefined) transactionValues[index + 1][column] = value;
+    }),
+  );
+  const transactions = {
+    values: transactionValues,
+    getLastRow: () => {
+      for (let index = transactionValues.length - 1; index >= 0; index -= 1)
+        if (
+          transactionValues[index].some((value) => value !== "") ||
+          transactionFormulas[index].some(Boolean)
+        )
+          return index + 1;
+      return 0;
+    },
+    getMaxRows: () => transactionValues.length,
+    getMaxColumns: () => 22,
+    getLastColumn: () => 22,
+    insertRowsBefore: (row: number, count: number) => {
+      transactionValues.splice(
+        row - 1,
+        0,
+        ...Array.from({ length: count }, () => Array<unknown>(22).fill("")),
+      );
+      transactionFormulas.splice(
+        row - 1,
+        0,
+        ...Array.from({ length: count }, () => Array<string>(22).fill("")),
+      );
+      transactionNotes.splice(
+        row - 1,
+        0,
+        ...Array.from({ length: count }, () => Array<string>(22).fill("")),
+      );
+    },
+    insertRowsAfter: (row: number, count: number) => {
+      transactionValues.splice(
+        row,
+        0,
+        ...Array.from({ length: count }, () => Array<unknown>(22).fill("")),
+      );
+      transactionFormulas.splice(
+        row,
+        0,
+        ...Array.from({ length: count }, () => Array<string>(22).fill("")),
+      );
+      transactionNotes.splice(
+        row,
+        0,
+        ...Array.from({ length: count }, () => Array<string>(22).fill("")),
+      );
+    },
+    getRange: (row: number, column: number, rows = 1, columns = 1) => ({
+      getRow: () => row,
+      getNumRows: () => rows,
+      getValues: () =>
+        Array.from({ length: rows }, (_, rowIndex) =>
+          transactionValues[row - 1 + rowIndex].slice(column - 1, column - 1 + columns),
+        ),
+      getFormulas: () =>
+        Array.from({ length: rows }, (_, rowIndex) =>
+          transactionFormulas[row - 1 + rowIndex].slice(column - 1, column - 1 + columns),
+        ),
+      getNotes: () =>
+        Array.from({ length: rows }, (_, rowIndex) =>
+          transactionNotes[row - 1 + rowIndex].slice(column - 1, column - 1 + columns),
+        ),
+      setValues: (values: unknown[][]) => {
+        values.forEach((line, rowIndex) =>
+          line.forEach((value, columnIndex) => {
+            transactionValues[row - 1 + rowIndex][column - 1 + columnIndex] = value;
+          }),
+        );
+      },
+    }),
+  };
+  const profileSheet = {
+    getLastRow: () => 2,
+    getLastColumn: () => 8,
+    getRange: (row: number, column: number, rows = 1, columns = 1) => ({
+      getValues: () =>
+        Array.from({ length: rows }, () => profileValues.slice(column - 1, column - 1 + columns)),
+    }),
+  };
+  const accountsSheet = {
+    getLastRow: () => 2,
+    getLastColumn: () => 6,
+    getRange: () => ({ getValues: () => [] }),
+  };
+  const tabs = {
+    accounts: { rows: accounts, sheet: accountsSheet },
+    "csv-imports": {
+      rows: profiles,
+      sheet: profileSheet,
+      columns: Object.fromEntries(
+        [
+          "accountId",
+          "hasHeader",
+          "dateFormat",
+          "amountSign",
+          "dateColumn",
+          "descriptionColumn",
+          "amountColumn",
+          "sourceIdColumn",
+        ].map((id, index) => [id, index + 1]),
+      ),
+    },
+    transactions: {
+      sheet: transactions,
+      columns: Object.fromEntries(transactionColumns.map((id, index) => [id, index + 1])),
+    },
+  };
+  const context = createContext({
+    Date,
+    SpreadsheetApp: {
+      getActiveSpreadsheet: () => ({
+        getSpreadsheetTimeZone: () => "Etc/UTC",
+        getSheetByName: () => transactions,
+      }),
+    },
+    Utilities: {
+      getUuid: () => "new-transaction",
+      formatDate: (date: Date) => date.toISOString().slice(0, 10),
+      parseDate: (value: string) => new Date(`${value}T00:00:00Z`),
+    },
+    resolveTabLayout_: (_spreadsheet: unknown, requests: Array<{ id: string }>) =>
+      Object.fromEntries(requests.map(({ id }) => [id, tabs[id as keyof typeof tabs]])),
+    readTabColumns_: (tab: { rows: Row[] }) => tab.rows,
+    literalValue_: (value: string) => (value.startsWith("=") ? `'${value}` : value),
+    HtmlService: {
+      createHtmlOutputFromFile: () => ({
+        setWidth() {
+          return this;
+        },
+        setHeight() {
+          return this;
+        },
+      }),
+    },
+    console,
+  });
+  for (const file of ["shared/TransactionRows.ts", "CsvImport.ts"]) {
+    const source = readFileSync(new URL(file, import.meta.url), "utf8");
+    const javascript = transformSync(source, { loader: "ts" }).code;
+    runInContext(javascript, context);
+  }
+  return Object.assign(
+    context as unknown as {
+      previewCsvImport: (
+        text: string,
+        accountId: string,
+      ) => {
+        rows: Array<{ status: string; line: number; description: string; amount: number | "" }>;
+        message: string;
+      };
+      importCsvTransactions: (
+        text: string,
+        accountId: string,
+      ) => { status: string; inserted: number; skipped: number; message: string };
+      transactions: typeof transactions;
+      transactionNotes: string[][];
+    },
+    { transactions, transactionNotes },
+  );
+}
+
+describe("CSV import", () => {
+  it("parses quoted commas and embedded newlines and reports physical source lines", () => {
+    const environment = makeImportEnvironment();
+    const preview = environment.previewCsvImport(
+      'Date,Description,Amount,ID\r\n2026-12-01,"Cafe, Inc.",-12.50,a1\r\n2026-12-02,"two\nlines",3.00,a2',
+      "account-1",
+    );
+
+    expect(preview.message).toBe("Confirm to import New rows only.");
+    expect(preview.rows).toMatchObject([
+      { status: "New", line: 2, description: "Cafe, Inc." },
+      { status: "New", line: 3, description: "two\nlines" },
+    ]);
+  });
+
+  it("shows the sign-adjusted amount and marks a matching CSV source ID duplicate", () => {
+    const date = (Date.UTC(2026, 11, 1) - Date.UTC(1899, 11, 30)) / 86400000;
+    const environment = makeImportEnvironment(
+      [
+        {
+          date,
+          accountId: "account-1",
+          amount: -12.5,
+          fullDescription: "Cafe, Inc.",
+          source: "CSV",
+          sourceTransactionId: "a1",
+        },
+      ],
+      { amountSign: "Reverse" },
+    );
+    const preview = environment.previewCsvImport(
+      "Date,Description,Amount,ID\n2026-12-01,Cafe,12.50,a1",
+      "account-1",
+    );
+
+    expect(preview.rows[0]).toMatchObject({ status: "Duplicate", amount: -12.5 });
+  });
+
+  it("consumes only the existing occurrences of repeated rows without an ID", () => {
+    const date = (Date.UTC(2026, 11, 1) - Date.UTC(1899, 11, 30)) / 86400000;
+    const environment = makeImportEnvironment(
+      [
+        {
+          date,
+          accountId: "account-1",
+          amount: -12.5,
+          fullDescription: "Coffee shop",
+          source: "CSV",
+          sourceTransactionId: "",
+        },
+      ],
+      { sourceIdColumn: "" },
+    );
+    const preview = environment.previewCsvImport(
+      "Date,Description,Amount\n2026-12-01,Coffee shop,-12.50\n2026-12-01,Coffee shop,-12.50",
+      "account-1",
+    );
+
+    expect(preview.rows.map(({ status }) => status)).toEqual(["Duplicate", "New"]);
+  });
+
+  it("inserts date groups newest first and keeps CSV order within each group", () => {
+    const serial = (year: number, month: number, day: number) =>
+      (Date.UTC(year, month - 1, day) - Date.UTC(1899, 11, 30)) / 86400000;
+    const environment = makeImportEnvironment([
+      {
+        date: serial(2026, 12, 3),
+        accountId: "account-1",
+        amount: 20,
+        description: "Existing same date",
+        source: "Manual",
+      },
+      {
+        date: serial(2026, 11, 30),
+        accountId: "account-1",
+        amount: -5,
+        description: "Older",
+        source: "Manual",
+      },
+    ]);
+    const result = environment.importCsvTransactions(
+      "Date,Description,Amount,ID\n2026-12-02,Middle,3.00,m1\n2026-12-03,First,1.00,n1\n2026-12-03,Second,2.00,n2",
+      "account-1",
+    );
+    const values = (environment.transactions as unknown as { values: unknown[][] }).values;
+    const dateIndex = 0;
+    const descriptionIndex = 1;
+    const imported = values
+      .slice(1, 6)
+      .map((row) => ({ date: row[dateIndex], description: row[descriptionIndex] }));
+
+    expect(result).toMatchObject({ status: "created", inserted: 3 });
+    expect(imported.map(({ description }) => description)).toEqual([
+      "First",
+      "Second",
+      "Existing same date",
+      "Middle",
+      "Older",
+    ]);
+  });
+
+  it("marks bad mapped values invalid and blocks malformed quote boundaries", () => {
+    const environment = makeImportEnvironment();
+    const preview = environment.previewCsvImport(
+      "Date,Description,Amount,ID\n2026-02-30,Bad date,1.00,x\n2026-12-01,,1.00,y\n2026-12-01,Too precise,1.001,z\n2026-12-01,Zero,0.00,q",
+      "account-1",
+    );
+    expect(preview.rows.map(({ status }) => status)).toEqual([
+      "Invalid",
+      "Invalid",
+      "Invalid",
+      "Invalid",
+    ]);
+
+    const malformed = environment.previewCsvImport(
+      'Date,Description,Amount,ID\n2026-12-01,"unfinished,1.00,x',
+      "account-1",
+    );
+    expect(malformed.rows).toEqual([]);
+    expect(malformed.message).toContain("Malformed CSV quoting");
+  });
+
+  it("inserts new rows beyond the configured initial allocation", () => {
+    const date = (Date.UTC(2026, 11, 3) - Date.UTC(1899, 11, 30)) / 86400000;
+    const existing = Array.from({ length: 1000 }, (_, index) => ({
+      date,
+      accountId: "account-1",
+      amount: index,
+      description: `Existing ${index}`,
+      source: "Manual",
+    }));
+    const environment = makeImportEnvironment(existing);
+    const result = environment.importCsvTransactions(
+      "Date,Description,Amount,ID\n2026-12-02,Incoming,1.00,x",
+      "account-1",
+    );
+
+    expect(result).toMatchObject({ status: "created", inserted: 1 });
+    expect(environment.transactions.values).toHaveLength(1002);
+    expect(environment.transactions.values[1001][1]).toBe("Incoming");
+  });
+});

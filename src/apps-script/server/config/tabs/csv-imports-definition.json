@@ -1,0 +1,96 @@
+{
+  "$schema": "../../schema/tab-definition.schema.json",
+  "tab": {
+    "id": "csv-imports",
+    "name": "CSV Imports",
+    "minimumDataRows": 1000,
+    "columns": [
+      {
+        "id": "accountId",
+        "header": "Account ID",
+        "ownership": "input",
+        "numberFormat": "@",
+        "widthPixels": 180,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "hasHeader",
+        "header": "Has Header",
+        "ownership": "input",
+        "widthPixels": 100,
+        "horizontalAlignment": "center"
+      },
+      {
+        "id": "dateFormat",
+        "header": "Date Format",
+        "ownership": "input",
+        "widthPixels": 120,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "amountSign",
+        "header": "Amount Sign",
+        "ownership": "input",
+        "widthPixels": 120,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "dateColumn",
+        "header": "Date Column",
+        "ownership": "input",
+        "widthPixels": 100,
+        "horizontalAlignment": "right"
+      },
+      {
+        "id": "descriptionColumn",
+        "header": "Description Column",
+        "ownership": "input",
+        "widthPixels": 150,
+        "horizontalAlignment": "right"
+      },
+      {
+        "id": "amountColumn",
+        "header": "Amount Column",
+        "ownership": "input",
+        "widthPixels": 120,
+        "horizontalAlignment": "right"
+      },
+      {
+        "id": "sourceIdColumn",
+        "header": "Source Transaction ID Column",
+        "ownership": "input",
+        "widthPixels": 180,
+        "horizontalAlignment": "right"
+      }
+    ]
+  },
+  "validations": [
+    {
+      "id": "csv-import-account-range",
+      "target": { "tabId": "csv-imports", "columnId": "accountId", "rows": "allocatedDataRows" },
+      "criteria": "range",
+      "arguments": ["accounts", "accountId"],
+      "allowInvalid": false
+    },
+    {
+      "id": "csv-import-has-header-checkbox",
+      "target": { "tabId": "csv-imports", "columnId": "hasHeader", "rows": "allocatedDataRows" },
+      "criteria": "checkbox",
+      "allowInvalid": false
+    },
+    {
+      "id": "csv-import-date-format-list",
+      "target": { "tabId": "csv-imports", "columnId": "dateFormat", "rows": "allocatedDataRows" },
+      "criteria": "list",
+      "values": ["yyyy-MM-dd", "M/d/yyyy", "MM/dd/yyyy"],
+      "allowInvalid": false
+    },
+    {
+      "id": "csv-import-amount-sign-list",
+      "target": { "tabId": "csv-imports", "columnId": "amountSign", "rows": "allocatedDataRows" },
+      "criteria": "list",
+      "values": ["Keep", "Reverse"],
+      "allowInvalid": false
+    }
+  ]
+}

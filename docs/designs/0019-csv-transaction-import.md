@@ -73,7 +73,7 @@ Use `(Source, Source Transaction ID)` as an import deduplication signal among re
 Resolve the logical fields needed for the import through the Tab Layout mapping table. Spreadsheet formulas use `COLUMN_REF`; server code reads the configured mapping. Report an ordinary error if a required mapped field cannot be resolved. See [manual account creation](0018-manual-account-creation.md#logical-column-resolution) and [Tab Layout](0005-tab-layout-tab.md).
 
 1. Preview parses the CSV, maps rows, and shows duplicate status without writing. On confirmation, parse the selected CSV and apply the same account/date-scoped duplicate rules, then write only New rows. Generate Transaction IDs and Date Added as part of the write.
-2. Move the required blank rows from the end of the configured allocation to each insertion point, then write the date group's mapped values in one range operation. Check the source rows being moved so existing owner data is not overwritten. If the allocation has no room, report that it is full. Surface ordinary spreadsheet service errors without automatic retry, rollback, or repair.
+2. Use the shared transaction row insertion helper to insert the required number of new rows at each insertion point, then write the date group's mapped values in one range operation. Manual entry and CSV import use the same helper; its row count may be one or a batch. Surface ordinary spreadsheet service errors without automatic retry, rollback, or repair.
 
 ### Newest-first placement
 
@@ -81,14 +81,12 @@ Resolve the logical fields needed for the import through the Tab Layout mapping 
 2. Group New CSV records by their mapped calendar date, retaining their original file order within each group. Start a cursor at row 2. Process the groups from newest to oldest.
 3. For each group, advance past existing rows whose Date is later than the group's. Insert the entire group immediately before the first same-date or older row. This places new rows before existing rows for that date, between later and older dates when no same-date row exists, or at the end when the group is older than every existing row. An empty ledger starts at row 2. Advance the cursor past the inserted group and continue downward.
 
-The configured Transactions allocation is 1,000 data rows, currently rows 2–1001. Supply each inserted group from unused rows at the allocation's end, moving the group-sized block to its insertion point in one operation. Check only those source rows for values, formulas, or notes across the row before moving them. Preserve the order of existing transaction rows and the CSV order within each inserted group. If the allocation has no available rows, report that it is full. See [Apps Script row moves](<https://developers.google.com/apps-script/reference/spreadsheet/sheet#moveRows(Range,Integer)>) and [bootstrap row allocation and formatting](0007-spreadsheet-bootstrap.md#presentation-and-initial-coverage).
-
-Automatic row growth is outside this workflow. The insertion operation moves complete rows so existing transactions stay together.
+Insert each group as new complete rows through the shared transaction row insertion helper. It inserts immediately before the calculated insertion point, or after the last used transaction row when the group belongs at the end. Manual entry and CSV import use this helper, passing one row or a group-sized batch. Write imported mapped values into the inserted rows. Preserve the order of existing transaction rows and the CSV order within each inserted group. See [Apps Script row insertion](<https://developers.google.com/apps-script/reference/spreadsheet/sheet#insertRowsBefore(Integer,Integer)>).
 
 ## Data ownership and review
 
 Keep profiles and transactions in the owner's workbook. Use text rendering in the dialog and write imported descriptions and identifiers as literal values so CSV text is not interpreted as a formula. Preserve text and leading zeros. See the [manifest](../../appsscript.json) and [Range.setValues](<https://developers.google.com/apps-script/reference/spreadsheet/range#setValues(Object)>).
 
-Before approval, review the managed profile tab, sign choice, and account picker. Confirm that date groups use the configured allocation and preserve existing row contents. The occurrence-count rule without stable IDs is confirmed.
+Before approval, review the managed profile tab, sign choice, and account picker. Confirm that date groups are inserted as new rows at their calculated positions and preserve existing transaction rows. The occurrence-count rule without stable IDs is confirmed.
 
-Validate CSV parsing, invalid rows, amount signs, date mapping, duplicate detection in the selected account and date range, and repeated identical rows without IDs. Verify that date groups are inserted at row 2, before same-date rows, between dates, and at the end, preserving CSV order and existing transaction rows. Verify the full-allocation message and ordinary spreadsheet service errors.
+Validate CSV parsing, invalid rows, amount signs, date mapping, duplicate detection in the selected account and date range, and repeated identical rows without IDs. Verify that date groups are inserted at row 2, before same-date rows, between dates, and at the end, preserving CSV order and existing transaction rows. Verify ordinary spreadsheet service errors.

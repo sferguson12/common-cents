@@ -252,6 +252,7 @@ function makeEnvironment(transactionDataRows = 5): {
     "shared/TextValidation.ts",
     "shared/SpreadsheetValues.ts",
     "shared/TabLayout.ts",
+    "shared/TransactionRows.ts",
     "ManualTransactionEntry.ts",
   ]) {
     const source = readFileSync(new URL(file, sourceDirectory), "utf8");

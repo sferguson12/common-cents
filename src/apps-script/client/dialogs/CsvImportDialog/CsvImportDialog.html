@@ -1,0 +1,46 @@
+<!doctype html>
+<html>
+  <head>
+    <base target="_top" />
+    <!-- SHARED_FONT_LINKS -->
+    <!-- CSV_IMPORT_DIALOG_STYLES -->
+  </head>
+  <body class="csv-import-dialog">
+    <div class="csv-import-form">
+      <div class="field">
+        <label for="account">Account</label>
+        <select id="account" required>
+          <option value="">Select account…</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="file">CSV file</label>
+        <input id="file" type="file" accept=".csv,text/csv" required />
+      </div>
+      <p id="status" role="status" aria-live="polite"></p>
+      <p id="summary" class="field-help"></p>
+      <div class="csv-import-table-wrap">
+        <table id="preview" aria-label="CSV transaction preview">
+          <thead>
+            <tr>
+              <th>Line</th>
+              <th>Status</th>
+              <th>Date</th>
+              <th>Description</th>
+              <th>Amount</th>
+              <th>Source ID</th>
+              <th>Reason</th>
+            </tr>
+          </thead>
+          <tbody id="previewRows"></tbody>
+        </table>
+      </div>
+      <div class="actions csv-import-actions">
+        <button id="closeButton" type="button">Close</button>
+        <button id="previewButton" type="button" disabled>Preview</button>
+        <button id="importButton" type="button" class="primary" disabled>Import New Rows</button>
+      </div>
+    </div>
+    <!-- CSV_IMPORT_DIALOG_SCRIPT -->
+  </body>
+</html>

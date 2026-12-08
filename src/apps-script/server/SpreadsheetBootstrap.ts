@@ -3,6 +3,7 @@ function onOpen(): void {
   SpreadsheetApp.getUi()
     .createMenu("Common Cents")
     .addItem("Add Transaction…", "showManualTransactionDialog")
+    .addItem("Import CSV…", "showCsvImportDialog")
     .addItem("Add Account…", "showAccountCreationDialog")
     .addItem("Initialize spreadsheet…", "showSpreadsheetInitializationDialog")
     .addToUi();

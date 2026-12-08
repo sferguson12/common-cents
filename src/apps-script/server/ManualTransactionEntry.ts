@@ -171,8 +171,9 @@ function createManualTransaction(data: ManualTransactionInput): ManualTransactio
       transactionDate,
       dateAdded,
     );
-    const insertion = insertManualTransactionRows_(tabs.transactions, transactionDate, rows.length);
-    writeManualTransactionRows_(tabs.transactions, insertion.row, rows);
+    const insertionRow = findManualTransactionInsertionRow_(tabs.transactions, transactionDate);
+    insertTransactionRows_(tabs.transactions, insertionRow, rows.length);
+    writeManualTransactionRows_(tabs.transactions, insertionRow, rows);
     return {
       status: "created",
       message: rows.length === 2 ? "Transfer added." : "Transaction added.",
@@ -314,11 +315,10 @@ function createManualTransactionRows_(
   ];
 }
 
-function insertManualTransactionRows_(
+function findManualTransactionInsertionRow_(
   tab: ResolvedTabLayoutTab,
   transactionDate: Date,
-  rowCount: number,
-): { row: number } {
+): number {
   const lastUsedRow = Math.max(1, tab.sheet.getLastRow());
   const dateColumn = tab.columns.date;
   let insertionRow: number | null = null;
@@ -337,9 +337,7 @@ function insertManualTransactionRows_(
     }
   }
   const targetRow = insertionRow ?? Math.max(2, lastUsedRow + 1);
-  if (targetRow > lastUsedRow) tab.sheet.insertRowsAfter(lastUsedRow, rowCount);
-  else tab.sheet.insertRowsBefore(targetRow, rowCount);
-  return { row: targetRow };
+  return targetRow;
 }
 
 function manualTransactionCellDate_(value: string | number | Date): Date | null {

@@ -347,7 +347,7 @@
           "minLength": 1
         },
         "criteria": {
-          "enum": ["list", "range", "customFormula"]
+          "enum": ["list", "range", "customFormula", "checkbox"]
         },
         "values": {
           "type": "array"
@@ -376,7 +376,7 @@
           "$ref": "#/$defs/target"
         },
         "criteria": {
-          "enum": ["list", "range", "customFormula"]
+          "enum": ["list", "range", "customFormula", "checkbox"]
         },
         "values": {
           "type": "array"

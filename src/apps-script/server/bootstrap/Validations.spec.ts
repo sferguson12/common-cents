@@ -4,7 +4,7 @@ import { makeSpreadsheetBootstrapEngineEnvironment } from "../shared/testing/tes
 const { serverGlobals } = makeSpreadsheetBootstrapEngineEnvironment();
 const buildValidation = serverGlobals.buildValidation_ as (
   rule: {
-    criteria: "list" | "range" | "customFormula";
+    criteria: "list" | "range" | "customFormula" | "checkbox";
     values?: unknown[];
     arguments?: unknown[];
     allowInvalid: boolean;
@@ -43,5 +43,21 @@ describe("bootstrap Validations operation", () => {
     expect(builder.setAllowInvalid).toHaveBeenCalledWith(false);
     expect(builder.setHelpText).toHaveBeenCalledWith("Choose an account class.");
     expect(validation.build).toHaveBeenCalledOnce();
+  });
+
+  it("builds a checkbox validation", () => {
+    const builder = {
+      requireCheckbox: vi.fn(() => builder),
+      requireValueInList: vi.fn(() => builder),
+      requireValueInRange: vi.fn(() => builder),
+      requireFormulaSatisfied: vi.fn(() => builder),
+      setAllowInvalid: vi.fn(() => builder),
+      build: vi.fn(() => ({})),
+    };
+    serverGlobals.SpreadsheetApp = { newDataValidation: () => builder };
+
+    buildValidation({ criteria: "checkbox", allowInvalid: false }, {}, {}, {}).build();
+
+    expect(builder.requireCheckbox).toHaveBeenCalledOnce();
   });
 });
