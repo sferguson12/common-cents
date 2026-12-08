@@ -421,9 +421,9 @@ describe("manual transaction entry", () => {
     const account = { id: "checking-id", name: "Checking", institution: "Bank" };
     const date = new Date("2026-10-21T00:00:00.000Z");
 
-    expect(() =>
-      app.createRows(input({ type: "Transfer" }), account, null, date, date),
-    ).toThrow("Select a destination account.");
+    expect(() => app.createRows(input({ type: "Transfer" }), account, null, date, date)).toThrow(
+      "Select a destination account.",
+    );
   });
 
   it("inserts a newer date at the top and an older date after existing rows", () => {
@@ -463,8 +463,8 @@ describe("manual transaction entry", () => {
     app.save(input({ type: "Deposit", date: "2026-10-21" }));
 
     const dateColumn = column(app.transactions, "date");
-    const dateReads = getRange.mock.calls.filter(([, readColumn, height, width]) =>
-      readColumn === dateColumn && height > 1 && width === 1,
+    const dateReads = getRange.mock.calls.filter(
+      ([, readColumn, height, width]) => readColumn === dateColumn && height > 1 && width === 1,
     );
     expect(dateReads).toHaveLength(1);
     expect(dateReads[0]).toEqual([2, dateColumn, 25, 1]);

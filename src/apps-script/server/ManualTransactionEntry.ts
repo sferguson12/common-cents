@@ -104,9 +104,7 @@ function getManualTransactionEntryOptions(): ManualTransactionEntryOptions {
   const categories = readTabColumns_(categoriesTab, ["category", "visibility"])
     .filter(
       (row) =>
-        row.visibility === "Show" &&
-        row.category !== null &&
-        String(row.category).trim() !== "",
+        row.visibility === "Show" && row.category !== null && String(row.category).trim() !== "",
     )
     .map((row) => String(row.category))
     .sort((left, right) => left.localeCompare(right));
@@ -173,11 +171,7 @@ function createManualTransaction(data: ManualTransactionInput): ManualTransactio
       transactionDate,
       dateAdded,
     );
-    const insertion = insertManualTransactionRows_(
-      tabs.transactions,
-      transactionDate,
-      rows.length,
-    );
+    const insertion = insertManualTransactionRows_(tabs.transactions, transactionDate, rows.length);
     writeManualTransactionRows_(tabs.transactions, insertion.row, rows);
     return {
       status: "created",
@@ -408,4 +402,3 @@ function findManualTransactionAccount_(
     institution: String(tab.sheet.getRange(row, tab.columns.institution).getValues()[0][0] ?? ""),
   };
 }
-

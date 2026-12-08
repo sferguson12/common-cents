@@ -134,7 +134,7 @@ The following decisions remain open rather than being implied by this schema:
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Hourly Rate value validation            | Whether blank, zero, or a negative number is valid remains unresolved. Bootstrap leaves the initial Value blank and applies only the approved numeric type validation.          |
 | Changes to existing setting definitions | Additive updates preserve existing Setting names, Values, formats, and Descriptions. Any future change or removal of an existing definition needs a separately approved policy. |
-| Transaction Hours behavior              | How missing or invalid rates affect Hours and how values refresh after rate changes is deferred to [issue #16](https://github.com/sferguson12/common-cents/issues/16).            |
+| Transaction Hours behavior              | How missing or invalid rates affect Hours and how values refresh after rate changes is deferred to [issue #16](https://github.com/sferguson12/common-cents/issues/16).          |
 
 Human review must also approve the proposed identity comparison, rejection settings, and error handling before implementation. The Setting and Description warning protections and additive update behavior are established inputs to bootstrap; they are not open choices in this design.
 

@@ -38,9 +38,7 @@ const dateInput = document.getElementById("date") as HTMLInputElement;
 const amountInput = document.getElementById("amount") as HTMLInputElement;
 const accountSelect = document.getElementById("account") as HTMLSelectElement;
 const categorySelect = document.getElementById("category") as HTMLSelectElement;
-const destinationAccountSelect = document.getElementById(
-  "destinationAccount",
-) as HTMLSelectElement;
+const destinationAccountSelect = document.getElementById("destinationAccount") as HTMLSelectElement;
 const destinationCategorySelect = document.getElementById(
   "destinationCategory",
 ) as HTMLSelectElement;

@@ -35,7 +35,7 @@ The `Tab Layout` sheet has this fixed schema in columns A:G. Its own header row 
 | E      | Column Index  | Formula result: the unique one-based position of Header in the mapped tab's row 1.              |
 | F      | Column Letter | Formula result: the letter or letters corresponding to Column Index.                            |
 | G      | Reference     | Formula result: the mapped data range, beginning in row 2, such as `'Transactions'!E2:E`.       |
-| H      | Schema Hash   | Hidden initializer metadata for the last applied physical column schema; not a mapping field.    |
+| H      | Schema Hash   | Hidden initializer metadata for the last applied physical column schema; not a mapping field.   |
 
 Each row describes one column from another managed tab. Generate the rows from that tab's JSON definition when the tab is created or additively extended. `Tab` and `Column` identifiers never change during physical renames. Do not include any row whose `Tab` value identifies the `Tab Layout` sheet.
 
