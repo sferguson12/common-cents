@@ -8,6 +8,7 @@
 .csv-import-form {
   display: grid;
   grid-template-columns: 1fr 1fr;
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
   align-content: start;
   gap: 0.85rem;
   height: 100%;
@@ -26,6 +27,7 @@
 }
 
 .csv-import-table-wrap {
+  min-height: 0;
   overflow: auto;
   border: 1px solid shared.$color-border;
 }
