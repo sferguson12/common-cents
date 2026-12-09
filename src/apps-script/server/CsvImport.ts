@@ -1,6 +1,6 @@
 type CsvImportProfile = {
   accountId: string;
-  hasHeader: boolean | string;
+  hasHeader: boolean;
   dateFormat: string;
   amountSign: string;
   dateColumn: number;
@@ -118,7 +118,6 @@ function getCsvImportOptions(): {
         institution: String(row.institution ?? ""),
       }))
       .sort((left, right) => left.name.localeCompare(right.name));
-    Logger.log(accounts);
     const labels = accounts.map((account) =>
       account.institution ? `${account.name} — ${account.institution}` : account.name,
     );
@@ -259,10 +258,7 @@ function prepareCsvImport_(text: string, accountId: string) {
   };
   const profile = readCsvImportProfile_(tabs["csv-imports"], accountId);
   const records = parseCsvImportRecords_(text.replace(/^\uFEFF/, ""));
-  const data =
-    profile.hasHeader === true || profile.hasHeader === "TRUE" || profile.hasHeader === "true"
-      ? records.slice(1)
-      : records;
+  const data = profile.hasHeader ? records.slice(1) : records;
   const rows = data.map((record) => mapCsvImportRecord_(record, profile));
   return { spreadsheet, transactions, account, profile, rows };
 }
@@ -285,7 +281,7 @@ function readCsvImportProfile_(tab: ResolvedTabLayoutTab, accountId: string): Cs
     rawSourceIdColumn === "" || rawSourceIdColumn == null ? "" : Number(rawSourceIdColumn);
   const profile: CsvImportProfile = {
     accountId,
-    hasHeader: get("hasHeader") as boolean | string,
+    hasHeader: get("hasHeader") as boolean,
     dateFormat: String(get("dateFormat") ?? ""),
     amountSign: String(get("amountSign") ?? ""),
     dateColumn: Number(get("dateColumn")),
