@@ -110,7 +110,7 @@
     "tab": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "name", "minimumDataRows", "columns"],
+      "required": ["id", "name", "initialDataRows", "columns"],
       "properties": {
         "id": {
           "type": "string",
@@ -120,7 +120,7 @@
           "type": "string",
           "minLength": 1
         },
-        "minimumDataRows": {
+        "initialDataRows": {
           "type": "integer",
           "minimum": 1
         },

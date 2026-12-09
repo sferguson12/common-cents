@@ -3,7 +3,7 @@
   "tab": {
     "id": "transactions",
     "name": "Transactions",
-    "minimumDataRows": 1000,
+    "initialDataRows": 1000,
     "columns": [
       {
         "id": "date",

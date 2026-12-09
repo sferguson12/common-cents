@@ -3,7 +3,7 @@
   "tab": {
     "id": "csv-imports",
     "name": "CSV Imports",
-    "minimumDataRows": 50,
+    "initialDataRows": 50,
     "columns": [
       {
         "id": "account",
@@ -111,6 +111,16 @@
       "criteria": "list",
       "values": ["Keep", "Reverse"],
       "allowInvalid": false
+    },
+    {
+      "id": "csv-import-account-id-unique",
+      "target": { "tabId": "csv-imports", "columnId": "accountId", "rows": "allocatedDataRows" },
+      "criteria": "customFormula",
+      "arguments": [
+        "=OR(INDEX(COLUMN_REF(\"csv-imports\",\"accountId\"),ROW()-1)=\"\",COUNTIF(COLUMN_REF(\"csv-imports\",\"accountId\"),INDEX(COLUMN_REF(\"csv-imports\",\"accountId\"),ROW()-1))<=1)"
+      ],
+      "allowInvalid": false,
+      "helpText": "Each account can have only one CSV import profile."
     }
   ]
 }

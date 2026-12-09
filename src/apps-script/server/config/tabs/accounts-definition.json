@@ -3,7 +3,7 @@
   "tab": {
     "id": "accounts",
     "name": "Accounts",
-    "minimumDataRows": 1000,
+    "initialDataRows": 50,
     "columns": [
       {
         "id": "name",
@@ -33,6 +33,13 @@
         "header": "Institution",
         "ownership": "input",
         "widthPixels": 150,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "note",
+        "header": "Note",
+        "ownership": "input",
+        "widthPixels": 250,
         "horizontalAlignment": "left"
       },
       {
@@ -100,13 +107,6 @@
         "widthPixels": 100,
         "horizontalAlignment": "left",
         "numberFormat": "m/d/yyyy"
-      },
-      {
-        "id": "note",
-        "header": "Note",
-        "ownership": "input",
-        "widthPixels": 250,
-        "horizontalAlignment": "left"
       },
       {
         "id": "metadata",
