@@ -4,53 +4,53 @@
   height: 100%;
   padding: 1rem;
   overflow-y: auto;
-}
 
-.manual-transaction-form {
-  display: flex;
-  flex-direction: column;
-  min-height: 100%;
-  gap: 0.9rem;
-}
+  .manual-transaction-form {
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+    gap: 0.9rem;
+  }
 
-.manual-transaction-form__top,
-.manual-transaction-form__accounts,
-.manual-transaction-form__details {
-  display: grid;
-  gap: 0.75rem;
-}
-
-.manual-transaction-form__top {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.manual-transaction-form__accounts {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.manual-transaction-form__details {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.manual-transaction-form__actions {
-  gap: 0.5rem;
-  margin-top: auto;
-  padding-top: 0.5rem;
-}
-
-.manual-transaction-form__actions #status {
-  flex: 1;
-  font-size: 0.85rem;
-}
-
-@media (max-width: 540px) {
   .manual-transaction-form__top,
   .manual-transaction-form__accounts,
   .manual-transaction-form__details {
-    grid-template-columns: minmax(0, 1fr);
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .manual-transaction-form__top {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .manual-transaction-form__accounts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .manual-transaction-form__details {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .manual-transaction-form__actions {
-    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: auto;
+    padding-top: 0.5rem;
+  }
+
+  .manual-transaction-form__actions #status {
+    flex: 1;
+    font-size: 0.85rem;
+  }
+
+  @media (max-width: 540px) {
+    .manual-transaction-form__top,
+    .manual-transaction-form__accounts,
+    .manual-transaction-form__details {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .manual-transaction-form__actions {
+      flex-wrap: wrap;
+    }
   }
 }
