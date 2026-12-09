@@ -26,7 +26,12 @@ type ManualTransactionResult = {
   inserted: number;
 };
 
-type ManualTransactionAccount = { id: string; name: string; institution: string };
+type ManualTransactionAccount = {
+  id: string;
+  name: string;
+  accountNumber: string;
+  institution: string;
+};
 type ManualTransactionRow = {
   date: Date;
   description: string;
@@ -125,7 +130,7 @@ function createManualTransaction(data: ManualTransactionInput): ManualTransactio
     const input = validateManualTransactionInput_(data);
     const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
     const tabs = resolveTabLayout_(spreadsheet, [
-      { id: "accounts", columns: ["accountId", "name", "institution"] },
+      { id: "accounts", columns: ["accountId", "name", "accountNumber", "institution"] },
       {
         id: "transactions",
         columns: [
@@ -264,7 +269,6 @@ function createManualTransactionRows_(
     metadata: "",
     source: "Manual",
     sourceTransactionId: "",
-    accountNumber: "",
   };
   if (input.type === "Transfer") {
     if (!destinationAccount) throw new Error("Select a destination account.");
@@ -277,6 +281,7 @@ function createManualTransactionRows_(
         category: input.destinationCategory,
         amount,
         account: destinationAccount.name,
+        accountNumber: destinationAccount.accountNumber,
         accountId: destinationAccount.id,
         institution: destinationAccount.institution,
         transactionId: incomingTransactionId,
@@ -290,6 +295,7 @@ function createManualTransactionRows_(
         category: input.category,
         amount: -amount,
         account: account.name,
+        accountNumber: account.accountNumber,
         accountId: account.id,
         institution: account.institution,
         transactionId: outgoingTransactionId,
@@ -306,6 +312,7 @@ function createManualTransactionRows_(
       category: input.category,
       amount: input.type === "Withdrawal" ? -amount : amount,
       account: account.name,
+      accountNumber: account.accountNumber,
       accountId: account.id,
       institution: account.institution,
       transactionId: Utilities.getUuid(),
@@ -399,6 +406,9 @@ function findManualTransactionAccount_(
   return {
     id: accountId,
     name: String(tab.sheet.getRange(row, tab.columns.name).getValues()[0][0] ?? ""),
+    accountNumber: String(
+      tab.sheet.getRange(row, tab.columns.accountNumber).getValues()[0][0] ?? "",
+    ),
     institution: String(tab.sheet.getRange(row, tab.columns.institution).getValues()[0][0] ?? ""),
   };
 }

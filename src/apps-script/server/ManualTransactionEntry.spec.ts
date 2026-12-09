@@ -59,7 +59,7 @@ type EntryOptions = {
 };
 
 type SaveResult = { status: "created" | "failed"; message: string; inserted: number };
-type TransactionAccount = { id: string; name: string; institution: string };
+type TransactionAccount = { id: string; name: string; accountNumber: string; institution: string };
 
 const accountColumns = [
   "accountId",
@@ -364,6 +364,7 @@ describe("manual transaction entry", () => {
     const app = makeEnvironment();
     setById(app.accounts, 2, "accountId", "checking-id");
     setById(app.accounts, 2, "name", "Checking");
+    setById(app.accounts, 2, "accountNumber", "1234");
     setById(app.accounts, 2, "institution", "Bank");
     setById(app.accounts, 2, "visibility", "Show");
     const result = app.save(input({ description: '=IMPORTDATA("private")' }));
@@ -373,7 +374,7 @@ describe("manual transaction entry", () => {
     expect(getById(app.transactions, 2, "account")).toBe("Checking");
     expect(getById(app.transactions, 2, "accountId")).toBe("checking-id");
     expect(getById(app.transactions, 2, "institution")).toBe("Bank");
-    expect(getById(app.transactions, 2, "accountNumber")).toBe("");
+    expect(getById(app.transactions, 2, "accountNumber")).toBe("1234");
     expect(getById(app.transactions, 2, "source")).toBe("Manual");
     expect(getById(app.transactions, 2, "description")).toBe('=IMPORTDATA("private")');
     expect(app.transactions.formulas[1][column(app.transactions, "description") - 1]).toBe("");
@@ -392,10 +393,12 @@ describe("manual transaction entry", () => {
     const app = makeEnvironment();
     setById(app.accounts, 2, "accountId", "checking-id");
     setById(app.accounts, 2, "name", "Checking");
+    setById(app.accounts, 2, "accountNumber", "1234");
     setById(app.accounts, 2, "institution", "Bank");
     setById(app.accounts, 2, "visibility", "Show");
     setById(app.accounts, 3, "accountId", "savings-id");
     setById(app.accounts, 3, "name", "Savings");
+    setById(app.accounts, 3, "accountNumber", "5678");
     setById(app.accounts, 3, "institution", "Bank");
     setById(app.accounts, 3, "visibility", "Show");
     setById(app.transactions, 2, "date", dateValue("2026-10-21"));
@@ -415,6 +418,8 @@ describe("manual transaction entry", () => {
     expect(result).toMatchObject({ status: "created", inserted: 2 });
     expect(getById(app.transactions, 2, "accountId")).toBe("savings-id");
     expect(getById(app.transactions, 3, "accountId")).toBe("checking-id");
+    expect(getById(app.transactions, 2, "accountNumber")).toBe("5678");
+    expect(getById(app.transactions, 3, "accountNumber")).toBe("1234");
     expect(getById(app.transactions, 2, "amount")).toBe(100);
     expect(getById(app.transactions, 3, "amount")).toBe(-100);
     expect(getById(app.transactions, 2, "category")).toBe("Savings");
@@ -433,7 +438,12 @@ describe("manual transaction entry", () => {
 
   it("rejects transfer row creation without a destination account", () => {
     const app = makeEnvironment();
-    const account = { id: "checking-id", name: "Checking", institution: "Bank" };
+    const account = {
+      id: "checking-id",
+      name: "Checking",
+      accountNumber: "1234",
+      institution: "Bank",
+    };
     const date = new Date("2026-10-21T00:00:00.000Z");
 
     expect(() => app.createRows(input({ type: "Transfer" }), account, null, date, date)).toThrow(
