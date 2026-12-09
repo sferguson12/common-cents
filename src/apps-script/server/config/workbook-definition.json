@@ -1,7 +1,7 @@
 {
   "$schema": "../schema/workbook-manifest.schema.json",
   "formatVersion": 1,
-  "revision": "initial-11",
+  "revision": "initial-17",
   "presentation": {
     "fontFamily": "Overpass",
     "fontSize": 10,
@@ -12,6 +12,13 @@
     "frozenHeaderRows": 1,
     "bandedRows": true
   },
-  "tabOrder": ["transactions", "categories", "accounts", "settings", "tab-layout"],
-  "tabDefinitions": ["tab-layout", "transactions", "accounts", "categories", "settings"]
+  "tabOrder": ["transactions", "categories", "accounts", "csv-imports", "settings", "tab-layout"],
+  "tabDefinitions": [
+    "tab-layout",
+    "transactions",
+    "accounts",
+    "categories",
+    "csv-imports",
+    "settings"
+  ]
 }

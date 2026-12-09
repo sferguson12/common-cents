@@ -4,11 +4,8 @@
     "target": "ES2020",
     "module": "ESNext",
     "moduleResolution": "Bundler",
-    "types": ["google-apps-script", "node"]
+    "types": ["node", "vitest/globals", "google-apps-script"],
+    "noEmit": true
   },
-  "include": [
-    "src/apps-script/client/**/*.spec.ts",
-    "src/apps-script/server/**/*.spec.ts",
-    "src/apps-script/server/shared/testing/**/*.ts"
-  ]
+  "include": ["src/**/*.spec.ts", "src/apps-script/client/**/*.d.ts"]
 }

@@ -9,7 +9,7 @@ type WorkbookColumnDefinition = {
 type WorkbookTabDefinition = {
   id: string;
   name: string;
-  minimumDataRows: number;
+  initialDataRows: number;
   columns: WorkbookColumnDefinition[];
   hidden?: boolean;
   hiddenColumns?: string[];
@@ -51,7 +51,7 @@ type WorkbookFormulaDefinition = {
 type WorkbookValidationDefinition = {
   id: string;
   target?: WorkbookTarget;
-  criteria: "list" | "range" | "customFormula";
+  criteria: "list" | "range" | "customFormula" | "checkbox";
   values?: unknown[];
   arguments?: unknown[];
   allowInvalid: boolean;

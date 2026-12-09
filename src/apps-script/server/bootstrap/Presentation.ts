@@ -5,7 +5,7 @@ function installPresentation_(definition: WorkbookDefinition, plan: WorkbookPlan
     const presentation = { ...definition.presentation, ...tab.presentation };
     if (plan.createdTabs.includes(tab.id)) {
       const header = sheet.getRange(1, 1, 1, tab.columns.length);
-      const grid = sheet.getRange(1, 1, tab.minimumDataRows + 1, tab.columns.length);
+      const grid = sheet.getRange(1, 1, sheet.getMaxRows(), tab.columns.length);
       header.setHorizontalAlignment("left").setVerticalAlignment("middle");
       grid
         .setFontFamily(presentation.fontFamily)
@@ -28,9 +28,9 @@ function installPresentation_(definition: WorkbookDefinition, plan: WorkbookPlan
       tab.columns.forEach((column, index) => {
         const number = index + 1;
         if (column.numberFormat)
-          sheet.getRange(2, number, tab.minimumDataRows, 1).setNumberFormat(column.numberFormat);
+          sheet.getRange(2, number, sheet.getMaxRows() - 1, 1).setNumberFormat(column.numberFormat);
         sheet
-          .getRange(2, number, tab.minimumDataRows, 1)
+          .getRange(2, number, sheet.getMaxRows() - 1, 1)
           .setHorizontalAlignment(column.horizontalAlignment);
         sheet.setColumnWidth(number, column.widthPixels);
       });
@@ -43,7 +43,7 @@ function installPresentation_(definition: WorkbookDefinition, plan: WorkbookPlan
       sheet.setColumnWidth(number, tab.columns.find((column) => column.id === id)!.widthPixels);
     });
     if (!presentation.bandedRows) continue;
-    const range = sheet.getRange(1, 1, tab.minimumDataRows + 1, sheet.getLastColumn());
+    const range = sheet.getRange(1, 1, sheet.getMaxRows(), sheet.getLastColumn());
     const banding = sheet.getBandings()[0];
     const updated = banding
       ? banding.setRange(range)

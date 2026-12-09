@@ -46,10 +46,7 @@ const ACCOUNT_COLUMN_IDS = [
 
 // oxlint-disable-next-line no-unused-vars -- Called by the spreadsheet menu.
 function showAccountCreationDialog(): void {
-  const dialog = HtmlService.createHtmlOutputFromFile("AccountCreation")
-    .setWidth(500)
-    .setHeight(560);
-  SpreadsheetApp.getUi().showModalDialog(dialog, "Add Account");
+  showDialogOrInitializationRequired_("AccountCreation", "Add Account", 500, 560);
 }
 
 // oxlint-disable-next-line no-unused-vars -- Called from the dialog with google.script.run.
@@ -71,9 +68,6 @@ function createManualAccount(data: ManualAccountInput): ManualAccountResult {
       { id: ACCOUNT_TAB_ID, columns: ACCOUNT_COLUMN_IDS },
     ])[ACCOUNT_TAB_ID];
     const targetRow = nextAccountRow_(resolved);
-    if (targetRow === null) {
-      throw new Error("The Accounts tab has no empty row available.");
-    }
 
     const accountId = Utilities.getUuid();
     const newRow = createAccountRow_(input, accountId, resolved);
@@ -114,9 +108,11 @@ function validateManualAccountInput_(data: ManualAccountInput): AccountInput {
   return { name, accountNumber, institution, type, source, accountClass };
 }
 
-function nextAccountRow_(resolved: ResolvedTabLayoutTab): number | null {
+function nextAccountRow_(resolved: ResolvedTabLayoutTab): number {
   const row = Math.max(2, resolved.sheet.getLastRow() + 1);
-  return row <= resolved.sheet.getMaxRows() ? row : null;
+  const rowsToAdd = row - resolved.sheet.getMaxRows();
+  if (rowsToAdd > 0) resolved.sheet.insertRowsAfter(resolved.sheet.getMaxRows(), rowsToAdd);
+  return row;
 }
 
 function createAccountRow_(

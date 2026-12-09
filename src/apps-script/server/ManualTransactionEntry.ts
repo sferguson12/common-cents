@@ -26,7 +26,12 @@ type ManualTransactionResult = {
   inserted: number;
 };
 
-type ManualTransactionAccount = { id: string; name: string; institution: string };
+type ManualTransactionAccount = {
+  id: string;
+  name: string;
+  accountNumber: string;
+  institution: string;
+};
 type ManualTransactionRow = {
   date: Date;
   description: string;
@@ -54,10 +59,12 @@ type ManualTransactionRow = {
 
 // oxlint-disable-next-line no-unused-vars -- Called by the spreadsheet menu.
 function showManualTransactionDialog(): void {
-  const dialog = HtmlService.createHtmlOutputFromFile("ManualTransactionDialog")
-    .setWidth(700)
-    .setHeight(650);
-  SpreadsheetApp.getUi().showModalDialog(dialog, "Add Manual Transaction");
+  showDialogOrInitializationRequired_(
+    "ManualTransactionDialog",
+    "Add Manual Transaction",
+    700,
+    650,
+  );
 }
 
 // oxlint-disable-next-line no-unused-vars -- Called from the dialog through google.script.run.
@@ -123,7 +130,7 @@ function createManualTransaction(data: ManualTransactionInput): ManualTransactio
     const input = validateManualTransactionInput_(data);
     const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
     const tabs = resolveTabLayout_(spreadsheet, [
-      { id: "accounts", columns: ["accountId", "name", "institution"] },
+      { id: "accounts", columns: ["accountId", "name", "accountNumber", "institution"] },
       {
         id: "transactions",
         columns: [
@@ -171,8 +178,9 @@ function createManualTransaction(data: ManualTransactionInput): ManualTransactio
       transactionDate,
       dateAdded,
     );
-    const insertion = insertManualTransactionRows_(tabs.transactions, transactionDate, rows.length);
-    writeManualTransactionRows_(tabs.transactions, insertion.row, rows);
+    const insertionRow = findManualTransactionInsertionRow_(tabs.transactions, transactionDate);
+    insertTransactionRows_(tabs.transactions, insertionRow, rows.length);
+    writeManualTransactionRows_(tabs.transactions, insertionRow, rows);
     return {
       status: "created",
       message: rows.length === 2 ? "Transfer added." : "Transaction added.",
@@ -261,7 +269,6 @@ function createManualTransactionRows_(
     metadata: "",
     source: "Manual",
     sourceTransactionId: "",
-    accountNumber: "",
   };
   if (input.type === "Transfer") {
     if (!destinationAccount) throw new Error("Select a destination account.");
@@ -274,6 +281,7 @@ function createManualTransactionRows_(
         category: input.destinationCategory,
         amount,
         account: destinationAccount.name,
+        accountNumber: destinationAccount.accountNumber,
         accountId: destinationAccount.id,
         institution: destinationAccount.institution,
         transactionId: incomingTransactionId,
@@ -287,6 +295,7 @@ function createManualTransactionRows_(
         category: input.category,
         amount: -amount,
         account: account.name,
+        accountNumber: account.accountNumber,
         accountId: account.id,
         institution: account.institution,
         transactionId: outgoingTransactionId,
@@ -303,6 +312,7 @@ function createManualTransactionRows_(
       category: input.category,
       amount: input.type === "Withdrawal" ? -amount : amount,
       account: account.name,
+      accountNumber: account.accountNumber,
       accountId: account.id,
       institution: account.institution,
       transactionId: Utilities.getUuid(),
@@ -314,11 +324,10 @@ function createManualTransactionRows_(
   ];
 }
 
-function insertManualTransactionRows_(
+function findManualTransactionInsertionRow_(
   tab: ResolvedTabLayoutTab,
   transactionDate: Date,
-  rowCount: number,
-): { row: number } {
+): number {
   const lastUsedRow = Math.max(1, tab.sheet.getLastRow());
   const dateColumn = tab.columns.date;
   let insertionRow: number | null = null;
@@ -337,9 +346,7 @@ function insertManualTransactionRows_(
     }
   }
   const targetRow = insertionRow ?? Math.max(2, lastUsedRow + 1);
-  if (targetRow > lastUsedRow) tab.sheet.insertRowsAfter(lastUsedRow, rowCount);
-  else tab.sheet.insertRowsBefore(targetRow, rowCount);
-  return { row: targetRow };
+  return targetRow;
 }
 
 function manualTransactionCellDate_(value: string | number | Date): Date | null {
@@ -399,6 +406,9 @@ function findManualTransactionAccount_(
   return {
     id: accountId,
     name: String(tab.sheet.getRange(row, tab.columns.name).getValues()[0][0] ?? ""),
+    accountNumber: String(
+      tab.sheet.getRange(row, tab.columns.accountNumber).getValues()[0][0] ?? "",
+    ),
     institution: String(tab.sheet.getRange(row, tab.columns.institution).getValues()[0][0] ?? ""),
   };
 }

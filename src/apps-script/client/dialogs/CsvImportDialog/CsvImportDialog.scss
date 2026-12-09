@@ -1,0 +1,66 @@
+@use "shared";
+
+.csv-import-dialog {
+  height: 100%;
+  padding: 1rem;
+}
+
+.csv-import-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  align-content: start;
+  gap: 0.85rem;
+  height: 100%;
+}
+
+#status,
+#summary,
+.csv-import-table-wrap,
+.csv-import-actions {
+  grid-column: 1 / -1;
+}
+
+#status,
+#summary {
+  margin: 0;
+}
+
+.csv-import-table-wrap {
+  min-height: 0;
+  overflow: auto;
+  border: 1px solid shared.$color-border;
+}
+
+.csv-import-form input[type="file"] {
+  padding: 0 10px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 0.45rem;
+  border-bottom: 1px solid shared.$color-border;
+  text-align: left;
+  vertical-align: top;
+}
+
+th:nth-child(5),
+td:nth-child(5) {
+  text-align: right;
+  white-space: nowrap;
+}
+
+th {
+  position: sticky;
+  top: 0;
+  background: shared.$color-subtle-surface;
+}
+
+.csv-import-actions {
+  align-self: end;
+}

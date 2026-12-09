@@ -3,7 +3,7 @@
   "tab": {
     "id": "categories",
     "name": "Categories",
-    "minimumDataRows": 1000,
+    "initialDataRows": 250,
     "columns": [
       {
         "id": "category",

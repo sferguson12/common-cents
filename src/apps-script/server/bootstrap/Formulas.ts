@@ -20,7 +20,11 @@ function installFormulas_(definition: WorkbookDefinition, plan: WorkbookPlan): v
     }
     if (!isNewTarget_(formula.target, plan)) continue;
     const target = resolveTargetRange_(definition, formula.target, plan.sheets, layout);
-    if (formula.notation === "R1C1") target.setFormulaR1C1(formula.formula);
+    if (formula.coverage === "allocatedDataRows") {
+      const formulas = Array.from({ length: target.getNumRows() }, () => [formula.formula]);
+      if (formula.notation === "R1C1") target.setFormulasR1C1(formulas);
+      else target.setFormulas(formulas);
+    } else if (formula.notation === "R1C1") target.setFormulaR1C1(formula.formula);
     else target.setFormula(formula.formula);
   }
 }
@@ -65,7 +69,7 @@ function resolveTargetRange_(
     const row = names.indexOf(target.rowKey);
     return sheet.getRange(row + 2, column);
   }
-  return sheet.getRange(2, column, tab.minimumDataRows, 1);
+  return sheet.getRange(2, column, sheet.getMaxRows() - 1, 1);
 }
 function mappingFormula_(formula: WorkbookFormulaDefinition, row: number): string {
   return formula.formula.replace(/([A-Z]+)2\b/g, (_match, letters: string) => `${letters}${row}`);

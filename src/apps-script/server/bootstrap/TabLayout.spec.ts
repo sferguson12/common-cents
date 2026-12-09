@@ -10,9 +10,9 @@ const installMappings = serverGlobals.installMappings_ as (
     sheets: Record<
       string,
       {
-        getLastRow: () => number;
-        getName: () => string;
-        getRange: (...args: number[]) => { setValues: (rows: string[][]) => void };
+        getLastRow?: () => number;
+        getName?: () => string;
+        getRange?: (...args: number[]) => { setValues: (rows: string[][]) => void };
       }
     >;
   },

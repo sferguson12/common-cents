@@ -28,7 +28,11 @@ function ensureTab_(
     plan.createdTabs.push(tab.id);
   }
 
-  ensureGrid_(sheet, tab.minimumDataRows + 1, tab.columns.length);
+  if (plan.createdTabs.includes(tab.id)) {
+    ensureInitialGrid_(sheet, tab.initialDataRows + 1, tab.columns.length);
+  } else {
+    ensureGrid_(sheet, sheet.getMaxRows(), tab.columns.length);
+  }
   if (plan.createdTabs.includes(tab.id) || (tab.id === TAB_LAYOUT_ID && plan.fresh)) {
     const headers = tab.columns.map((column) => literalValue_(column.header));
     sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
@@ -65,14 +69,14 @@ function ensureTabColumns_(
       continue;
     }
     const columnNumber = Math.max(sheet.getLastColumn(), 0) + 1;
-    ensureGrid_(sheet, tab.minimumDataRows + 1, columnNumber);
+    ensureGrid_(sheet, sheet.getMaxRows(), columnNumber);
     sheet.getRange(1, columnNumber).setValue(literalValue_(column.header));
     if (!plan.createdTabs.includes(tab.id)) {
       plan.addedColumns[tab.id] ??= [];
       plan.addedColumns[tab.id].push({ id: column.id, number: columnNumber });
       const presentation = tab.presentation;
       sheet
-        .getRange(1, columnNumber, tab.minimumDataRows + 1, 1)
+        .getRange(1, columnNumber, sheet.getMaxRows(), 1)
         .setFontFamily(presentation?.fontFamily ?? "Overpass")
         .setFontSize(presentation?.fontSize ?? 10)
         .setFontColor(presentation?.textColor ?? "#1F2937");
@@ -84,11 +88,11 @@ function ensureTabColumns_(
         .setWrap(true);
       if (column.numberFormat)
         sheet
-          .getRange(2, columnNumber, tab.minimumDataRows, 1)
+          .getRange(2, columnNumber, sheet.getMaxRows() - 1, 1)
           .setNumberFormat(column.numberFormat);
       if (column.horizontalAlignment)
         sheet
-          .getRange(2, columnNumber, tab.minimumDataRows, 1)
+          .getRange(2, columnNumber, sheet.getMaxRows() - 1, 1)
           .setHorizontalAlignment(column.horizontalAlignment);
     }
   }
@@ -113,11 +117,12 @@ function updateColumnSchemaIfOwned_(
   }
   if (currentHash !== savedHash) return;
 
-  const desiredHash = desiredColumnSchemaHash_(tab, column);
+  const desiredHash = desiredColumnSchemaHash_(tab, column, sheet);
   if (currentHash === desiredHash) return;
   sheet.getRange(1, columnNumber).setValue(literalValue_(column.header));
   layout.getRange(mapping.row, 4).setValue(literalValue_(column.header));
-  const data = sheet.getRange(2, columnNumber, tab.minimumDataRows, 1);
+  const dataRows = sheet.getMaxRows() - 1;
+  const data = sheet.getRange(2, columnNumber, dataRows, 1);
   if (column.numberFormat) data.setNumberFormat(column.numberFormat);
   data.setHorizontalAlignment(column.horizontalAlignment);
   sheet.setColumnWidth(columnNumber, column.widthPixels);
@@ -132,7 +137,8 @@ function columnSchemaHash_(
   sheet: GoogleAppsScript.Spreadsheet.Sheet,
   columnNumber: number,
 ): string {
-  const data = sheet.getRange(2, columnNumber, tab.minimumDataRows, 1);
+  const dataRows = sheet.getMaxRows() - 1;
+  const data = sheet.getRange(2, columnNumber, dataRows, 1);
   return signature_([
     sheet.getRange(1, columnNumber).getValue(),
     sheet.getColumnWidth(columnNumber),
@@ -144,12 +150,13 @@ function columnSchemaHash_(
 function desiredColumnSchemaHash_(
   tab: WorkbookTabDefinition,
   column: WorkbookColumnDefinition,
+  sheet: GoogleAppsScript.Spreadsheet.Sheet,
 ): string {
   return signature_([
     column.header,
     column.widthPixels,
-    column.numberFormat ? Array(tab.minimumDataRows).fill(column.numberFormat) : null,
-    Array(tab.minimumDataRows).fill(column.horizontalAlignment),
+    column.numberFormat ? Array(sheet.getMaxRows() - 1).fill(column.numberFormat) : null,
+    Array(sheet.getMaxRows() - 1).fill(column.horizontalAlignment),
     (tab.hiddenColumns ?? []).includes(column.id),
   ]);
 }
@@ -166,7 +173,7 @@ function saveColumnSchemaHashes_(definition: WorkbookDefinition, plan: WorkbookP
         plan.columnHashes[key] ??
         (plan.createdTabs.includes(tab.id) ||
         (plan.addedColumns[tab.id] ?? []).some((added) => added.id === column.id)
-          ? desiredColumnSchemaHash_(tab, column)
+          ? desiredColumnSchemaHash_(tab, column, plan.sheets[tab.id]!)
           : null);
       if (hash) layout.getRange(mapping.row, COLUMN_HASH_COLUMN).setValue(hash);
     }
@@ -205,6 +212,18 @@ function ensureGrid_(
   if (sheet.getMaxColumns() < columns) {
     sheet.insertColumnsAfter(sheet.getMaxColumns(), columns - sheet.getMaxColumns());
   }
+}
+function ensureInitialGrid_(
+  sheet: GoogleAppsScript.Spreadsheet.Sheet,
+  rows: number,
+  columns: number,
+): void {
+  if (sheet.getMaxRows() < rows) {
+    sheet.insertRowsAfter(sheet.getMaxRows(), rows - sheet.getMaxRows());
+  } else if (sheet.getMaxRows() > rows) {
+    sheet.deleteRows(rows + 1, sheet.getMaxRows() - rows);
+  }
+  ensureGrid_(sheet, rows, columns);
 }
 function getHeaderValues_(sheet: GoogleAppsScript.Spreadsheet.Sheet): unknown[] {
   const lastColumn = Math.max(sheet.getLastColumn(), 1);

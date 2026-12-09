@@ -3,7 +3,7 @@
   "tab": {
     "id": "settings",
     "name": "Settings",
-    "minimumDataRows": 1000,
+    "initialDataRows": 50,
     "columns": [
       {
         "id": "setting",

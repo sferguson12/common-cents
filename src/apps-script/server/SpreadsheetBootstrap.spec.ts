@@ -11,6 +11,7 @@ describe("SpreadsheetBootstrap entry points", () => {
   let serverGlobals: Record<string, unknown>;
   let initialize: InitializeSpreadsheet;
   let getStatus: GetSpreadsheetInitializationStatus;
+  let isInitialized: () => boolean;
 
   beforeEach(() => {
     setProperty = vi.fn();
@@ -22,6 +23,7 @@ describe("SpreadsheetBootstrap entry points", () => {
     serverGlobals = environment.serverGlobals;
     initialize = environment.initialize;
     getStatus = environment.getStatus;
+    isInitialized = environment.serverGlobals.hasSpreadsheetInitializationRecord_ as () => boolean;
   });
 
   it("adds the manual account action to the Common Cents menu", () => {
@@ -37,6 +39,7 @@ describe("SpreadsheetBootstrap entry points", () => {
   });
 
   it("opens the manual account dialog as an HTML modal", () => {
+    properties.set("BOOTSTRAP_RECORD_V1", "{}");
     const output = {
       setWidth: vi.fn(() => output),
       setHeight: vi.fn(() => output),
@@ -66,5 +69,30 @@ describe("SpreadsheetBootstrap entry points", () => {
 
   it("returns null when no initialization status has been recorded", () => {
     expect(getStatus()).toBeNull();
+  });
+
+  it("opens a separate initialize-first dialog when no record exists", () => {
+    const output = {
+      setWidth: vi.fn(() => output),
+      setHeight: vi.fn(() => output),
+    };
+    const createHtmlOutputFromFile = vi.fn(() => output);
+    const showModalDialog = vi.fn();
+    serverGlobals.HtmlService = { createHtmlOutputFromFile };
+    serverGlobals.SpreadsheetApp = { getUi: () => ({ showModalDialog }) };
+
+    const showDialog = serverGlobals.showAccountCreationDialog as () => void;
+    showDialog();
+
+    expect(createHtmlOutputFromFile).toHaveBeenCalledWith("InitializationRequired");
+    expect(output.setWidth).toHaveBeenCalledWith(380);
+    expect(output.setHeight).toHaveBeenCalledWith(150);
+    expect(showModalDialog).toHaveBeenCalledWith(output, "Initialize spreadsheet first");
+  });
+
+  it("checks only for the saved initialization record", () => {
+    expect(isInitialized()).toBe(false);
+    properties.set("BOOTSTRAP_RECORD_V1", "{}");
+    expect(isInitialized()).toBe(true);
   });
 });

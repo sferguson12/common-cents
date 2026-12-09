@@ -1,0 +1,13 @@
+@use "shared";
+
+.initialization-required-dialog {
+  height: 100%;
+  padding: 1rem;
+}
+
+.initialization-required-dialog main {
+  display: flex;
+  min-height: 100%;
+  flex-direction: column;
+  justify-content: space-between;
+}

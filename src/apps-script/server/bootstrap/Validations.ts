@@ -39,7 +39,9 @@ function buildValidation_(
   settingRow?: number,
 ): GoogleAppsScript.Spreadsheet.DataValidationBuilder {
   const builder = SpreadsheetApp.newDataValidation();
-  if (rule.criteria === "list") {
+  if (rule.criteria === "checkbox") {
+    builder.requireCheckbox();
+  } else if (rule.criteria === "list") {
     builder.requireValueInList((rule.values ?? []) as string[], true);
   } else if (rule.criteria === "range") {
     const [tabId, columnId] = rule.arguments as [string, string];

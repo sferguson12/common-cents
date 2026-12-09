@@ -1,0 +1,126 @@
+{
+  "$schema": "../../schema/tab-definition.schema.json",
+  "tab": {
+    "id": "csv-imports",
+    "name": "CSV Imports",
+    "initialDataRows": 50,
+    "columns": [
+      {
+        "id": "account",
+        "header": "Account",
+        "ownership": "input",
+        "widthPixels": 200,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "accountId",
+        "header": "Account ID",
+        "ownership": "formula",
+        "numberFormat": "@",
+        "widthPixels": 150,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "hasHeader",
+        "header": "Has Header",
+        "ownership": "input",
+        "widthPixels": 100,
+        "horizontalAlignment": "center"
+      },
+      {
+        "id": "dateFormat",
+        "header": "Date Format",
+        "ownership": "input",
+        "widthPixels": 150,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "amountSign",
+        "header": "Amount Sign",
+        "ownership": "input",
+        "widthPixels": 150,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "dateColumn",
+        "header": "Date Column",
+        "ownership": "input",
+        "widthPixels": 100,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "descriptionColumn",
+        "header": "Description Column",
+        "ownership": "input",
+        "widthPixels": 100,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "amountColumn",
+        "header": "Amount Column",
+        "ownership": "input",
+        "widthPixels": 100,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "sourceIdColumn",
+        "header": "Source Transaction ID Column",
+        "ownership": "input",
+        "widthPixels": 100,
+        "horizontalAlignment": "left"
+      }
+    ]
+  },
+  "formulas": [
+    {
+      "id": "csv-import-account-id",
+      "target": {
+        "tabId": "csv-imports",
+        "columnId": "accountId",
+        "rows": "allocatedDataRows"
+      },
+      "formula": "=IF(INDEX(COLUMN_REF(\"csv-imports\",\"account\"),ROW()-1)=\"\",\"\",XLOOKUP(INDEX(COLUMN_REF(\"csv-imports\",\"account\"),ROW()-1),COLUMN_REF(\"accounts\",\"name\"),COLUMN_REF(\"accounts\",\"accountId\"),\"\"))",
+      "notation": "R1C1",
+      "coverage": "allocatedDataRows"
+    }
+  ],
+  "validations": [
+    {
+      "id": "csv-import-account-range",
+      "target": { "tabId": "csv-imports", "columnId": "account", "rows": "allocatedDataRows" },
+      "criteria": "range",
+      "arguments": ["accounts", "name"],
+      "allowInvalid": false
+    },
+    {
+      "id": "csv-import-has-header-checkbox",
+      "target": { "tabId": "csv-imports", "columnId": "hasHeader", "rows": "allocatedDataRows" },
+      "criteria": "checkbox",
+      "allowInvalid": false
+    },
+    {
+      "id": "csv-import-date-format-list",
+      "target": { "tabId": "csv-imports", "columnId": "dateFormat", "rows": "allocatedDataRows" },
+      "criteria": "list",
+      "values": ["yyyy-MM-dd", "M/d/yyyy", "MM/dd/yyyy"],
+      "allowInvalid": false
+    },
+    {
+      "id": "csv-import-amount-sign-list",
+      "target": { "tabId": "csv-imports", "columnId": "amountSign", "rows": "allocatedDataRows" },
+      "criteria": "list",
+      "values": ["Keep", "Reverse"],
+      "allowInvalid": false
+    },
+    {
+      "id": "csv-import-account-id-unique",
+      "target": { "tabId": "csv-imports", "columnId": "accountId", "rows": "allocatedDataRows" },
+      "criteria": "customFormula",
+      "arguments": [
+        "=OR(INDEX(COLUMN_REF(\"csv-imports\",\"accountId\"),ROW()-1)=\"\",COUNTIF(COLUMN_REF(\"csv-imports\",\"accountId\"),INDEX(COLUMN_REF(\"csv-imports\",\"accountId\"),ROW()-1))<=1)"
+      ],
+      "allowInvalid": false,
+      "helpText": "Each account can have only one CSV import profile."
+    }
+  ]
+}

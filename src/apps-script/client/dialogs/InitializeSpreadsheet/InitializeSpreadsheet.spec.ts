@@ -37,6 +37,7 @@ describe("InitializeSpreadsheet dialog", () => {
     vi.resetModules();
     initializeButton = makeElement();
     cancelButton = makeElement();
+    cancelButton.textContent = "Cancel";
     statusElement = makeElement();
     calls = [];
     intervals = [];
@@ -106,6 +107,7 @@ describe("InitializeSpreadsheet dialog", () => {
     expect(statusElement.textContent).toBe("Resolve the workbook conflict.");
     expect(initializeButton.disabled).toBe(false);
     expect(cancelButton.disabled).toBe(false);
+    expect(cancelButton.textContent).toBe("Cancel");
 
     cancelButton.listeners.click();
     expect(close).toHaveBeenCalledOnce();
@@ -120,11 +122,14 @@ describe("InitializeSpreadsheet dialog", () => {
     );
     expect(initializeButton.disabled).toBe(false);
     expect(cancelButton.disabled).toBe(false);
+    expect(cancelButton.textContent).toBe("Cancel");
   });
 
   it("ignores progress returned after initialization completes", () => {
     initializeButton.listeners.click();
     calls[0].success?.({ status: "created", message: "Spreadsheet initialized." });
+
+    expect(cancelButton.textContent).toBe("Close");
 
     calls[1].success?.("Stale progress");
 

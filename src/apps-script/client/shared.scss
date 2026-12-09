@@ -24,6 +24,7 @@ body {
 }
 
 button,
+input[type="file"]::file-selector-button,
 input,
 select,
 textarea {
@@ -78,7 +79,8 @@ textarea {
   gap: 10px;
 }
 
-button {
+button,
+input[type="file"]::file-selector-button {
   padding: 10px 20px;
   border: 0;
   border-radius: 4px;
@@ -91,7 +93,8 @@ button {
   color: $color-surface;
 }
 
-button:disabled {
+button:disabled,
+input[type="file"]:disabled::file-selector-button {
   background: $color-subtle-surface;
   color: rgba($color-text, 0.45);
   cursor: not-allowed;

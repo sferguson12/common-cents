@@ -16,7 +16,7 @@ const installPresentation = serverGlobals.installPresentation_ as (
     };
     tabs: Array<{
       id: string;
-      minimumDataRows: number;
+      initialDataRows: number;
       columns: Array<{ numberFormat?: string; horizontalAlignment: string; widthPixels: number }>;
       presentation?: object;
     }>;
@@ -41,6 +41,7 @@ describe("bootstrap Presentation operation", () => {
       setWrap: vi.fn(() => range),
     };
     const sheet = {
+      getMaxRows: () => 4,
       getRange: vi.fn(() => range),
       setFrozenRows: vi.fn(),
       setFrozenColumns: vi.fn(),
@@ -63,7 +64,7 @@ describe("bootstrap Presentation operation", () => {
         tabs: [
           {
             id: "settings",
-            minimumDataRows: 3,
+            initialDataRows: 3,
             columns: [{ horizontalAlignment: "left", widthPixels: 140 }],
           },
         ],

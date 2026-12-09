@@ -12,24 +12,27 @@ The Transactions ledger uses stable internal transaction IDs, canonical amount s
 
 ## Proposed configuration
 
-Add a managed `CSV Imports` tab with logical ID `csv-imports`. Include its definition in workbook bootstrap, with headers in row 1 and data from row 2. Create it empty. The owner edits one profile per Account ID in the workbook. This preserves a visible configuration and uses the existing setup flow. Document properties would avoid a tab but require a separate editing interface for the same settings. See [spreadsheet bootstrap](0007-spreadsheet-bootstrap.md).
+Add a managed `CSV Imports` tab with logical ID `csv-imports`. Include its definition in workbook bootstrap, with headers in row 1 and 50 empty data rows starting at row 2. The owner edits one profile per account in the workbook. Select an account by its name in the first column; calculate Account ID in the next column through `COLUMN_REF` lookups so the owner does not need to copy opaque IDs. This preserves a visible configuration and uses the existing setup flow. Document properties would avoid a tab but require a separate editing interface for the same settings. See [spreadsheet bootstrap](0007-spreadsheet-bootstrap.md).
 
-| Header                       | Logical column ID   | Proposed value                                                       |
-| ---------------------------- | ------------------- | -------------------------------------------------------------------- |
-| Account ID                   | `accountId`         | Required text. Select from the Accounts ID column.                   |
-| Has Header                   | `hasHeader`         | Required checkbox. When checked, skip the first nonblank CSV record. |
-| Date Format                  | `dateFormat`        | Required. `yyyy-MM-dd`, `M/d/yyyy`, or `MM/dd/yyyy`.                 |
-| Amount Sign                  | `amountSign`        | Required. `Keep` or `Reverse` the file's amount signs.               |
-| Date Column                  | `dateColumn`        | Required one-based CSV column number.                                |
-| Description Column           | `descriptionColumn` | Required one-based CSV column number.                                |
-| Amount Column                | `amountColumn`      | Required one-based CSV column number.                                |
-| Source Transaction ID Column | `sourceIdColumn`    | Optional one-based CSV column number for an external identifier.     |
+| Header                       | Logical column ID   | Proposed value                                                       | Width | Alignment |
+| ---------------------------- | ------------------- | -------------------------------------------------------------------- | ----: | --------- |
+| Account                      | `account`           | Required. Select the account name from the Accounts tab.             |   200 | left      |
+| Account ID                   | `accountId`         | Formula. Look up the selected name's ID using Tab Layout mappings.   |   150 | left      |
+| Has Header                   | `hasHeader`         | Required checkbox. When checked, skip the first nonblank CSV record. |   100 | left      |
+| Date Format                  | `dateFormat`        | Required. `yyyy-MM-dd`, `M/d/yyyy`, or `MM/dd/yyyy`.                 |   150 | left      |
+| Amount Sign                  | `amountSign`        | Required. `Keep` or `Reverse` the file's amount signs.               |   150 | left      |
+| Date Column                  | `dateColumn`        | Required one-based CSV column number.                                |   100 | left      |
+| Description Column           | `descriptionColumn` | Required one-based CSV column number.                                |   100 | left      |
+| Amount Column                | `amountColumn`      | Required one-based CSV column number.                                |   100 | left      |
+| Source Transaction ID Column | `sourceIdColumn`    | Optional one-based CSV column number for an external identifier.     |   100 | left      |
 
 The selected account must have a profile with the required Date, Description, and Amount mappings. Report a missing or incomplete selected profile in the dialog. Read only the profile and account data needed for that import; do not audit unrelated profile rows or verify every profile against the Accounts tab.
 
-Offer accounts with a configured profile, `Visibility = Show`, and an explicit Asset or Liability class, following the manual transaction account picker. Use the account name and institution as labels; show the ID when needed to distinguish accounts. The account registry's `Source` value does not control transaction eligibility.
+Offer accounts with a configured profile and `Visibility = Show`, following the manual transaction account picker. Use the account name and institution as labels; show the ID when needed to distinguish accounts. The account registry's `Source` and `Class` values do not control transaction eligibility.
 
 Configure the source polarity explicitly. Both account classes use negative outgoing and positive incoming amounts in the ledger. For example, keep a checking export that represents a debit as negative and reverse a card export that represents a charge as positive. The sign of an export depends on the file. The account class alone cannot determine it. Show the resulting signed amount in the preview.
+
+Use an account-name range validation on `account` against the logical Accounts `name` column through Tab Layout. Fill `accountId` using a row-relative formula that looks up the selected `account` name in `COLUMN_REF("accounts","name")` and returns the matching `COLUMN_REF("accounts","accountId")`. Keep `accountId` as the profile key consumed by the importer. Do not require the owner to select or type the ID. Apply a unique-value validation to the Account ID data range, allowing blanks, so duplicate profile mappings are visibly flagged.
 
 ## Dialog and record preparation
 
@@ -37,7 +40,7 @@ Add **Common Cents → Import CSV…** using the existing Apps Script modal and 
 
 The server parses comma-delimited CSV, including quoted commas, doubled quotes, embedded line breaks, CRLF and LF, and blank records. Report the starting physical line for each record. A quoting error that prevents reliable record boundaries blocks the file. Mark rows invalid for a missing mapped field, invalid date, blank description, or invalid amount. Parse decimal amounts to cents, accepting correctly grouped thousands and at most two fractional digits; reject zero amounts. Use fixed date patterns and validate calendar dates without locale inference. The selected file is expected to contain posted transactions for the chosen account.
 
-Return counts and row results marked **New**, **Duplicate**, or **Invalid**, with source line, mapped date, description, signed amount, and an invalid-row reason. The summary explains that confirmation imports New rows only. For rows without an external ID, show how repeated occurrences are counted. Offer confirmation only when there is at least one New row and enough allocated rows remain. Clear the preview when the selected account or file changes. On success, show inserted and skipped counts and clear the selections for the next file.
+Return counts and row results marked **New**, **Duplicate**, or **Invalid**, with source line, mapped date, description, signed amount, and an invalid-row reason. The summary explains that confirmation imports New rows only. For rows without an external ID, show how repeated occurrences are counted. Offer confirmation only when there is at least one New row. Clear the preview when the selected account or file changes; when both are selected, start a new preview. Disable the account and file controls while a preview is running, then reenable them when it completes or fails. On success, show inserted and skipped counts and clear the selections for the next file.
 
 ## Transaction fields
 
@@ -73,7 +76,7 @@ Use `(Source, Source Transaction ID)` as an import deduplication signal among re
 Resolve the logical fields needed for the import through the Tab Layout mapping table. Spreadsheet formulas use `COLUMN_REF`; server code reads the configured mapping. Report an ordinary error if a required mapped field cannot be resolved. See [manual account creation](0018-manual-account-creation.md#logical-column-resolution) and [Tab Layout](0005-tab-layout-tab.md).
 
 1. Preview parses the CSV, maps rows, and shows duplicate status without writing. On confirmation, parse the selected CSV and apply the same account/date-scoped duplicate rules, then write only New rows. Generate Transaction IDs and Date Added as part of the write.
-2. Move the required blank rows from the end of the configured allocation to each insertion point, then write the date group's mapped values in one range operation. Check the source rows being moved so existing owner data is not overwritten. If the allocation has no room, report that it is full. Surface ordinary spreadsheet service errors without automatic retry, rollback, or repair.
+2. Use the shared transaction row insertion helper to insert the required number of new rows at each insertion point, then write the date group's mapped values in one range operation. Manual entry and CSV import use the same helper; its row count may be one or a batch. Surface ordinary spreadsheet service errors without automatic retry, rollback, or repair.
 
 ### Newest-first placement
 
@@ -81,14 +84,12 @@ Resolve the logical fields needed for the import through the Tab Layout mapping 
 2. Group New CSV records by their mapped calendar date, retaining their original file order within each group. Start a cursor at row 2. Process the groups from newest to oldest.
 3. For each group, advance past existing rows whose Date is later than the group's. Insert the entire group immediately before the first same-date or older row. This places new rows before existing rows for that date, between later and older dates when no same-date row exists, or at the end when the group is older than every existing row. An empty ledger starts at row 2. Advance the cursor past the inserted group and continue downward.
 
-The configured Transactions allocation is 1,000 data rows, currently rows 2–1001. Supply each inserted group from unused rows at the allocation's end, moving the group-sized block to its insertion point in one operation. Check only those source rows for values, formulas, or notes across the row before moving them. Preserve the order of existing transaction rows and the CSV order within each inserted group. If the allocation has no available rows, report that it is full. See [Apps Script row moves](<https://developers.google.com/apps-script/reference/spreadsheet/sheet#moveRows(Range,Integer)>) and [bootstrap row allocation and formatting](0007-spreadsheet-bootstrap.md#presentation-and-initial-coverage).
-
-Automatic row growth is outside this workflow. The insertion operation moves complete rows so existing transactions stay together.
+Place each group through the shared transaction row insertion helper. Always insert the required rows at the calculated location. When insertion starts at row 2, copy body formatting and data validations from the shifted body row to the inserted rows. Manual entry and CSV import use this helper, passing one row or a group-sized batch. Write imported mapped values into the inserted rows. Preserve the order of existing transaction rows and the CSV order within each inserted group. See [Apps Script row insertion](<https://developers.google.com/apps-script/reference/spreadsheet/sheet#insertRowsBefore(Integer,Integer)>).
 
 ## Data ownership and review
 
 Keep profiles and transactions in the owner's workbook. Use text rendering in the dialog and write imported descriptions and identifiers as literal values so CSV text is not interpreted as a formula. Preserve text and leading zeros. See the [manifest](../../appsscript.json) and [Range.setValues](<https://developers.google.com/apps-script/reference/spreadsheet/range#setValues(Object)>).
 
-Before approval, review the managed profile tab, sign choice, and account picker. Confirm that date groups use the configured allocation and preserve existing row contents. The occurrence-count rule without stable IDs is confirmed.
+Before approval, review the managed profile tab, sign choice, and account picker. Confirm that date groups are inserted as new rows at their calculated positions and preserve existing transaction rows. The occurrence-count rule without stable IDs is confirmed.
 
-Validate CSV parsing, invalid rows, amount signs, date mapping, duplicate detection in the selected account and date range, and repeated identical rows without IDs. Verify that date groups are inserted at row 2, before same-date rows, between dates, and at the end, preserving CSV order and existing transaction rows. Verify the full-allocation message and ordinary spreadsheet service errors.
+Validate CSV parsing, invalid rows, amount signs, date mapping, duplicate detection in the selected account and date range, and repeated identical rows without IDs. Verify that date groups are inserted at row 2, before same-date rows, between dates, and at the end, preserving CSV order and existing transaction rows. Verify ordinary spreadsheet service errors.

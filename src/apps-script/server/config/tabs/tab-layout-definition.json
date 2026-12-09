@@ -3,7 +3,7 @@
   "tab": {
     "id": "tab-layout",
     "name": "Tab Layout",
-    "minimumDataRows": 1000,
+    "initialDataRows": 500,
     "hidden": true,
     "columns": [
       {
