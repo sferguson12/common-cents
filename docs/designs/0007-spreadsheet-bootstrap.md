@@ -100,7 +100,7 @@ The configuration must express settings as content as well as columns as structu
     {
       "id": "categories",
       "name": "Categories",
-      "minimumDataRows": 1000,
+      "initialDataRows": 1000,
       "columns": [{ "id": "type", "header": "Type", "ownership": "input" }],
       "validations": [
         {
@@ -170,18 +170,18 @@ The operation is not transactional. If a write fails, stop and report the tab an
 
 Use **Overpass, 10 pt**, with dark slate body text, deep teal headers, and very light alternating gray rows. The palette is intentionally neutral so financial meanings remain in labels, values, and validation messages rather than relying on color alone.
 
-| Element            | Proposed default                                                                                                                  |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
-| Body font and text | Overpass, 10 pt; `#1F2937`.                                                                                                       |
-| Header             | Bold; background `#164E63`; text `#FFFFFF`; wrapped labels.                                                                       |
-| Data rows          | Alternate `#FFFFFF` and `#F1F5F9`, starting with white on row 2.                                                                  |
-| Frozen rows        | One for all five current table/registry tabs; zero frozen columns. Future non-tabular sheets can override the default explicitly. |
-| Banded range       | Header and managed table columns through the currently allocated data rows, with a header color and no footer.                    |
-| Initial capacity   | At least 1,000 data rows per current tab, increased if required seed rows exceed that count. The JSON records the choice per tab. |
+| Element            | Proposed default                                                                                                                                                                                                                              |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Body font and text | Overpass, 10 pt; `#1F2937`.                                                                                                                                                                                                                   |
+| Header             | Bold; background `#164E63`; text `#FFFFFF`; wrapped labels.                                                                                                                                                                                   |
+| Data rows          | Alternate `#FFFFFF` and `#F1F5F9`, starting with white on row 2.                                                                                                                                                                              |
+| Frozen rows        | One for all five current table/registry tabs; zero frozen columns. Future non-tabular sheets can override the default explicitly.                                                                                                             |
+| Banded range       | Header and managed table columns through the currently allocated data rows, with a header color and no footer.                                                                                                                                |
+| Initial capacity   | The JSON records the initial data-row count per tab: Tab Layout 500, Transactions 1,000, Categories 250, Accounts 50, Settings 50, and CSV Imports 50. These counts size tabs only when first created; they do not limit later row additions. |
 
 Apply native row banding with `Range.applyRowBanding()` and configure its header and alternating row colors through the returned `Banding` object, using the [Apps Script row banding API](https://developers.google.com/apps-script/reference/spreadsheet/range#applyrowbandingbandingtheme-showheader-showfooter) and [Banding color methods](https://developers.google.com/apps-script/reference/spreadsheet/banding#setfirstrowcolorcolor). This applies a banded range; it does not write a background color to every other row individually. All five initial tab candidates are tables and receive striping. A future sheet can explicitly disable banding; do not infer exceptions from its name. Number formats and horizontal alignment are column properties from the approved tab definition. Settings.Value retains its per-setting native format; initialization must not force its mixed types into one number format.
 
-Apply the font to the allocated grid of a newly created tab, and table-specific header styling and banding to its managed table. Extra user columns on existing tabs are outside this operation. Row capacity is available input space, not prepopulated records. Validation and input-column warning coverage include unused allocated rows; registry formulas remain limited to configured rows.
+Apply the font to the initial grid of a newly created tab, and table-specific header styling and banding to its managed table. Extra user columns on existing tabs are outside this operation. Initial row capacity is available input space, not prepopulated records or a limit on later row additions. Validation and input-column warning coverage include unused initial rows; registry formulas remain limited to the initial configured rows.
 
 After initial content, formulas, number formats, and alignments are installed and flushed, set every configured column to its required `widthPixels` on tabs created during that initialization. This applies only to tabs created during the current initialization. Do not resize or set default widths on tabs that existed before the current run, including on reruns, so users retain their chosen widths. Apps Script defines column width in pixels; the sheet width is fixed in that unit and does not depend on the browser window size.
 
@@ -223,7 +223,7 @@ Warning protections are editing aids. Workbook sharing remains the access bounda
 
 ## Assumptions, unresolved questions, and approval needs
 
-The design assumes one bound project and one workbook containing the managed tabs. The modal prevents the owner from editing through the active editor while setup runs. The font, colors, 1,000-row starting capacity, menu wording, and warning inventory are concrete proposals requiring human review. Automatic recovery after a failed write is out of scope; the owner can clean up affected generated artifacts manually and remove incomplete additions and rerun.
+The design assumes one bound project and one workbook containing the managed tabs. The modal prevents the owner from editing through the active editor while setup runs. The font, colors, initial row counts, menu wording, and warning inventory are concrete proposals requiring human review. Automatic recovery after a failed write is out of scope; the owner can clean up affected generated artifacts manually and remove incomplete additions and rerun.
 
 | Open dependency                               | Effect on implementation                                                                                                                                                                                                                                                                                                                                                                                     |
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |

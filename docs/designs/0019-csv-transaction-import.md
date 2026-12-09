@@ -32,7 +32,7 @@ Offer accounts with a configured profile, `Visibility = Show`, and an explicit A
 
 Configure the source polarity explicitly. Both account classes use negative outgoing and positive incoming amounts in the ledger. For example, keep a checking export that represents a debit as negative and reverse a card export that represents a charge as positive. The sign of an export depends on the file. The account class alone cannot determine it. Show the resulting signed amount in the preview.
 
-Use an account-name range validation on `account` against the logical Accounts `name` column through Tab Layout. Fill `accountId` using a row-relative formula that looks up the selected `account` name in `COLUMN_REF("accounts","name")` and returns the matching `COLUMN_REF("accounts","accountId")`. Keep `accountId` as the profile key consumed by the importer. Do not require the owner to select or type the ID.
+Use an account-name range validation on `account` against the logical Accounts `name` column through Tab Layout. Fill `accountId` using a row-relative formula that looks up the selected `account` name in `COLUMN_REF("accounts","name")` and returns the matching `COLUMN_REF("accounts","accountId")`. Keep `accountId` as the profile key consumed by the importer. Do not require the owner to select or type the ID. Apply a unique-value validation to the Account ID data range, allowing blanks, so duplicate profile mappings are visibly flagged.
 
 ## Dialog and record preparation
 
