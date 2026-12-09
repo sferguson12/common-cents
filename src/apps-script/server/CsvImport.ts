@@ -612,13 +612,7 @@ function insertCsvTransactions_(
   const existingRowCount = Math.max(0, lastRow - 1);
   const oldestDate = groups[groups.length - 1][0];
   // Read through the first existing date older than the import; it is a possible insertion point.
-  const firstOlderDate = firstCsvDateIndex_(
-    spreadsheet,
-    tab,
-    existingRowCount,
-    oldestDate,
-    true,
-  );
+  const firstOlderDate = firstCsvDateIndex_(spreadsheet, tab, existingRowCount, oldestDate, true);
   const datesToRead = Math.min(existingRowCount, firstOlderDate + 1);
   const existingDates =
     datesToRead === 0
@@ -640,7 +634,10 @@ function insertCsvTransactions_(
     if (chunkRows.length) chunks.push({ row: index + 2, rows: chunkRows });
   });
   if (groupIndex < groups.length)
-    chunks.push({ row: Math.max(2, lastRow + 1), rows: groups.slice(groupIndex).flatMap(([, group]) => group) });
+    chunks.push({
+      row: Math.max(2, lastRow + 1),
+      rows: groups.slice(groupIndex).flatMap(([, group]) => group),
+    });
 
   // Insert bottom-up so earlier chunks' original row numbers stay valid.
   chunks.reverse().forEach(({ row, rows: chunkRows }) => {
@@ -648,9 +645,7 @@ function insertCsvTransactions_(
     const writeValues = chunkRows.map((row) =>
       createCsvTransactionRow_(spreadsheet, tab, account, row),
     );
-    sheet
-      .getRange(row, 1, writeValues.length, writeValues[0].length)
-      .setValues(writeValues);
+    sheet.getRange(row, 1, writeValues.length, writeValues[0].length).setValues(writeValues);
     progress.inserted += chunkRows.length;
   });
 }
