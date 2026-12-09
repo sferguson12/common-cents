@@ -1,0 +1,33 @@
+name: Maintenance task
+description: Track non-user-facing engineering work, such as refactoring or infrastructure changes.
+title: "[Task]: "
+type: task
+body:
+  - type: textarea
+    id: work
+    attributes:
+      label: Work to do
+      description: Describe the maintenance or engineering change.
+    validations:
+      required: true
+  - type: textarea
+    id: motivation
+    attributes:
+      label: Motivation
+      description: Explain the technical need or problem this work addresses.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope and constraints
+      description: Note relevant boundaries, dependencies, or implementation constraints.
+    validations:
+      required: false
+  - type: textarea
+    id: completion
+    attributes:
+      label: Completion criteria
+      description: List the outcomes that will show this task is complete.
+    validations:
+      required: true

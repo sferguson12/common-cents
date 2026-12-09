@@ -1,0 +1,40 @@
+name: Epic
+description: Coordinate a larger outcome that spans multiple issues.
+title: "[Epic]: "
+type: epic
+body:
+  - type: textarea
+    id: objective
+    attributes:
+      label: Objective
+      description: Describe the larger outcome this epic is intended to achieve.
+    validations:
+      required: true
+  - type: textarea
+    id: value
+    attributes:
+      label: Intended value
+      description: Explain who benefits and why this outcome matters.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: Summarize what is included and any important boundaries.
+    validations:
+      required: true
+  - type: textarea
+    id: child_issues
+    attributes:
+      label: Related issues
+      description: Link known issues or outline the work that may need separate issues.
+    validations:
+      required: false
+  - type: textarea
+    id: completion
+    attributes:
+      label: Epic completion criteria
+      description: Describe the conditions that will show the overall outcome is complete.
+    validations:
+      required: true
