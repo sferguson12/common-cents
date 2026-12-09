@@ -28,7 +28,7 @@ Add a managed `CSV Imports` tab with logical ID `csv-imports`. Include its defin
 
 The selected account must have a profile with the required Date, Description, and Amount mappings. Report a missing or incomplete selected profile in the dialog. Read only the profile and account data needed for that import; do not audit unrelated profile rows or verify every profile against the Accounts tab.
 
-Offer accounts with a configured profile, `Visibility = Show`, and an explicit Asset or Liability class, following the manual transaction account picker. Use the account name and institution as labels; show the ID when needed to distinguish accounts. The account registry's `Source` value does not control transaction eligibility.
+Offer accounts with a configured profile and `Visibility = Show`, following the manual transaction account picker. Use the account name and institution as labels; show the ID when needed to distinguish accounts. The account registry's `Source` and `Class` values do not control transaction eligibility.
 
 Configure the source polarity explicitly. Both account classes use negative outgoing and positive incoming amounts in the ledger. For example, keep a checking export that represents a debit as negative and reverse a card export that represents a charge as positive. The sign of an export depends on the file. The account class alone cannot determine it. Show the resulting signed amount in the preview.
 
@@ -84,7 +84,7 @@ Resolve the logical fields needed for the import through the Tab Layout mapping 
 2. Group New CSV records by their mapped calendar date, retaining their original file order within each group. Start a cursor at row 2. Process the groups from newest to oldest.
 3. For each group, advance past existing rows whose Date is later than the group's. Insert the entire group immediately before the first same-date or older row. This places new rows before existing rows for that date, between later and older dates when no same-date row exists, or at the end when the group is older than every existing row. An empty ledger starts at row 2. Advance the cursor past the inserted group and continue downward.
 
-Insert each group as new complete rows through the shared transaction row insertion helper. It inserts immediately before the calculated insertion point, or after the last used transaction row when the group belongs at the end. Manual entry and CSV import use this helper, passing one row or a group-sized batch. Write imported mapped values into the inserted rows. Preserve the order of existing transaction rows and the CSV order within each inserted group. See [Apps Script row insertion](<https://developers.google.com/apps-script/reference/spreadsheet/sheet#insertRowsBefore(Integer,Integer)>).
+Place each group through the shared transaction row insertion helper. At row 2, write into the target rows when the whole batch-sized range is blank; otherwise insert the batch and copy body formatting and data validations from the shifted body row. Insertions after row 2 use the ordinary row insertion behavior. Manual entry and CSV import use this helper, passing one row or a group-sized batch. Write imported mapped values into the target rows. Preserve the order of existing transaction rows and the CSV order within each inserted group. See [Apps Script row insertion](<https://developers.google.com/apps-script/reference/spreadsheet/sheet#insertRowsBefore(Integer,Integer)>).
 
 ## Data ownership and review
 
