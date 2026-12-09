@@ -132,6 +132,9 @@ function makeImportEnvironment(existing: Row[] = [], profileOverrides: Partial<R
         Array.from({ length: rows }, (_, rowIndex) =>
           transactionFormulas[row - 1 + rowIndex].slice(column - 1, column - 1 + columns),
         ),
+      getDataValidations: () => Array.from({ length: rows }, () => Array(columns).fill(null)),
+      setDataValidations: () => undefined,
+      copyFormatToRange: () => undefined,
       getNotes: () =>
         Array.from({ length: rows }, (_, rowIndex) =>
           transactionNotes[row - 1 + rowIndex].slice(column - 1, column - 1 + columns),

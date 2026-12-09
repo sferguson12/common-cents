@@ -27,6 +27,15 @@ type TestRange = {
   getFormulas: () => string[][];
   getNotes: () => string[][];
   setValues: (values: Array<Array<string | number | Date>>) => TestRange;
+  getDataValidations: () => Array<Array<unknown>>;
+  setDataValidations: (values: Array<Array<unknown>>) => TestRange;
+  copyFormatToRange: (
+    sheet: TestSheet,
+    column: number,
+    columnEnd: number,
+    row: number,
+    rowEnd: number,
+  ) => void;
 };
 
 type ManualTransactionInput = {
@@ -145,6 +154,11 @@ function makeSheet(name: string, rows: number, columns: number): TestSheet {
               (_, columnIndex) => sheet.notes[row - 1 + rowIndex][column - 1 + columnIndex],
             ),
           ),
+        getDataValidations: () => Array.from({ length: height }, () => Array(width).fill(null)),
+        setDataValidations() {
+          return this;
+        },
+        copyFormatToRange() {},
         setValues(values) {
           values.forEach((valuesRow, rowIndex) =>
             valuesRow.forEach((value, columnIndex) => {

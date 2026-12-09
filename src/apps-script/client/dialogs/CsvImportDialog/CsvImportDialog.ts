@@ -39,6 +39,7 @@ const previewRows = document.getElementById("previewRows") as HTMLTableSectionEl
 const previewButton = document.getElementById("previewButton") as HTMLButtonElement;
 const importButton = document.getElementById("importButton") as HTMLButtonElement;
 const runner = google.script.run as CsvImportRunner;
+const amountFormatter = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 let csvText = "";
 let previewed = false;
 
@@ -95,7 +96,7 @@ const renderPreview = (result: CsvImportPreview): void => {
       row.status,
       row.date,
       row.description,
-      row.amount === "" ? "" : (row.amount as number).toFixed(2),
+      row.amount === "" ? "" : amountFormatter.format(row.amount),
       row.sourceTransactionId,
       row.reason,
     ]) {
@@ -163,5 +164,5 @@ runner
   })
   .withFailureHandler((error: Error) => {
     statusElement.textContent = error.message;
-  });
-runner.getCsvImportOptions();
+  })
+  .getCsvImportOptions();

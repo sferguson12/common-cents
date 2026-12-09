@@ -19,6 +19,13 @@ type ScriptCall = {
   success?: (result: unknown) => void;
   failure?: (error: Error) => void;
 };
+type FakeRunner = {
+  withSuccessHandler: (handler: (result: unknown) => void) => FakeRunner;
+  withFailureHandler: (handler: (error: Error) => void) => FakeRunner;
+  getCsvImportOptions: () => void;
+  previewCsvImport: (...args: unknown[]) => void;
+  importCsvTransactions: (...args: unknown[]) => void;
+};
 
 function makeElement(id: string): FakeElement {
   return {
@@ -67,27 +74,27 @@ describe("CsvImportDialog", () => {
     elements.importButton.disabled = true;
     elements.previewRows.replaceChildren();
 
-    const runner = {
-      withSuccessHandler(handler: (result: unknown) => void) {
-        calls.push({ success: handler });
-        return runner;
+    const makeRunner = (
+      success?: (result: unknown) => void,
+      failure?: (error: Error) => void,
+    ): FakeRunner => ({
+      withSuccessHandler(handler) {
+        return makeRunner(handler, failure);
       },
-      withFailureHandler(handler: (error: Error) => void) {
-        calls[calls.length - 1].failure = handler;
-        return runner;
+      withFailureHandler(handler) {
+        return makeRunner(success, handler);
       },
       getCsvImportOptions() {
-        calls[calls.length - 1].method = "getCsvImportOptions";
+        calls.push({ method: "getCsvImportOptions", success, failure });
       },
-      previewCsvImport(...args: unknown[]) {
-        calls[calls.length - 1].method = "previewCsvImport";
-        calls[calls.length - 1].args = args;
+      previewCsvImport(...args) {
+        calls.push({ method: "previewCsvImport", args, success, failure });
       },
-      importCsvTransactions(...args: unknown[]) {
-        calls[calls.length - 1].method = "importCsvTransactions";
-        calls[calls.length - 1].args = args;
+      importCsvTransactions(...args) {
+        calls.push({ method: "importCsvTransactions", args, success, failure });
       },
-    };
+    });
+    const runner = makeRunner();
 
     vi.stubGlobal("document", {
       getElementById: (id: string) => elements[id] ?? null,
@@ -124,6 +131,7 @@ describe("CsvImportDialog", () => {
         ["savings", "Savings"],
       ],
     );
+    expect(elements.status.textContent).toBe("");
     expect(elements.previewButton.disabled).toBe(true);
 
     await previewCsv();
@@ -156,7 +164,7 @@ describe("CsvImportDialog", () => {
 
     expect(elements.previewRows.children).toHaveLength(1);
     expect(elements.previewRows.children[0].children.map(({ textContent }) => textContent)).toEqual(
-      ["2", "New", "2026-12-01", "Coffee", "12.50", "", ""],
+      ["2", "New", "2026-12-01", "Coffee", "$12.50", "", ""],
     );
     expect(elements.summary.textContent).toContain("1 New · 0 Duplicate · 0 Invalid.");
     expect(elements.importButton.disabled).toBe(false);

@@ -32,6 +32,10 @@
   border: 1px solid shared.$color-border;
 }
 
+.csv-import-form input[type="file"] {
+  padding: 0 10px;
+}
+
 table {
   width: 100%;
   border-collapse: collapse;
@@ -43,6 +47,12 @@ td {
   border-bottom: 1px solid shared.$color-border;
   text-align: left;
   vertical-align: top;
+}
+
+th:nth-child(5),
+td:nth-child(5) {
+  text-align: right;
+  white-space: nowrap;
 }
 
 th {

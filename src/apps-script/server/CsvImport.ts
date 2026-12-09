@@ -80,7 +80,7 @@ function getCsvImportOptions(): {
     const tabs = resolveTabLayout_(spreadsheet, [
       {
         id: "accounts",
-        columns: ["accountId", "name", "institution", "accountNumber", "visibility", "class"],
+        columns: ["accountId", "name", "institution", "visibility"],
       },
       {
         id: "csv-imports",
@@ -105,13 +105,11 @@ function getCsvImportOptions(): {
       "name",
       "institution",
       "visibility",
-      "class",
     ])
       .filter(
         (row) =>
           configured.has(String(row.accountId ?? "")) &&
           row.visibility === "Show" &&
-          (row.class === "Asset" || row.class === "Liability") &&
           String(row.name ?? "").trim() !== "",
       )
       .map((row) => ({
@@ -120,6 +118,7 @@ function getCsvImportOptions(): {
         institution: String(row.institution ?? ""),
       }))
       .sort((left, right) => left.name.localeCompare(right.name));
+    Logger.log(accounts);
     const labels = accounts.map((account) =>
       account.institution ? `${account.name} — ${account.institution}` : account.name,
     );
@@ -226,7 +225,7 @@ function prepareCsvImport_(text: string, accountId: string) {
   const tabs = resolveTabLayout_(spreadsheet, [
     {
       id: "accounts",
-      columns: ["accountId", "name", "institution", "accountNumber", "visibility", "class"],
+      columns: ["accountId", "name", "institution", "accountNumber", "visibility"],
     },
     {
       id: "csv-imports",
@@ -248,15 +247,10 @@ function prepareCsvImport_(text: string, accountId: string) {
     "institution",
     "accountNumber",
     "visibility",
-    "class",
   ]);
   const rawAccount = accountRows.find((row) => String(row.accountId ?? "") === accountId);
-  if (
-    !rawAccount ||
-    rawAccount.visibility !== "Show" ||
-    (rawAccount.class !== "Asset" && rawAccount.class !== "Liability")
-  )
-    throw new Error("Select an available Asset or Liability account.");
+  if (!rawAccount || rawAccount.visibility !== "Show")
+    throw new Error("Select an available account.");
   const account: CsvImportAccount = {
     accountId,
     name: String(rawAccount.name ?? ""),
