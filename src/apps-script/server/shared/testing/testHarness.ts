@@ -126,12 +126,14 @@ export class FakeSheet {
   readonly values: Cell[][];
   readonly formulas: string[][];
   writeCount = 0;
+  private rowCount: number;
 
   constructor(
     private readonly name: string,
-    readonly maxRows: number,
+    maxRows: number,
     readonly maxColumns: number,
   ) {
+    this.rowCount = maxRows;
     this.values = Array.from({ length: maxRows }, () => Array<Cell>(maxColumns).fill(""));
     this.formulas = Array.from({ length: maxRows }, () => Array<string>(maxColumns).fill(""));
   }
@@ -141,11 +143,27 @@ export class FakeSheet {
   }
 
   getMaxRows(): number {
-    return this.maxRows;
+    return this.rowCount;
+  }
+
+  insertRowsAfter(afterPosition: number, howMany: number): void {
+    const blankValues = Array.from({ length: this.maxColumns }, () => "" as Cell);
+    const blankFormulas = Array<string>(this.maxColumns).fill("");
+    this.values.splice(
+      afterPosition,
+      0,
+      ...Array.from({ length: howMany }, () => [...blankValues]),
+    );
+    this.formulas.splice(
+      afterPosition,
+      0,
+      ...Array.from({ length: howMany }, () => [...blankFormulas]),
+    );
+    this.rowCount += howMany;
   }
 
   getLastRow(): number {
-    for (let row = this.maxRows - 1; row >= 0; row -= 1) {
+    for (let row = this.rowCount - 1; row >= 0; row -= 1) {
       if (
         this.values[row].some((value) => value !== "" && value !== null) ||
         this.formulas[row].some(Boolean)

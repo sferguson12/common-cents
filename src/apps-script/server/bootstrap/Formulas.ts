@@ -69,7 +69,7 @@ function resolveTargetRange_(
     const row = names.indexOf(target.rowKey);
     return sheet.getRange(row + 2, column);
   }
-  return sheet.getRange(2, column, tab.minimumDataRows, 1);
+  return sheet.getRange(2, column, sheet.getMaxRows() - 1, 1);
 }
 function mappingFormula_(formula: WorkbookFormulaDefinition, row: number): string {
   return formula.formula.replace(/([A-Z]+)2\b/g, (_match, letters: string) => `${letters}${row}`);

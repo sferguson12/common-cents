@@ -121,20 +121,19 @@ describe("manual Account creation", () => {
     expect(accounts.formulas[2][accountNumberColumn]).toBe("");
   });
 
-  it("does not write when the Accounts sheet has no row after the last populated row", () => {
+  it("adds a row when the Accounts sheet has no blank row left", () => {
     for (let row = 2; row <= 6; row += 1) {
       writeAccount(accounts, row, { name: `Account ${row}`, accountId: `id-${row}` });
     }
-    const before = JSON.stringify(accounts.values);
 
     expect(
       createAccount({ name: "One more", type: "Other", source: "Manual", accountClass: "Asset" }),
     ).toMatchObject({
-      status: "failed",
-      message: "The Accounts tab has no empty row available.",
+      status: "created",
+      id: "new-account-id",
     });
-    expect(JSON.stringify(accounts.values)).toBe(before);
-    expect(accounts.writeCount).toBe(0);
+    expect(accounts.getMaxRows()).toBe(7);
+    expect(accounts.values[6][physicalOrder.indexOf("name")]).toBe("One more");
   });
 
   it("validates required values and class before writing", () => {

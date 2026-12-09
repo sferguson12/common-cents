@@ -6,7 +6,7 @@ const installFormulas = serverGlobals.installFormulas_ as (
   definition: {
     tabs: Array<{
       id: string;
-      minimumDataRows?: number;
+      initialDataRows?: number;
       columns: Array<{ id: string; header: string }>;
     }>;
     formulas: Array<{
@@ -71,6 +71,7 @@ describe("bootstrap Formulas operation", () => {
       setFormulasR1C1,
     };
     const sheet = {
+      getMaxRows: () => 1001,
       getLastColumn: () => 2,
       getRange: vi.fn((row: number, ..._args: number[]) =>
         row === 1 ? { getValues: () => [["Account", "Account ID"]] } : formulaRange,
@@ -91,7 +92,7 @@ describe("bootstrap Formulas operation", () => {
           { id: "tab-layout", columns: [] },
           {
             id: "csv-imports",
-            minimumDataRows: 1000,
+            initialDataRows: 1000,
             columns: [{ id: "accountId", header: "Account ID" }],
           },
         ],

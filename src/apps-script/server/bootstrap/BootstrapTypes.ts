@@ -9,7 +9,7 @@ type WorkbookColumnDefinition = {
 type WorkbookTabDefinition = {
   id: string;
   name: string;
-  minimumDataRows: number;
+  initialDataRows: number;
   columns: WorkbookColumnDefinition[];
   hidden?: boolean;
   hiddenColumns?: string[];
