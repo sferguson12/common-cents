@@ -5,7 +5,11 @@ import { describe, expect, it } from "vitest";
 
 type Row = Record<string, string | number | Date>;
 
-function makeImportEnvironment(existing: Row[] = [], profileOverrides: Partial<Row> = {}) {
+function makeImportEnvironment(
+  existing: Row[] = [],
+  profileOverrides: Partial<Row> = {},
+  options: { failOnWrite?: number } = {},
+) {
   const accounts = [
     {
       accountId: "account-1",
@@ -67,6 +71,10 @@ function makeImportEnvironment(existing: Row[] = [], profileOverrides: Partial<R
   const transactionFormulas = Array.from({ length: 1001 }, () => Array<string>(22).fill(""));
   const transactionNotes = Array.from({ length: 1001 }, () => Array<string>(22).fill(""));
   const transactionIndex = Object.fromEntries(transactionColumns.map((id, index) => [id, index]));
+  const dateRangeReads: Array<{ rows: number; writes: number }> = [];
+  const insertRowsCalls: Array<{ row: number; count: number }> = [];
+  const writeCalls: number[] = [];
+  let transactionWriteCount = 0;
   existing.forEach((record, index) =>
     Object.entries(record).forEach(([id, value]) => {
       const column = transactionIndex[id];
@@ -88,6 +96,7 @@ function makeImportEnvironment(existing: Row[] = [], profileOverrides: Partial<R
     getMaxColumns: () => 22,
     getLastColumn: () => 22,
     insertRowsBefore: (row: number, count: number) => {
+      insertRowsCalls.push({ row, count });
       transactionValues.splice(
         row - 1,
         0,
@@ -124,10 +133,12 @@ function makeImportEnvironment(existing: Row[] = [], profileOverrides: Partial<R
     getRange: (row: number, column: number, rows = 1, columns = 1) => ({
       getRow: () => row,
       getNumRows: () => rows,
-      getValues: () =>
-        Array.from({ length: rows }, (_, rowIndex) =>
+      getValues: () => {
+        if (column === 1) dateRangeReads.push({ rows, writes: transactionWriteCount });
+        return Array.from({ length: rows }, (_, rowIndex) =>
           transactionValues[row - 1 + rowIndex].slice(column - 1, column - 1 + columns),
-        ),
+        );
+      },
       getFormulas: () =>
         Array.from({ length: rows }, (_, rowIndex) =>
           transactionFormulas[row - 1 + rowIndex].slice(column - 1, column - 1 + columns),
@@ -140,6 +151,9 @@ function makeImportEnvironment(existing: Row[] = [], profileOverrides: Partial<R
           transactionNotes[row - 1 + rowIndex].slice(column - 1, column - 1 + columns),
         ),
       setValues: (values: unknown[][]) => {
+        transactionWriteCount += 1;
+        writeCalls.push(transactionWriteCount);
+        if (options.failOnWrite === transactionWriteCount) throw new Error("Write failed.");
         values.forEach((line, rowIndex) =>
           line.forEach((value, columnIndex) => {
             transactionValues[row - 1 + rowIndex][column - 1 + columnIndex] = value;
@@ -233,8 +247,11 @@ function makeImportEnvironment(existing: Row[] = [], profileOverrides: Partial<R
       ) => { status: string; inserted: number; skipped: number; message: string };
       transactions: typeof transactions;
       transactionNotes: string[][];
+      dateRangeReads: Array<{ rows: number; writes: number }>;
+      insertRowsCalls: Array<{ row: number; count: number }>;
+      writeCalls: number[];
     },
-    { transactions, transactionNotes },
+    { transactions, transactionNotes, dateRangeReads, insertRowsCalls, writeCalls },
   );
 }
 
@@ -330,6 +347,10 @@ describe("CSV import", () => {
       .map((row) => ({ date: row[dateIndex], description: row[descriptionIndex] }));
 
     expect(result).toMatchObject({ status: "created", inserted: 3 });
+    expect(environment.insertRowsCalls).toEqual([
+      { row: 3, count: 1 },
+      { row: 2, count: 2 },
+    ]);
     expect(imported.map(({ description }) => description)).toEqual([
       "First",
       "Second",
@@ -337,6 +358,48 @@ describe("CSV import", () => {
       "Middle",
       "Older",
     ]);
+  });
+
+  it("combines date groups that share an insertion row into one batch", () => {
+    const existing = Array.from({ length: 24 }, (_, index) => ({
+      date: (Date.UTC(2026, 10, 30 - index) - Date.UTC(1899, 11, 30)) / 86400000,
+      accountId: "account-1",
+      amount: index,
+      description: `Existing ${index}`,
+      source: "Manual",
+    }));
+    const environment = makeImportEnvironment(existing);
+    const csv = ["Date,Description,Amount,ID"];
+    for (let day = 10; day >= 1; day -= 1)
+      csv.push(`2026-12-${String(day).padStart(2, "0")},Incoming ${day},1.00,id-${day}`);
+
+    environment.importCsvTransactions(csv.join("\n"), "account-1");
+
+    expect(environment.insertRowsCalls).toEqual([{ row: 2, count: 10 }]);
+    expect(environment.writeCalls).toHaveLength(1);
+  });
+
+  it("reports completed date groups when a later group write fails", () => {
+    const serial = (month: number, day: number) =>
+      (Date.UTC(2026, month - 1, day) - Date.UTC(1899, 11, 30)) / 86400000;
+    const environment = makeImportEnvironment(
+      [
+        { date: serial(12, 3), accountId: "account-1", description: "Dec 3", source: "Manual" },
+        { date: serial(11, 29), accountId: "account-1", description: "Nov 29", source: "Manual" },
+      ],
+      {},
+      { failOnWrite: 2 },
+    );
+    const result = environment.importCsvTransactions(
+      "Date,Description,Amount,ID\n2026-12-04,Newer,1.00,a\n2026-11-30,Older,2.00,b",
+      "account-1",
+    );
+
+    expect(result).toMatchObject({
+      status: "failed",
+      inserted: 1,
+      skipped: 0,
+    });
   });
 
   it("marks bad mapped values invalid and blocks malformed quote boundaries", () => {

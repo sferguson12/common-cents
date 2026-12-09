@@ -186,6 +186,7 @@ function importCsvTransactions(
   text: string,
   accountId: string,
 ): { status: "created" | "failed"; inserted: number; skipped: number; message: string } {
+  const progress = { inserted: 0, skipped: 0 };
   try {
     const prepared = prepareCsvImport_(text, accountId);
     const existing = readCsvDuplicateWindow_(
@@ -196,19 +197,26 @@ function importCsvTransactions(
     markCsvDuplicates_(prepared.rows, existing, prepared.profile);
     const rows = prepared.rows.filter((row) => row.status === "New");
     if (!rows.length) throw new Error("There are no New rows to import.");
-    insertCsvTransactions_(prepared.spreadsheet, prepared.transactions, prepared.account, rows);
     const skipped = prepared.rows.length - rows.length;
+    progress.skipped = skipped;
+    insertCsvTransactions_(
+      prepared.spreadsheet,
+      prepared.transactions,
+      prepared.account,
+      rows,
+      progress,
+    );
     return {
       status: "created",
-      inserted: rows.length,
+      inserted: progress.inserted,
       skipped,
       message: `Imported ${rows.length} transaction${rows.length === 1 ? "" : "s"}; skipped ${skipped}.`,
     };
   } catch (error) {
     return {
       status: "failed",
-      inserted: 0,
-      skipped: 0,
+      inserted: progress.inserted,
+      skipped: progress.skipped,
       message: error instanceof Error ? error.message : "CSV import failed.",
     };
   }
@@ -589,6 +597,7 @@ function insertCsvTransactions_(
   tab: ResolvedTabLayoutTab,
   account: CsvImportAccount,
   rows: PreparedCsvImportRow[],
+  progress: { inserted: number },
 ): void {
   const sheet = tab.sheet;
   const grouped = new Map<number, PreparedCsvImportRow[]>();
@@ -597,29 +606,53 @@ function insertCsvTransactions_(
     group.push(row);
     grouped.set(row.dateValue, group);
   });
+  // Keep each date's CSV order and merge the groups in newest-to-oldest order.
   const groups = [...grouped.entries()].sort((left, right) => right[0] - left[0]);
-  let cursor = 2;
-  for (const [date, group] of groups) {
-    const last = sheet.getLastRow();
-    let insertionRow = Math.min(cursor, last + 1);
-    if (last >= cursor) {
-      const dates = sheet.getRange(cursor, tab.columns.date, last - cursor + 1, 1).getValues();
-      const index = dates.findIndex(([value]) => {
-        const serial = csvSheetDateSerial_(spreadsheet, value);
-        return serial !== null && serial <= date;
-      });
-      if (index >= 0) insertionRow = cursor + index;
-      else insertionRow = last + 1;
+  const lastRow = sheet.getLastRow();
+  const existingRowCount = Math.max(0, lastRow - 1);
+  const oldestDate = groups[groups.length - 1][0];
+  // Read through the first existing date older than the import; it is a possible insertion point.
+  const firstOlderDate = firstCsvDateIndex_(
+    spreadsheet,
+    tab,
+    existingRowCount,
+    oldestDate,
+    true,
+  );
+  const datesToRead = Math.min(existingRowCount, firstOlderDate + 1);
+  const existingDates =
+    datesToRead === 0
+      ? []
+      : sheet
+          .getRange(2, tab.columns.date, datesToRead, 1)
+          .getValues()
+          .map(([value]) => csvSheetDateSerial_(spreadsheet, value));
+  const chunks: Array<{ row: number; rows: PreparedCsvImportRow[] }> = [];
+  let groupIndex = 0;
+  existingDates.forEach((date, index) => {
+    if (date === null) return;
+    const chunkRows: PreparedCsvImportRow[] = [];
+    // Groups on or after this existing date all belong immediately above this row.
+    while (groupIndex < groups.length && groups[groupIndex][0] >= date) {
+      chunkRows.push(...groups[groupIndex][1]);
+      groupIndex += 1;
     }
-    insertTransactionRows_(tab, insertionRow, group.length);
-    const writeValues = group.map((row) =>
+    if (chunkRows.length) chunks.push({ row: index + 2, rows: chunkRows });
+  });
+  if (groupIndex < groups.length)
+    chunks.push({ row: Math.max(2, lastRow + 1), rows: groups.slice(groupIndex).flatMap(([, group]) => group) });
+
+  // Insert bottom-up so earlier chunks' original row numbers stay valid.
+  chunks.reverse().forEach(({ row, rows: chunkRows }) => {
+    insertTransactionRows_(tab, row, chunkRows.length);
+    const writeValues = chunkRows.map((row) =>
       createCsvTransactionRow_(spreadsheet, tab, account, row),
     );
     sheet
-      .getRange(insertionRow, 1, writeValues.length, writeValues[0].length)
+      .getRange(row, 1, writeValues.length, writeValues[0].length)
       .setValues(writeValues);
-    cursor = insertionRow + group.length;
-  }
+    progress.inserted += chunkRows.length;
+  });
 }
 
 function createCsvTransactionRow_(
