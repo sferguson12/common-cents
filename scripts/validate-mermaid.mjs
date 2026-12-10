@@ -33,7 +33,9 @@ for (const markdownPath of markdownFiles) {
       await mermaid.parse(diagram[1]);
     } catch (error) {
       invalidCount += 1;
-      console.error(`Invalid Mermaid diagram ${index + 1} in ${relative(resolve("."), markdownPath)}`);
+      console.error(
+        `Invalid Mermaid diagram ${index + 1} in ${relative(resolve("."), markdownPath)}`,
+      );
       console.error(error instanceof Error ? error.message : String(error));
     }
   }
@@ -43,5 +45,7 @@ if (invalidCount > 0) {
   console.error(`Found ${invalidCount} invalid Mermaid diagram(s).`);
   process.exitCode = 1;
 } else {
-  console.log(`Validated ${diagramCount} Mermaid diagram(s) across ${markdownFiles.length} Markdown file(s).`);
+  console.log(
+    `Validated ${diagramCount} Mermaid diagram(s) across ${markdownFiles.length} Markdown file(s).`,
+  );
 }
