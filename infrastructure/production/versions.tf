@@ -2,7 +2,6 @@ terraform {
   required_version = ">= 1.9.0"
 
   backend "gcs" {
-    bucket = "common-cents-517203-opentofu-state"
     prefix = "common-cents/production"
   }
 

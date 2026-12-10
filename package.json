@@ -16,7 +16,7 @@
     "infra:fmt": "infrastructure/.tools/opentofu/tofu fmt -recursive",
     "infra:fmt:check": "infrastructure/.tools/opentofu/tofu fmt -check -recursive",
     "infra:validate": "infrastructure/.tools/opentofu/tofu -chdir=infrastructure/production validate",
-    "infra:init": "cd infrastructure/production && ../.tools/opentofu/tofu init",
+    "infra:init": "cd infrastructure/production && ../.tools/opentofu/tofu init -backend-config=backend.hcl",
     "infra:plan": "cd infrastructure/production && ../.tools/opentofu/tofu plan",
     "infra:apply": "cd infrastructure/production && ../.tools/opentofu/tofu apply"
   },
