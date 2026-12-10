@@ -93,7 +93,7 @@ The following objectives guide future discussions; they do not authorize impleme
 ## Validation and human review
 
 - Use the project's established validation tooling once it exists.
-- After completing any change involving infrastructure code, run `npm run infra:fmt` and `npm run infra:validate`. Do not also run `npm run infra:fmt:check` on the same changes; it redundantly checks formatting immediately after the formatter has already applied it.
+- After completing any change involving infrastructure code, run `npm run infra:fmt` and run `npm run infra:validate` with escalated sandbox permissions so the Google provider can open its local plugin socket. Do not also run `npm run infra:fmt:check` on the same changes; it redundantly checks formatting immediately after the formatter has already applied it.
 - Claim verification only for checks actually performed. Explicitly report failed or incomplete validation.
 - Architectural decisions require human review and approval before implementation.
 - Implementations require human review before merging.
