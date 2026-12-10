@@ -1,6 +1,5 @@
 name: Maintenance task
 description: Track non-user-facing engineering work, such as refactoring or infrastructure changes.
-title: "[Task]: "
 type: task
 body:
   - type: textarea

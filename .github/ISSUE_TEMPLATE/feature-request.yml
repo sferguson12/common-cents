@@ -1,6 +1,5 @@
 name: Feature request
 description: Propose a user-facing capability or improvement.
-title: "[Feature]: "
 type: feature
 body:
   - type: textarea

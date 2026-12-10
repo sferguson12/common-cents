@@ -1,6 +1,5 @@
 name: Bug report
 description: Report behavior that is incorrect or broken.
-title: "[Bug]: "
 type: bug
 body:
   - type: textarea
