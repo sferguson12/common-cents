@@ -1,6 +1,9 @@
 model = "gpt-6-luna"
 model_reasoning_effort = "high"
 
+[features]
+plugins = true
+
 [mcp_servers.github_common_cents]
 url = "https://api.githubcopilot.com/mcp/x/issues"
 http_headers_helper = "scripts/github-mcp-auth-headers.mjs"

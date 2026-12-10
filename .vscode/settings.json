@@ -1,6 +1,7 @@
 {
   "terminal.integrated.env.linux": {
-    "GH_CONFIG_DIR": "${env:HOME}/.config/gh-common-cents"
+    "GH_CONFIG_DIR": "${env:HOME}/.config/gh-common-cents",
+    "GOOGLE_CLOUD_PROJECT": "common-cents-517203"
   },
   "editor.formatOnSaveMode": "file",
   "[json]": {
