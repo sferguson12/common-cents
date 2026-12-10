@@ -25,6 +25,8 @@ Use this basic structure, omitting a section only when it is genuinely irrelevan
 - Assumptions, unresolved questions, and decisions needing human approval
 - Validation considerations and authoritative references for external technical claims, as applicable
 
+If a design document contains Mermaid diagrams, run `npm run mermaid:validate` before returning it. Correct any invalid diagrams and rerun validation until it passes. If a failure cannot be resolved from the requirements and repository context, report the remaining issue and why it is blocked.
+
 Before returning the document, check it against this rubric: it is traceable to the issue; it gives enough detail to guide implementation without becoming implementation; approved facts are distinct from proposals; material decisions explain their tradeoffs; risks, assumptions, and open decisions are visible; and security/data ownership and technical sources are addressed where relevant. Do not add filler to satisfy headings.
 
 Do not implement the design. Do not edit application code, configuration, dependencies, tests, infrastructure, or other repository files. If design iteration reveals that the GitHub issue should change, draft the proposed issue update and obtain explicit user approval before editing the issue. Do not commit, push, merge, deploy, or provision anything. If a decision remains open after seeking user input, document it as an open decision rather than treating it as approved.

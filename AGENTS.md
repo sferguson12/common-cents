@@ -93,6 +93,7 @@ The following objectives guide future discussions; they do not authorize impleme
 ## Validation and human review
 
 - Use the project's established validation tooling once it exists.
+- After completing any change involving infrastructure code, run `npm run infra:fmt` and `npm run infra:validate`.
 - Claim verification only for checks actually performed. Explicitly report failed or incomplete validation.
 - Architectural decisions require human review and approval before implementation.
 - Implementations require human review before merging.

@@ -6,3 +6,4 @@ npm-debug.log*
 dist/
 .clasp.local.json
 coverage/
+infrastructure/.tools
