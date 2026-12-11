@@ -13,9 +13,11 @@ The Script ID tells clasp which Apps Script project to update. Treat it as a pro
 
 Before pushing code:
 
-1. From the repository root, run `npm ci` to install the locked development dependencies, including clasp.
+1. From the repository root, run `npm ci` to install the locked development dependencies, including clasp and the dependencies needed to build the private API locally. This is the only local npm install required; do not run `npm ci` inside `src/cloud-run/private-api`.
 2. Enable the Apps Script API for the Google account at <https://script.google.com/home/usersettings>.
 3. Run `npx clasp login` and sign in with the Google account that can edit the bound Apps Script project. See Google's [clasp guide](https://developers.google.com/apps-script/guides/clasp) for CLI details.
+
+The root install also supplies the dependencies for building the private API locally. Do not run an npm install inside `src/cloud-run/private-api`; its isolated `package.json` and lockfile declare the runtime and build dependencies Cloud Run installs when building from that directory.
 
 ## Build and push the Apps Script project
 

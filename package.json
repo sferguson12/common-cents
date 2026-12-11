@@ -24,10 +24,11 @@
     "infra:apply": "cd infrastructure/production && ../.tools/opentofu/tofu apply"
   },
   "devDependencies": {
+    "@google-cloud/functions-framework": "^3.4.6",
     "@google/clasp": "^3.4.1",
     "@mermaid-js/mermaid-cli": "^12.2.0",
     "@types/google-apps-script": "^2.0.18",
-    "@types/node": "^20.19.43",
+    "@types/node": "^26.0.0",
     "@vitest/coverage-v8": "^4.1.12",
     "ajv": "^8.20.0",
     "esbuild": "^0.28.2",
