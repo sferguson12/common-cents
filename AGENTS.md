@@ -45,9 +45,13 @@ There are no previous users or previously initialized user spreadsheets. Backwar
 - Cloud compute: primarily Cloud Run functions using Node.js 24.
 - Infrastructure management: infrastructure as code.
 
+Name cloud resources for their service or role. Do not repeat the Google Cloud project name in resource names; the project already scopes them.
+
 Google Apps Script and Node.js are distinct execution environments. Apps Script code must not assume Node.js APIs or Node.js-specific dependencies are available. Shared code must be compatible with every execution environment in which it is used.
 
 Repository tooling is npm, TypeScript, esbuild, Sass, Vitest, oxlint, and oxfmt. Source layout conventions are documented in `docs/source-layout.md`. No application framework or infrastructure-as-code tool has been selected.
+
+Production OpenTofu state is stored only in the configured GCS backend. Initialize or reinitialize directly against GCS with `npm run infra:init`; do not create or suggest local production state.
 
 ## Project direction
 

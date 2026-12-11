@@ -1,12 +1,12 @@
 locals {
   service_names = {
-    api     = "common-cents-plaid-api"
-    webhook = "common-cents-plaid-webhook"
-    worker  = "common-cents-plaid-link-task"
+    api     = "private-api"
+    webhook = "plaid-webhook"
+    worker  = "plaid-link-task"
   }
 
   function_targets = {
-    api     = "plaidPrivateApi"
+    api     = "privateApi"
     webhook = "plaidWebhook"
     worker  = "plaidLinkTask"
   }

@@ -13,11 +13,15 @@ The Script ID tells clasp which Apps Script project to update. Treat it as a pro
 
 Before pushing code:
 
-1. From the repository root, run `npm ci` to install the locked development dependencies, including clasp.
+1. From the repository root, run `npm ci` to install the locked development dependencies, including clasp and the dependencies needed to build the private API locally. This is the only local npm install required; do not run `npm ci` inside `src/cloud-run/private-api`.
 2. Enable the Apps Script API for the Google account at <https://script.google.com/home/usersettings>.
 3. Run `npx clasp login` and sign in with the Google account that can edit the bound Apps Script project. See Google's [clasp guide](https://developers.google.com/apps-script/guides/clasp) for CLI details.
 
+The root install also supplies the dependencies for building the private API locally. Do not run an npm install inside `src/cloud-run/private-api`; its isolated `package.json` and lockfile declare the runtime and build dependencies Cloud Run installs when building from that directory.
+
 ## Build and push the Apps Script project
+
+Before building, complete the project configuration section below so the local manifest override exists. Then return here to build and push.
 
 1. Build the deployable files:
 
@@ -48,6 +52,34 @@ Before pushing code:
 4. Open the spreadsheet and reload it. Confirm the **Common Cents** menu appears. Choose **Initialize spreadsheet…**, authorize the script if prompted, and confirm setup. This changes the test spreadsheet by creating the configured tabs and setup rules. Run initialization again to check that a repeated run reports that setup is already complete.
 
    On the first run, Google requires you to authorize the bound Apps Script project for the spreadsheet and user-interface scopes declared in `appsscript.json`. Review the consent screen and approve access with the Google account that owns or can edit the test spreadsheet. Authorization is normally a one-time step per user and project; Google may prompt again if the code starts requiring additional scopes. See Google's [authorization guide](https://developers.google.com/apps-script/guides/services/authorization).
+
+## Configure the Apps Script project
+
+Create `.appsscript.local.json` in the repository root. This gitignored file contains project-specific manifest settings; keep shared settings such as runtime version and OAuth scopes in the tracked `appsscript.json`. For example:
+
+```json
+{
+  "timeZone": "America/New_York"
+}
+```
+
+Replace the example with the project's IANA time zone. The build merges the local JSON over the tracked manifest to produce the single `dist/apps-script/appsscript.json` that clasp pushes. Local top-level fields override matching tracked fields. Install `jq` to enable this merge. See Google's [manifest reference](https://developers.google.com/apps-script/manifest/#timeZone).
+
+The spreadsheet has its own time zone; set it separately in **File → Settings** in Google Sheets. Common Cents uses the spreadsheet time zone for workbook date operations, so configure both to the intended time zone.
+
+Set the private API URL as a Script Property in Apps Script **Project Settings → Script Properties**:
+
+| Property             | Value                                                                    |
+| -------------------- | ------------------------------------------------------------------------ |
+| `PRIVATE_API_ORIGIN` | The deployed API's HTTPS `private_api_url` output, with no `/hello` path |
+
+To read the output from the configured production state, run this from the repository root:
+
+```sh
+cd infrastructure/production && ../.tools/opentofu/tofu output -raw private_api_url
+```
+
+Copy the resulting service origin into the property value and save the script properties. Script Properties are stored separately from the manifest and are not set by `clasp push`. The private API smoke test reads this value when `testPrivateApiHello` runs.
 
 ## Create the `COLUMN_REF` named function
 

@@ -3,8 +3,11 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "build:apps-script": "node scripts/clean-apps-script-build.mjs && node scripts/build-workbook-definition.mjs && tsc --project src/apps-script/server/tsconfig.json && tsc --project src/apps-script/client/tsconfig.json && node scripts/build-apps-script-client.mjs",
+    "build:apps-script": "node scripts/clean-apps-script-build.mjs && node scripts/build-workbook-definition.mjs && tsc --project src/apps-script/server/tsconfig.json && tsc --project src/apps-script/client/tsconfig.json && node scripts/build-apps-script-client.mjs && npm run configure:apps-script",
+    "configure:apps-script": "test -f .appsscript.local.json || { echo 'Create .appsscript.local.json with your Apps Script project configuration.' >&2; exit 1; }; jq -s '.[0] * .[1]' appsscript.json .appsscript.local.json > dist/apps-script/appsscript.json",
     "deploy:apps-script": "npm run build:apps-script && clasp --project .clasp.local.json push",
+    "build:private-api": "npm --prefix src/cloud-run/private-api run build",
+    "deploy:private-api": "npm run build:private-api && node scripts/deploy-private-api.mjs",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "lint": "oxlint src scripts --deny-warnings",
@@ -21,10 +24,11 @@
     "infra:apply": "cd infrastructure/production && ../.tools/opentofu/tofu apply"
   },
   "devDependencies": {
+    "@google-cloud/functions-framework": "^3.4.6",
     "@google/clasp": "^3.4.1",
     "@mermaid-js/mermaid-cli": "^12.2.0",
     "@types/google-apps-script": "^2.0.18",
-    "@types/node": "^20.19.43",
+    "@types/node": "^26.0.0",
     "@vitest/coverage-v8": "^4.1.12",
     "ajv": "^8.20.0",
     "esbuild": "^0.28.2",
