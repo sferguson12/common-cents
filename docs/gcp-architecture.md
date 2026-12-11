@@ -59,7 +59,7 @@ gcloud storage buckets create gs://common-cents-517203-opentofu-state \
 gcloud storage buckets update gs://common-cents-517203-opentofu-state --versioning
 ```
 
-The bucket name must be globally unique. If it is unavailable, choose another name and update both the `bucket` in [`versions.tf`](../infrastructure/production/versions.tf) and the commands above. The identity used by OpenTofu's Application Default Credentials needs permission to read and write state objects in the bucket; `roles/storage.objectAdmin` on this bucket provides the backend access documented by OpenTofu. Then run `npm run infra:init`. If a local state file already exists, initialize with `tofu init -migrate-state` from `infrastructure/production` to copy it to GCS. The application variable file remains local and ignored by Git; only OpenTofu state moves to GCS. OpenTofu's local `.terraform` directory keeps backend metadata, while the actual state stays in GCS.
+The bucket name must be globally unique. If it is unavailable, choose another name and update `bucket` in the local [`backend.hcl`](../infrastructure/production/backend.hcl.example), based on the example, and the commands above. The identity used by OpenTofu's Application Default Credentials needs permission to read and write state objects in the bucket; `roles/storage.objectAdmin` on this bucket provides the backend access documented by OpenTofu. Then run `npm run infra:init` to initialize or reinitialize directly against the configured GCS backend. Production state is kept in GCS; `.terraform` stores only local backend metadata. The application variable file remains local and ignored by Git.
 
 ## OpenTofu input values
 

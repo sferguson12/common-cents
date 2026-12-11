@@ -5,6 +5,8 @@
   "scripts": {
     "build:apps-script": "node scripts/clean-apps-script-build.mjs && node scripts/build-workbook-definition.mjs && tsc --project src/apps-script/server/tsconfig.json && tsc --project src/apps-script/client/tsconfig.json && node scripts/build-apps-script-client.mjs",
     "deploy:apps-script": "npm run build:apps-script && clasp --project .clasp.local.json push",
+    "build:private-api": "npm --prefix src/cloud-run/private-api run build",
+    "deploy:private-api": "npm run build:private-api && node scripts/deploy-private-api.mjs",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "lint": "oxlint src scripts --deny-warnings",
