@@ -3,6 +3,7 @@ npm-debug.log*
 .env
 .env.*
 !.env.example
+.appsscript.local.json
 dist/
 .clasp.local.json
 coverage/
