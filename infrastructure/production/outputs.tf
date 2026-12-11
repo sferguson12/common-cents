@@ -63,5 +63,5 @@ output "source_deployment_targets" {
 
 output "source_deployment_command_template" {
   description = "Use first with a dummy function source directory, then repeat with the real source directory for each source_deployment_targets entry."
-  value       = "gcloud run deploy <SERVICE> --source <DUMMY_OR_REAL_SOURCE_DIRECTORY> --function <FUNCTION> --service-account <RUNTIME_SERVICE_ACCOUNT_EMAIL> --build-service-account <BUILD_SERVICE_ACCOUNT_RESOURCE> --project ${var.project_id} --region ${var.region}"
+  value       = "gcloud run deploy <SERVICE> --source <DUMMY_OR_REAL_SOURCE_DIRECTORY> --function <FUNCTION> --base-image nodejs26 --service-account <RUNTIME_SERVICE_ACCOUNT_EMAIL> --build-service-account <BUILD_SERVICE_ACCOUNT_RESOURCE> --project ${var.project_id} --region ${var.region}"
 }
