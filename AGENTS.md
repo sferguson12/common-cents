@@ -42,7 +42,7 @@ There are no previous users or previously initialized user spreadsheets. Backwar
 - Spreadsheet platform: Google Sheets.
 - Spreadsheet integration: Google Apps Script with the V8 runtime; transpile TypeScript to JavaScript.
 - Cloud platform: Google Cloud Platform (GCP).
-- Cloud compute: primarily Cloud Run functions using Node.js 24.
+- Cloud compute: primarily Cloud Run functions using Node.js 26.
 - Infrastructure management: infrastructure as code.
 
 Name cloud resources for their service or role. Do not repeat the Google Cloud project name in resource names; the project already scopes them.
@@ -70,6 +70,7 @@ The following objectives guide future discussions; they do not authorize impleme
 - Discuss architectural and design decisions before implementing them. Obtain human approval before implementing architectural decisions.
 - Clearly distinguish established requirements and approved decisions from proposed designs.
 - Explicitly identify assumptions, uncertainties, and unresolved decisions.
+- Write design documents in clear, direct language for readers who may not know this codebase or its cloud services. Explain technical terms when they first appear, describe the end-to-end flow before detailed service behavior, and use short sections, paragraphs, lists, or tables to make decisions easy to follow. Keep contracts, security boundaries, failure behavior, assumptions, and unresolved decisions precise; do not hide them in jargon-heavy prose.
 - Do not introduce speculative features, premature abstractions, unnecessary dependencies, or designs for hypothetical future requirements.
 - Verify technical claims against authoritative documentation rather than relying on assumptions.
 
