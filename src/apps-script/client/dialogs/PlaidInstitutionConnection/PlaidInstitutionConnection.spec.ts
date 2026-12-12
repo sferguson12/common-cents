@@ -144,5 +144,17 @@ describe("PlaidInstitutionConnection dialog", () => {
 
     expect(elements.status.textContent).toBe("The connection was cancelled.");
     expect(elements.newSessionButton.hidden).toBe(false);
+    expect(elements.checkButton.hidden).toBe(false);
+
+    elements.checkButton.listeners.click?.();
+    expect(calls).toHaveLength(3);
+    expect(calls[2].method).toBe("getPlaidInstitutionConnectionStatus");
+    expect(calls[2].args).toEqual(["d".repeat(64)]);
+    calls[2].success?.({ status: "processing" });
+    expect(elements.status.textContent).toBe(
+      "Plaid reported success. Common Cents is saving the connection. Check again later.",
+    );
+    expect(elements.checkButton.hidden).toBe(false);
+    expect(elements.newSessionButton.hidden).toBe(true);
   });
 });

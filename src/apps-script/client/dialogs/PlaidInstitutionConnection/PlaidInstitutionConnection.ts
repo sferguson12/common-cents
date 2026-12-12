@@ -40,21 +40,23 @@ function resetSession(): void {
 function showStatus(result: PlaidConnectionStatus): void {
   switch (result.status) {
     case "waiting_for_link":
+      newSessionButton.hidden = true;
       showMessage("Plaid has not reported a result yet. Finish Hosted Link, then check again.");
       break;
     case "processing":
+      newSessionButton.hidden = true;
       showMessage(
         "Plaid reported success. Common Cents is saving the connection. Check again later.",
       );
       break;
     case "succeeded":
+      newSessionButton.hidden = true;
       showMessage("The connection is saved.");
       checkButton.hidden = true;
       doneButton.hidden = false;
       break;
     case "cancelled":
       showMessage("The connection was cancelled.");
-      checkButton.hidden = true;
       newSessionButton.hidden = false;
       break;
     case "unconfirmed":

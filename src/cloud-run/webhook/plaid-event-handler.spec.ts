@@ -93,6 +93,59 @@ describe("verified Plaid Link events", () => {
     expect(result.dispatch?.publicToken).toBe("public-token-value");
   });
 
+  it("allows a later EXIT error to replace SESSION_FINISHED cancellation", () => {
+    const cancelled = transitionLinkSession(
+      session,
+      {
+        kind: "session_finished",
+        linkToken: "link-token-value",
+        linkSessionId: "session-123",
+        status: "exited",
+        publicTokens: null,
+      },
+      1_000,
+    ).session;
+    const result = transitionLinkSession(
+      cancelled,
+      {
+        kind: "events",
+        linkToken: "link-token-value",
+        linkSessionId: "session-123",
+        events: [{ name: "EXIT", timestampMs: 900, errorCode: "INVALID_CREDENTIALS" }],
+      },
+      1_100,
+    );
+
+    expect(result.session.status).toBe("failed");
+    expect(result.session.failureReason).toBe("link_error");
+    expect(result.dispatch).toBeNull();
+  });
+
+  it.each(["processing", "succeeded"] as const)(
+    "does not change a %s session when a later EXIT error arrives",
+    (status) => {
+      const terminal = {
+        ...session,
+        status,
+        plaidSessionId: "session-123",
+        firstSuccessAtMs: 1_000,
+      } as LinkSessionRecord;
+      const result = transitionLinkSession(
+        terminal,
+        {
+          kind: "events",
+          linkToken: "link-token-value",
+          linkSessionId: "session-123",
+          events: [{ name: "EXIT", timestampMs: 900, errorCode: "INVALID_CREDENTIALS" }],
+        },
+        1_100,
+      );
+
+      expect(result.session).toEqual(terminal);
+      expect(result.dispatch).toBeNull();
+    },
+  );
+
   it("uses the newest EXIT or HANDOFF timestamp even when event array order differs", () => {
     const result = transitionLinkSession(
       session,

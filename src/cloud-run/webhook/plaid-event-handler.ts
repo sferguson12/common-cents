@@ -123,9 +123,12 @@ function onActivityEvents(
   session: LinkSessionRecord,
   event: Extract<PlaidLinkEvent, { kind: "events" }>,
 ): LinkEventTransition {
+  const sessionFinishedCancellation =
+    session.status === "cancelled" && session.cancellationSource === "session_finished";
   if (
     session.status !== "waiting_for_link" &&
-    !(session.status === "cancelled" && session.cancellationSource === "activity")
+    !(session.status === "cancelled" && session.cancellationSource === "activity") &&
+    !sessionFinishedCancellation
   ) {
     return { session, dispatch: null };
   }
@@ -142,6 +145,9 @@ function onActivityEvents(
     return current;
   }, null);
   if (!latest) return { session, dispatch: null };
+  if (sessionFinishedCancellation && (latest.name !== "EXIT" || latest.errorCode === null)) {
+    return { session, dispatch: null };
+  }
   if (latest.name === "HANDOFF") {
     return {
       session:
