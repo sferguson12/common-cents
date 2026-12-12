@@ -20,7 +20,7 @@ output "plaid_api_secret_resource" {
 
 output "link_completion_queue_name" {
   description = "Fully-qualified name of the Cloud Tasks Link completion queue."
-  value       = google_cloud_tasks_queue.link_completions.name
+  value       = "projects/${var.project_id}/locations/${var.region}/queues/${local.task_queue_id}"
 }
 
 output "service_account_emails" {

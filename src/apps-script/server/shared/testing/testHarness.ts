@@ -322,6 +322,8 @@ export function makeSpreadsheetBootstrapEnvironment(dependencies: {
       ...spreadsheetBootstrapFiles,
       "SpreadsheetBootstrap.ts",
       "AccountCreation.ts",
+      "PrivateApiSmokeTest.ts",
+      "PlaidInstitutionConnection.ts",
     ],
   );
   return {

@@ -36,6 +36,26 @@ describe("SpreadsheetBootstrap entry points", () => {
 
     expect(createMenu).toHaveBeenCalledWith("Common Cents");
     expect(menu.addItem).toHaveBeenCalledWith("Add Account…", "showAccountCreationDialog");
+    expect(menu.addItem).toHaveBeenCalledWith(
+      "Connect Plaid Institution…",
+      "showPlaidInstitutionConnectionDialog",
+    );
+  });
+
+  it("opens the Plaid connection dialog without requiring workbook initialization", () => {
+    const output = { setWidth: vi.fn(() => output), setHeight: vi.fn(() => output) };
+    const createHtmlOutputFromFile = vi.fn(() => output);
+    const showModalDialog = vi.fn();
+    serverGlobals.HtmlService = { createHtmlOutputFromFile };
+    serverGlobals.SpreadsheetApp = { getUi: () => ({ showModalDialog }) };
+
+    const showDialog = serverGlobals.showPlaidInstitutionConnectionDialog as () => void;
+    showDialog();
+
+    expect(createHtmlOutputFromFile).toHaveBeenCalledWith("PlaidInstitutionConnection");
+    expect(output.setWidth).toHaveBeenCalledWith(500);
+    expect(output.setHeight).toHaveBeenCalledWith(420);
+    expect(showModalDialog).toHaveBeenCalledWith(output, "Connect Plaid Institution");
   });
 
   it("opens the manual account dialog as an HTML modal", () => {

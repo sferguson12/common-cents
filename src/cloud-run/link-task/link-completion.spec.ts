@@ -1,0 +1,180 @@
+import { describe, expect, it, vi } from "vitest";
+import { handleLinkCompletionTask, type LinkCompletionDependencies } from "./link-completion";
+import type { LinkTaskSession } from "../shared/link-session";
+
+const processingSession: LinkTaskSession = {
+  status: "processing",
+  plaidSessionId: "plaid-session-123",
+  itemId: null,
+  expiresAtMs: 50_000,
+};
+
+function makeDependencies(
+  overrides: Partial<LinkCompletionDependencies> = {},
+): LinkCompletionDependencies {
+  return {
+    projectId: "common-cents-517203",
+    linkSecretPrefix: "plaid-sandbox-link-",
+    getSession: vi.fn(async () => processingSession),
+    hasEnabledItemVersion: vi.fn(async () => false),
+    readTemporaryToken: vi.fn(async () => "public-token-value"),
+    exchangePublicToken: vi.fn(async () => ({
+      itemId: "item-123",
+      accessToken: "access-token-value",
+    })),
+    itemSecretResourceName: vi.fn(
+      (itemId: string) => `projects/common-cents-517203/secrets/item-${itemId}`,
+    ),
+    getItemRecordSecretName: vi.fn(async () => null),
+    checkpointItemId: vi.fn(async () => undefined),
+    writeItemAccessToken: vi.fn(async () => undefined),
+    completeSession: vi.fn(async () => "completed" as const),
+    markFailure: vi.fn(async () => undefined),
+    deleteTemporarySecret: vi.fn(async () => undefined),
+    now: () => 1_000,
+    ...overrides,
+  };
+}
+
+const task = {
+  sessionRef: "a".repeat(64),
+  temporarySecretName: "projects/common-cents-517203/secrets/plaid-sandbox-link-plaid-session-123",
+};
+
+describe("Plaid Link completion task", () => {
+  it("resumes from the enabled Item secret version without reading or exchanging a token", async () => {
+    const dependencies = makeDependencies({
+      getSession: vi.fn(async () => ({ ...processingSession, itemId: "item-123" })),
+      hasEnabledItemVersion: vi.fn(async () => true),
+    });
+
+    const response = await handleLinkCompletionTask({ body: task, retryCount: 0 }, dependencies);
+
+    expect(response.statusCode).toBe(204);
+    expect(dependencies.readTemporaryToken).not.toHaveBeenCalled();
+    expect(dependencies.exchangePublicToken).not.toHaveBeenCalled();
+    expect(dependencies.completeSession).toHaveBeenCalledWith("a".repeat(64), "item-123");
+    expect(dependencies.deleteTemporarySecret).toHaveBeenCalledWith(task.temporarySecretName);
+  });
+
+  it("checkpoints the Item ID, stores its token, then completes the session", async () => {
+    const order: string[] = [];
+    const dependencies = makeDependencies({
+      checkpointItemId: vi.fn(async () => void order.push("checkpoint")),
+      writeItemAccessToken: vi.fn(async () => void order.push("secret")),
+      completeSession: vi.fn(async () => {
+        order.push("complete");
+        return "completed" as const;
+      }),
+      deleteTemporarySecret: vi.fn(async () => void order.push("cleanup")),
+    });
+
+    const response = await handleLinkCompletionTask({ body: task, retryCount: 0 }, dependencies);
+
+    expect(response.statusCode).toBe(204);
+    expect(order).toEqual(["checkpoint", "secret", "complete", "cleanup"]);
+  });
+
+  it("returns a retryable response after a temporary storage error before the final attempt", async () => {
+    const dependencies = makeDependencies({
+      writeItemAccessToken: vi.fn(async () => {
+        throw new Error("temporary storage failure");
+      }),
+    });
+
+    const response = await handleLinkCompletionTask({ body: task, retryCount: 0 }, dependencies);
+
+    expect(response.statusCode).toBe(503);
+    expect(response.body).not.toContain("temporary storage failure");
+    expect(dependencies.markFailure).not.toHaveBeenCalled();
+  });
+
+  it("does not exchange again when an Item ID is checkpointed but version metadata is uncertain", async () => {
+    const dependencies = makeDependencies({
+      getSession: vi.fn(async () => ({ ...processingSession, itemId: "item-123" })),
+      hasEnabledItemVersion: vi.fn(async () => false),
+    });
+
+    const response = await handleLinkCompletionTask({ body: task, retryCount: 0 }, dependencies);
+
+    expect(response.statusCode).toBe(503);
+    expect(dependencies.readTemporaryToken).not.toHaveBeenCalled();
+    expect(dependencies.exchangePublicToken).not.toHaveBeenCalled();
+  });
+
+  it("keeps the session processing after the final attempt cannot confirm an Item version", async () => {
+    const dependencies = makeDependencies({
+      getSession: vi.fn(async () => ({ ...processingSession, itemId: "item-123" })),
+      hasEnabledItemVersion: vi.fn(async () => false),
+    });
+
+    const response = await handleLinkCompletionTask({ body: task, retryCount: 2 }, dependencies);
+
+    expect(response.statusCode).toBe(503);
+    expect(dependencies.markFailure).not.toHaveBeenCalled();
+    expect(dependencies.exchangePublicToken).not.toHaveBeenCalled();
+  });
+
+  it("keeps the session unresolved if the final Item token write result is ambiguous", async () => {
+    const dependencies = makeDependencies({
+      writeItemAccessToken: vi.fn(async () => {
+        throw new Error("temporary storage failure");
+      }),
+    });
+
+    const response = await handleLinkCompletionTask({ body: task, retryCount: 2 }, dependencies);
+
+    expect(response.statusCode).toBe(503);
+    expect(dependencies.markFailure).not.toHaveBeenCalled();
+  });
+
+  it("keeps the session unresolved if it cannot read the temporary token", async () => {
+    const dependencies = makeDependencies({
+      readTemporaryToken: vi.fn(async () => {
+        throw new Error("temporary secret alias is not visible yet");
+      }),
+    });
+
+    const response = await handleLinkCompletionTask({ body: task, retryCount: 2 }, dependencies);
+
+    expect(response.statusCode).toBe(503);
+    expect(dependencies.markFailure).not.toHaveBeenCalled();
+    expect(dependencies.exchangePublicToken).not.toHaveBeenCalled();
+  });
+
+  it("acknowledges a missing session without reading or exchanging a token", async () => {
+    const dependencies = makeDependencies({ getSession: vi.fn(async () => null) });
+
+    const response = await handleLinkCompletionTask({ body: task, retryCount: 0 }, dependencies);
+
+    expect(response.statusCode).toBe(204);
+    expect(dependencies.exchangePublicToken).not.toHaveBeenCalled();
+  });
+
+  it("rejects a task whose secret name does not match the stored Plaid session", async () => {
+    const dependencies = makeDependencies();
+
+    const response = await handleLinkCompletionTask(
+      {
+        body: { ...task, temporarySecretName: "projects/other/secrets/unrelated" },
+        retryCount: 0,
+      },
+      dependencies,
+    );
+
+    expect(response.statusCode).toBe(400);
+    expect(dependencies.exchangePublicToken).not.toHaveBeenCalled();
+  });
+
+  it("preserves an existing Item record that points to another secret", async () => {
+    const dependencies = makeDependencies({
+      getItemRecordSecretName: vi.fn(async () => "projects/common-cents-517203/secrets/other"),
+    });
+
+    const response = await handleLinkCompletionTask({ body: task, retryCount: 0 }, dependencies);
+
+    expect(response.statusCode).toBe(204);
+    expect(dependencies.writeItemAccessToken).not.toHaveBeenCalled();
+    expect(dependencies.markFailure).toHaveBeenCalledWith("a".repeat(64), "processing_failed");
+  });
+});

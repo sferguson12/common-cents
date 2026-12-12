@@ -3,11 +3,12 @@
     "target": "ES2025",
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
-    "rootDir": ".",
+    "rootDir": "..",
     "outDir": "dist",
     "strict": true,
     "esModuleInterop": true,
     "skipLibCheck": true
   },
-  "include": ["hello.ts", "index.ts"]
+  "include": ["*.ts", "../shared/*.ts"],
+  "exclude": ["**/*.spec.ts", "../shared/**/*.spec.ts"]
 }

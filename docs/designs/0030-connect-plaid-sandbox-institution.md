@@ -41,21 +41,21 @@ The dialog shows **Open Plaid Hosted Link** as a link that opens a separate tab.
 
 The private API provides these endpoints:
 
-| Request | Result |
-| --- | --- |
-| `POST /plaid/link-sessions` | Takes no user data. Creates a waiting session and returns exactly `{ hostedLinkUrl: string, sessionRef: string }`. |
+| Request                                 | Result                                                                                                                                               |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /plaid/link-sessions`             | Takes no user data. Creates a waiting session and returns exactly `{ hostedLinkUrl: string, sessionRef: string }`.                                   |
 | `GET /plaid/link-sessions/{sessionRef}` | Returns the session status described below. A failed result must include a reason. Returns `404` if a well-formed reference has no retained session. |
 
 The dialog displays these results:
 
-| Status | What the owner sees |
-| --- | --- |
-| `waiting_for_link` | Plaid has not reported a result yet. Finish Hosted Link, then check again. |
-| `processing` | Plaid reported success. Common Cents is saving the connection. Check again later. |
-| `succeeded` | The connection is saved. Show confirmation and a **Done** button. |
-| `cancelled` | The owner exited Plaid without connecting. The owner can start a new session. |
-| `failed` | The attempt failed. Show a fixed, safe message for `link_error`, `invalid_completion`, `exchange_failed`, or `processing_failed`. |
-| `unconfirmed` | Common Cents cannot confirm the outcome. The owner can check again while the session is retained. Treat a `404` as unconfirmed. |
+| Status             | What the owner sees                                                                                                               |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| `waiting_for_link` | Plaid has not reported a result yet. Finish Hosted Link, then check again.                                                        |
+| `processing`       | Plaid reported success. Common Cents is saving the connection. Check again later.                                                 |
+| `succeeded`        | The connection is saved. Show confirmation and a **Done** button.                                                                 |
+| `cancelled`        | The owner exited Plaid without connecting. The owner can start a new session.                                                     |
+| `failed`           | The attempt failed. Show a fixed, safe message for `link_error`, `invalid_completion`, `exchange_failed`, or `processing_failed`. |
+| `unconfirmed`      | Common Cents cannot confirm the outcome. The owner can check again while the session is retained. Treat a `404` as unconfirmed.   |
 
 Status checks never change the session. Show `unconfirmed` if Plaid's Link token expires while the session is still waiting, or if processing lasts 30 minutes after the first verified success event. A later confirmed result can still be shown until the session's retention period ends. If the status request itself fails, show a check error and keep the reference so the owner can retry. Responses must not be cached. Use fixed error messages for setup, authorization, malformed requests, and service failures. [Plaid Link token expiry](https://plaid.com/docs/api/link/#linktokencreate), [Plaid public token lifetime](https://plaid.com/docs/api/items/#itempublic_tokenexchange).
 
@@ -90,12 +90,12 @@ There is one unrecoverable gap: Plaid could complete an exchange, but the respon
 
 ## Data and access
 
-| Service | What it stores or does |
-| --- | --- |
+| Service                               | What it stores or does                                                                                                                                                                                                                                                                                                                                  |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Firestore `linkSessions/{sessionRef}` | Session status and times, Plaid expiry, and a retention cutoff called `expiresAt`. Add the Plaid session ID, first success time, Item ID checkpoint, and fixed failure reason when those become available. Set `expiresAt` to 24 hours after Plaid's expiry. Firestore deletes expired records asynchronously, so the API must check the cutoff itself. |
-| Firestore `items/{itemId}` | Plaid Item ID, `environment: sandbox`, the Item's Secret Manager resource name, and creation time. It contains no access token or financial activity. |
-| Secret Manager | The owner-seeded Sandbox API credential; temporary `plaid-sandbox-link-` secrets, which expire after 24 hours; and one durable `plaid-sandbox-item-` secret per Item. Use deterministic names with safe suffixes. |
-| Cloud Tasks | The session reference and temporary secret name only. |
+| Firestore `items/{itemId}`            | Plaid Item ID, `environment: sandbox`, the Item's Secret Manager resource name, and creation time. It contains no access token or financial activity.                                                                                                                                                                                                   |
+| Secret Manager                        | The owner-seeded Sandbox API credential; temporary `plaid-sandbox-link-` secrets, which expire after 24 hours; and one durable `plaid-sandbox-item-` secret per Item. Use deterministic names with safe suffixes.                                                                                                                                       |
+| Cloud Tasks                           | The session reference and temporary secret name only.                                                                                                                                                                                                                                                                                                   |
 
 [Firestore retention](https://docs.cloud.google.com/firestore/native/docs/ttl), [Secret Manager expiration](https://docs.cloud.google.com/secret-manager/docs/creating-and-managing-expiring-secrets).
 
@@ -124,17 +124,17 @@ For now, keep the separate Item secrets. If the shared design is reconsidered, u
 
 ## Build and verify
 
-Add the webhook and worker as separate entry points alongside the existing private API in the Functions Framework package. Use the existing targets `privateApi`, `plaidWebhook`, and `plaidLinkTask`. Build the spreadsheet dialog using the current Apps Script HTML, TypeScript, and Sass conventions. Keep the Apps Script and Node.js packages separate. Deploy the services using the source outputs from OpenTofu. [Source layout](../source-layout.md), [deployment outputs](../../infrastructure/production/outputs.tf).
+Keep each Cloud Run function in its own source directory: `src/cloud-run/private-api/`, `src/cloud-run/webhook/`, and `src/cloud-run/link-task/`. Give each directory its own Functions Framework entry point and package metadata so it can be built and deployed independently. Put shared Plaid and cloud helpers in `src/cloud-run/shared/`; compile them into each function's output during its build. Use the function targets `privateApi`, `plaidWebhook`, and `plaidLinkTask`. Build the spreadsheet dialog using the current Apps Script HTML, TypeScript, and Sass conventions, and keep the Apps Script package separate from the Node.js workspaces. Deploy each service using its source output from OpenTofu. [Source layout](../source-layout.md), [deployment outputs](../../infrastructure/production/outputs.tf).
 
-Use Node.js 26 for the private API, webhook, and worker, consistent with the project guidance and the `/hello` smoke test. The existing deployment helper already uses the `nodejs26` base image. [Project guidance](../../AGENTS.md), [smoke test design](0028-private-cloud-run-hello-endpoint.md), [deploy script](../../scripts/deploy-private-api.mjs), [Cloud Run Node.js runtimes](https://docs.cloud.google.com/run/docs/runtimes/nodejs).
+Use Node.js 26 for the private API, webhook, and worker, consistent with the project guidance and the `/hello` smoke test. The existing deployment helper already uses the `nodejs26` base image. [Project guidance](../../AGENTS.md), [smoke test design](0028-private-cloud-run-hello-endpoint.md), [deploy script](../../scripts/deploy-cloud-run-function.mjs), [Cloud Run Node.js runtimes](https://docs.cloud.google.com/run/docs/runtimes/nodejs).
 
 Before a live Sandbox check, confirm that the deployed private API is reachable from the bound spreadsheet and has the correct OAuth audience. Also confirm the Sandbox credential is in Secret Manager, Plaid can reach the public webhook, and the queue can call the private worker using its service identity. Use the existing GCS-backed OpenTofu runbook if setup is needed. [GCP setup and source deployment](../gcp-architecture.md).
 
 During implementation, build the Apps Script package and all three Node.js entry points. Run the colocated Vitest specs, then the full suite. Use test fixtures to cover webhook ordering, retries, and failures. Use real credentials only for the approved live Sandbox check.
 
-| Check | Evidence to collect |
-| --- | --- |
-| Apps Script and private API | The owner can call both endpoints. Requests without the right identity or audience are denied. Responses and errors match the contract. Plaid opens only after the owner clicks the link. |
-| Webhook | Unsigned, stale, or changed requests cause no writes or tasks. Valid success, exit, and error events produce the right status. Duplicate and out-of-order events do not undo a completed result. A failed task enqueue can resume on webhook retry. |
-| Worker | Only an authenticated task reaches the worker. Cover failures before and after token storage, Firestore completion, and temporary-secret cleanup. Success requires a durable access token and Item record. Repeated tasks do not replace a different Item record or exchange a token again after storage is confirmed. |
+| Check                                 | Evidence to collect                                                                                                                                                                                                                                                                                                                                                                                               |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Apps Script and private API           | The owner can call both endpoints. Requests without the right identity or audience are denied. Responses and errors match the contract. Plaid opens only after the owner clicks the link.                                                                                                                                                                                                                         |
+| Webhook                               | Unsigned, stale, or changed requests cause no writes or tasks. Valid success, exit, and error events produce the right status. Duplicate and out-of-order events do not undo a completed result. A failed task enqueue can resume on webhook retry.                                                                                                                                                               |
+| Worker                                | Only an authenticated task reaches the worker. Cover failures before and after token storage, Firestore completion, and temporary-secret cleanup. Success requires a durable access token and Item record. Repeated tasks do not replace a different Item record or exchange a token again after storage is confirmed.                                                                                            |
 | Live Sandbox success and cancellation | Use a disposable bound spreadsheet. Complete one Sandbox connection and confirm success, the Item record, enabled secret-version metadata, and removal of the temporary secret. In a separate attempt, exit Hosted Link and confirm `cancelled` with no token exchange or Item record. Check that no credentials appear in logs or deployment inputs and that spreadsheet tabs and financial rows did not change. |

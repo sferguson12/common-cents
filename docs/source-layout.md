@@ -5,6 +5,7 @@
 - Use `src/apps-script/client/shared.scss` for styles shared by every dialog. Each dialog SCSS file must start with `@use "shared";`; the build compiles it with the dialog's SCSS and inserts the result at that dialog's styles marker.
 - Put server-side Apps Script TypeScript in `src/apps-script/server/`, with each `*.spec.ts` test alongside its source file.
 - Put reusable server-side helpers in `src/apps-script/server/shared/`. Place validation there when multiple dialogs actually need the same behavior; do not centralize dialog-specific checks speculatively.
+- Put each Cloud Run function in its own source directory: `src/cloud-run/private-api/`, `src/cloud-run/webhook/`, and `src/cloud-run/link-task/`. Each directory has its own entry point, package manifest, lockfile, and TypeScript configuration so it can be built and deployed independently. Put code used by multiple functions in `src/cloud-run/shared/`; each function build compiles the shared code into that function's own `dist/` directory. The deploy script stages one function with the shared source files in a temporary Cloud Build source root. Register the function directories as root npm workspaces so local dependencies stay in the repository's root `node_modules`.
 - Run `npm test` to execute the Vitest suite.
 
 The server TypeScript configuration emits global scripts for Apps Script, so server files must not use ES module `import` or `export` statements. Client TypeScript is bundled by esbuild into an IIFE before it is inlined in each dialog HTML file, so client modules can use imports.
