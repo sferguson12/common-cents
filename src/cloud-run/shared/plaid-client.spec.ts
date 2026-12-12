@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { PlaidClient, type PlaidClientOptions } from "./plaid-client";
 import { PlaidExchangeRejectedError } from "./plaid-errors";
 
@@ -12,18 +12,38 @@ function makeClient(fetcher: typeof fetch): PlaidClient {
   return new PlaidClient(options);
 }
 
-describe("Plaid client", () => {
+function requestBody(fetcher: ReturnType<typeof vi.fn<typeof fetch>>, index = 0) {
+  return JSON.parse(String(fetcher.mock.calls[index][1]?.body));
+}
+
+function requestHeaders(fetcher: ReturnType<typeof vi.fn<typeof fetch>>, index = 0): Headers {
+  return new Headers(fetcher.mock.calls[index][1]?.headers);
+}
+
+function plaidErrorResponse(status: number): Response {
+  return new Response(
+    JSON.stringify({
+      error_type: "ITEM_ERROR",
+      error_code: "INVALID_PUBLIC_TOKEN",
+      error_message: "Invalid public token",
+      display_message: null,
+      request_id: "request-123",
+    }),
+    { status, headers: { "Content-Type": "application/json" } },
+  );
+}
+
+afterEach(() => vi.restoreAllMocks());
+
+describe("Plaid SDK adapter", () => {
   it("creates a Hosted Link token with one Item, US English Transactions, and the configured webhook", async () => {
-    const fetcher = vi.fn<typeof fetch>(
-      async () =>
-        new Response(
-          JSON.stringify({
-            link_token: "link-token",
-            hosted_link_url: "https://secure.plaid.com/hl/link-session",
-            expiration: "2026-12-12T00:00:00Z",
-          }),
-          { status: 200 },
-        ),
+    const fetcher = vi.fn<typeof fetch>(async () =>
+      Response.json({
+        link_token: "link-token",
+        hosted_link_url: "https://secure.plaid.com/hl/link-session",
+        expiration: "2026-12-12T00:00:00Z",
+        request_id: "request-123",
+      }),
     );
     const client = makeClient(fetcher);
 
@@ -34,10 +54,10 @@ describe("Plaid client", () => {
       hostedLinkUrl: "https://secure.plaid.com/hl/link-session",
       expiresAtMs: Date.parse("2026-12-12T00:00:00Z"),
     });
-    const requestBody = JSON.parse(String(fetcher.mock.calls[0][1]?.body));
-    expect(requestBody).toMatchObject({
-      client_id: "plaid-client-id",
-      secret: "plaid-api-secret",
+    expect(fetcher.mock.calls[0][0]).toBe("https://sandbox.plaid.com/link/token/create");
+    expect(requestHeaders(fetcher).get("PLAID-CLIENT-ID")).toBe("plaid-client-id");
+    expect(requestHeaders(fetcher).get("PLAID-SECRET")).toBe("plaid-api-secret");
+    expect(requestBody(fetcher)).toMatchObject({
       client_name: "Common Cents",
       user: { client_user_id: "common-cents-installation" },
       country_codes: ["US"],
@@ -51,95 +71,52 @@ describe("Plaid client", () => {
   });
 
   it("exchanges a public token and returns only the Item ID and access token", async () => {
-    const fetcher = vi.fn<typeof fetch>(
-      async () =>
-        new Response(
-          JSON.stringify({
-            item_id: "item-123",
-            access_token: "access-token",
-          }),
-          { status: 200 },
-        ),
+    const fetcher = vi.fn<typeof fetch>(async () =>
+      Response.json({ item_id: "item-123", access_token: "access-token", request_id: "req" }),
     );
 
     const result = await makeClient(fetcher).exchangePublicToken("public-token");
 
     expect(result).toEqual({ itemId: "item-123", accessToken: "access-token" });
-    expect(fetcher).toHaveBeenCalledWith(
-      "https://sandbox.plaid.com/item/public_token/exchange",
-      expect.objectContaining({ method: "POST" }),
-    );
-    expect(JSON.parse(String(fetcher.mock.calls[0][1]?.body))).toMatchObject({
-      public_token: "public-token",
-    });
+    expect(fetcher.mock.calls[0][0]).toBe("https://sandbox.plaid.com/item/public_token/exchange");
+    expect(requestBody(fetcher)).toEqual({ public_token: "public-token" });
   });
 
-  it("returns the verification key selected by key ID", async () => {
-    const fetcher = vi.fn<typeof fetch>(
-      async () =>
-        new Response(
-          JSON.stringify({
-            key: {
-              alg: "ES256",
-              crv: "P-256",
-              kid: "key-123",
-              kty: "EC",
-              use: "sig",
-              x: "x",
-              y: "y",
-              expired_at: 1_798_000_000,
-            },
-          }),
-          { status: 200 },
-        ),
-    );
-
-    await expect(makeClient(fetcher).getWebhookVerificationKey("key-123")).resolves.toMatchObject({
-      kid: "key-123",
+  it("returns Plaid's typed webhook verification key for the requested key ID", async () => {
+    const key = {
       alg: "ES256",
-      expiredAtMs: 1_798_000_000_000,
-    });
-    expect(JSON.parse(String(fetcher.mock.calls[0][1]?.body))).toMatchObject({ key_id: "key-123" });
+      crv: "P-256",
+      kid: "key-123",
+      kty: "EC",
+      use: "sig",
+      x: "x-coordinate",
+      y: "y-coordinate",
+      created_at: 1_798_000_000,
+      expired_at: 1_798_100_000,
+    };
+    const fetcher = vi.fn<typeof fetch>(async () => Response.json({ key, request_id: "req" }));
+
+    await expect(makeClient(fetcher).getWebhookVerificationKey("key-123")).resolves.toEqual(key);
+    expect(fetcher.mock.calls[0][0]).toBe("https://sandbox.plaid.com/webhook_verification_key/get");
+    expect(requestBody(fetcher)).toEqual({ key_id: "key-123" });
   });
 
-  it("accepts a nullable expiration on the returned JWK", async () => {
-    const fetcher = vi.fn<typeof fetch>(
-      async () =>
-        new Response(
-          JSON.stringify({
-            key: {
-              alg: "ES256",
-              crv: "P-256",
-              kid: "key-123",
-              kty: "EC",
-              use: "sig",
-              x: "x",
-              y: "y",
-              expired_at: null,
-            },
-          }),
-          { status: 200 },
-        ),
-    );
+  it("returns null when Plaid says a webhook verification key is unknown", async () => {
+    const fetcher = vi.fn<typeof fetch>(async () => plaidErrorResponse(400));
 
-    await expect(makeClient(fetcher).getWebhookVerificationKey("key-123")).resolves.toMatchObject({
-      expiredAtMs: null,
-    });
+    await expect(makeClient(fetcher).getWebhookVerificationKey("missing-key")).resolves.toBeNull();
   });
 
-  it("does not expose provider error response bodies", async () => {
-    const fetcher = vi.fn<typeof fetch>(
-      async () =>
-        new Response(JSON.stringify({ error_message: "secret details" }), { status: 400 }),
-    );
+  it("maps a definitive public-token rejection to the fixed application error", async () => {
+    const fetcher = vi.fn<typeof fetch>(async () => plaidErrorResponse(400));
+    const error = makeClient(fetcher).exchangePublicToken("public-token");
 
-    await expect(makeClient(fetcher).exchangePublicToken("public-token")).rejects.toThrow(
-      "Plaid rejected the public token.",
-    );
+    await expect(error).rejects.toBeInstanceOf(PlaidExchangeRejectedError);
+    await expect(error).rejects.toThrow("Plaid rejected the public token.");
   });
 
-  it("treats Plaid rate limits as temporary exchange failures", async () => {
-    const fetcher = vi.fn<typeof fetch>(async () => new Response("", { status: 429 }));
+  it("keeps rate limits as retryable provider failures", async () => {
+    const fetcher = vi.fn<typeof fetch>(async () => plaidErrorResponse(429));
 
     await expect(
       makeClient(fetcher).exchangePublicToken("public-token"),

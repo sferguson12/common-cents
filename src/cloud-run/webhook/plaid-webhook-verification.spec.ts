@@ -1,14 +1,12 @@
 import { createHash, generateKeyPairSync, sign } from "node:crypto";
+import type { Plaid } from "plaid";
 import { describe, expect, it, vi } from "vitest";
-import {
-  verifyPlaidWebhookSignature,
-  type PlaidVerificationKey,
-} from "./plaid-webhook-verification";
+import { verifyPlaidWebhookSignature } from "./plaid-webhook-verification";
 
 const now = 1_800_000_000_000;
 const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
 const jwk = publicKey.export({ format: "jwk" });
-const key: PlaidVerificationKey = {
+const key: Plaid.JwkPublicKey = {
   alg: "ES256",
   crv: "P-256",
   kid: "key-123",
@@ -16,7 +14,8 @@ const key: PlaidVerificationKey = {
   use: "sig",
   x: jwk.x as string,
   y: jwk.y as string,
-  expiredAtMs: null,
+  created_at: Math.floor(now / 1000) - 100,
+  expired_at: null,
 };
 
 function token(rawBody: Uint8Array, issuedAtMs = now - 60_000): string {
@@ -73,7 +72,7 @@ describe("Plaid webhook signature verification", () => {
 
   it("rejects an expired key and malformed signature", async () => {
     const rawBody = Buffer.from("{}");
-    const expiredKey = { ...key, expiredAtMs: now - 1 };
+    const expiredKey = { ...key, expired_at: Math.floor(now / 1000) - 1 };
 
     await expect(
       verifyPlaidWebhookSignature(rawBody, token(rawBody), {

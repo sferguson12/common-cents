@@ -1,10 +1,8 @@
 import { createHash, createPublicKey, timingSafeEqual, verify } from "node:crypto";
-import type { PlaidVerificationKey } from "../shared/plaid-types";
-
-export type { PlaidVerificationKey } from "../shared/plaid-types";
+import type { Plaid } from "plaid";
 
 export type PlaidWebhookVerificationDependencies = {
-  getKey: (keyId: string) => Promise<PlaidVerificationKey | null>;
+  getKey: (keyId: string) => Promise<Plaid.JwkPublicKey | null>;
   now: () => number;
 };
 
@@ -48,7 +46,7 @@ export async function verifyPlaidWebhookSignature(
     key.use !== "sig" ||
     key.x.length === 0 ||
     key.y.length === 0 ||
-    (key.expiredAtMs !== null && key.expiredAtMs <= now)
+    (key.expired_at !== null && key.expired_at * 1000 <= now)
   ) {
     return false;
   }

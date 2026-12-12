@@ -1,22 +1,8 @@
-type SecretVersionMetadata = { name?: unknown; state?: unknown };
-
-export type SecretVersionMetadataClient = {
-  getSecretVersion: (input: {
-    name: string;
-  }) => Promise<readonly [SecretVersionMetadata, ...unknown[]]>;
-};
-
-export type SecretVersionPayloadClient = {
-  accessSecretVersion: (input: {
-    name: string;
-  }) => Promise<
-    readonly [{ payload?: { data?: Uint8Array | string | null } | null }, ...unknown[]]
-  >;
-};
+import type { SecretManagerServiceClient } from "@google-cloud/secret-manager";
 
 export async function accessSecretPayload(
   versionName: string,
-  client: SecretVersionPayloadClient,
+  client: SecretManagerServiceClient,
 ): Promise<string> {
   const [version] = await client.accessSecretVersion({ name: versionName });
   const payload = version.payload?.data;
@@ -26,7 +12,7 @@ export async function accessSecretPayload(
 
 export async function getEnabledSecretVersionName(
   secretName: string,
-  client: SecretVersionMetadataClient,
+  client: SecretManagerServiceClient,
 ): Promise<string | null> {
   try {
     const [version] = await client.getSecretVersion({ name: `${secretName}/versions/latest` });

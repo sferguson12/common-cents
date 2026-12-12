@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { handlePrivateApiRequest, type PrivateApiDependencies } from "./private-api";
+import { handlePrivateApiRequest } from "./private-api";
+import type { PrivateApiRuntime } from "./link-session-service";
 
 const session = {
   status: "waiting_for_link" as const,
@@ -9,7 +10,7 @@ const session = {
   failureReason: null,
 };
 
-function makeDependencies(overrides: Partial<PrivateApiDependencies> = {}): PrivateApiDependencies {
+function makeDependencies(overrides: Partial<PrivateApiRuntime> = {}): PrivateApiRuntime {
   return {
     createSession: vi.fn(async () => ({
       hostedLinkUrl: "https://secure.plaid.com/hl/link-session",

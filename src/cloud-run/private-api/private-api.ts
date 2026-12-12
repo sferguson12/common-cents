@@ -1,12 +1,7 @@
 import type { LinkFailureReason, StoredLinkSession } from "../shared/link-session";
+import type { PrivateApiRuntime } from "./link-session-service";
 
 export type { LinkFailureReason, StoredLinkSession } from "../shared/link-session";
-
-export type PrivateApiDependencies = {
-  createSession: () => Promise<{ hostedLinkUrl: string; sessionRef: string }>;
-  getSession: (sessionRef: string) => Promise<StoredLinkSession | null>;
-  now: () => number;
-};
 
 export type PrivateApiRequest = {
   method: string;
@@ -25,7 +20,7 @@ const processingLimitMs = 30 * 60 * 1000;
 
 export async function handlePrivateApiRequest(
   request: PrivateApiRequest,
-  dependencies: PrivateApiDependencies,
+  dependencies: PrivateApiRuntime,
 ): Promise<PrivateApiResponse> {
   if (request.method === "POST" && request.path === sessionPath) {
     try {

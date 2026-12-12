@@ -1,69 +1,34 @@
-import { createHash } from "node:crypto";
-import { Firestore, Timestamp } from "@google-cloud/firestore";
+import { Firestore } from "@google-cloud/firestore";
 import { SecretManagerServiceClient } from "@google-cloud/secret-manager";
+import { createPlaidApiSecretProvider } from "../shared/secret-manager-plaid-credential";
 import { PlaidClient } from "../shared/plaid-client";
-import {
-  toLinkSessionRecord,
-  toStoredLinkSession,
-  type LinkSessionDocument,
-  type StoredLinkSession,
-} from "../shared/link-session";
-import { accessSecretPayload } from "../shared/secret-versions";
+import { createFirestoreLinkSessionStore } from "./firestore-link-session-store";
+import { createPrivateApiRuntime as createPrivateApiService } from "./link-session-service";
 
-export type PrivateApiRuntime = {
-  createSession: () => Promise<{ hostedLinkUrl: string; sessionRef: string }>;
-  getSession: (sessionRef: string) => Promise<StoredLinkSession | null>;
-  now: () => number;
-};
-
-export function createPrivateApiRuntime(
-  environment: NodeJS.ProcessEnv = process.env,
-): PrivateApiRuntime {
+export function createPrivateApiRuntime(environment: NodeJS.ProcessEnv = process.env) {
   const projectId = requiredEnvironmentValue(environment, "GOOGLE_CLOUD_PROJECT");
   const apiBaseUrl = requiredEnvironmentValue(environment, "PLAID_API_BASE_URL");
   const clientId = requiredEnvironmentValue(environment, "PLAID_CLIENT_ID");
   const secretResource = requiredEnvironmentValue(environment, "PLAID_API_SECRET_RESOURCE");
-  const databaseId = environment.FIRESTORE_DATABASE_ID ?? "(default)";
-  const firestore = new Firestore({ projectId, databaseId });
+  const webhookUrl = requiredEnvironmentValue(environment, "PLAID_WEBHOOK_URL");
+  const firestore = new Firestore({
+    projectId,
+    databaseId: environment.FIRESTORE_DATABASE_ID ?? "(default)",
+  });
   const secretManager = new SecretManagerServiceClient();
   const plaid = new PlaidClient({
     apiBaseUrl,
     clientId,
-    getApiSecret: () => accessSecretPayload(`${secretResource}/versions/latest`, secretManager),
+    getApiSecret: createPlaidApiSecretProvider(secretResource, secretManager),
     fetcher: fetch,
   });
-  const sessions = firestore.collection("linkSessions");
 
-  return {
-    createSession: async () => {
-      const link = await plaid.createHostedLinkToken(
-        requiredEnvironmentValue(environment, "PLAID_WEBHOOK_URL"),
-      );
-      const sessionRef = createHash("sha256").update(link.linkToken).digest("hex");
-      const now = Timestamp.now();
-      const document: LinkSessionDocument = {
-        sessionRef,
-        status: "waiting_for_link",
-        createdAt: now,
-        updatedAt: now,
-        plaidExpiresAt: Timestamp.fromMillis(link.expiresAtMs),
-        expiresAt: Timestamp.fromMillis(link.expiresAtMs + 24 * 60 * 60 * 1000),
-        plaidSessionId: null,
-        firstSuccessAt: null,
-        itemId: null,
-        failureReason: null,
-        cancellationSource: null,
-      };
-      await sessions.doc(sessionRef).create(document);
-      return { hostedLinkUrl: link.hostedLinkUrl, sessionRef };
-    },
-    getSession: async (sessionRef) => {
-      const snapshot = await sessions.doc(sessionRef).get();
-      if (!snapshot.exists) return null;
-      return toStoredLinkSession(toLinkSessionRecord(snapshot.data() as LinkSessionDocument));
-    },
+  return createPrivateApiService({
+    sessions: createFirestoreLinkSessionStore(firestore),
+    createHostedLinkToken: (url) => plaid.createHostedLinkToken(url),
+    webhookUrl,
     now: Date.now,
-  };
+  });
 }
 
 function requiredEnvironmentValue(environment: NodeJS.ProcessEnv, name: string): string {

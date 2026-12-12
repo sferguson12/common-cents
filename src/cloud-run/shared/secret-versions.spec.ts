@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
+import type { SecretManagerServiceClient } from "@google-cloud/secret-manager";
 import { accessSecretPayload, getEnabledSecretVersionName } from "./secret-versions";
+
+function asSecretManagerClient(client: object): SecretManagerServiceClient {
+  return client as SecretManagerServiceClient;
+}
 
 describe("Secret Manager version metadata lookup", () => {
   it("gets the latest version metadata without listing versions", async () => {
@@ -11,7 +16,7 @@ describe("Secret Manager version metadata lookup", () => {
     };
 
     await expect(
-      getEnabledSecretVersionName("projects/example/secrets/item", client),
+      getEnabledSecretVersionName("projects/example/secrets/item", asSecretManagerClient(client)),
     ).resolves.toBe("projects/example/secrets/item/versions/7");
     expect(client.getSecretVersion).toHaveBeenCalledWith({
       name: "projects/example/secrets/item/versions/latest",
@@ -32,10 +37,10 @@ describe("Secret Manager version metadata lookup", () => {
     };
 
     await expect(
-      getEnabledSecretVersionName("projects/example/secrets/item", disabled),
+      getEnabledSecretVersionName("projects/example/secrets/item", asSecretManagerClient(disabled)),
     ).resolves.toBeNull();
     await expect(
-      getEnabledSecretVersionName("projects/example/secrets/item", missing),
+      getEnabledSecretVersionName("projects/example/secrets/item", asSecretManagerClient(missing)),
     ).resolves.toBeNull();
   });
 
@@ -47,7 +52,7 @@ describe("Secret Manager version metadata lookup", () => {
     };
 
     await expect(
-      getEnabledSecretVersionName("projects/example/secrets/item", client),
+      getEnabledSecretVersionName("projects/example/secrets/item", asSecretManagerClient(client)),
     ).rejects.toThrow("service unavailable");
   });
 
@@ -63,7 +68,10 @@ describe("Secret Manager version metadata lookup", () => {
     };
 
     await expect(
-      accessSecretPayload("projects/example/secrets/api/versions/latest", client),
+      accessSecretPayload(
+        "projects/example/secrets/api/versions/latest",
+        asSecretManagerClient(client),
+      ),
     ).resolves.toBe("plaid-api-key");
     expect(client.accessSecretVersion).toHaveBeenCalledWith({
       name: "projects/example/secrets/api/versions/latest",
