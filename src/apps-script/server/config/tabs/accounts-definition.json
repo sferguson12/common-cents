@@ -88,7 +88,6 @@
         "id": "sourceAccountId",
         "header": "Source Account ID",
         "ownership": "input",
-        "numberFormat": "@",
         "widthPixels": 150,
         "horizontalAlignment": "left"
       },
