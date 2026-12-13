@@ -3,6 +3,7 @@ import { SecretManagerServiceClient } from "@google-cloud/secret-manager";
 import { createPlaidApiSecretProvider } from "../shared/secret-manager-plaid-credential";
 import { PlaidClient } from "../shared/plaid-client";
 import { createFirestoreLinkSessionStore } from "./firestore-link-session-store";
+import { createFirestorePlaidItemStore } from "./firestore-plaid-item-store";
 import { createPrivateApiRuntime as createPrivateApiService } from "./link-session-service";
 
 export function createPrivateApiRuntime(environment: NodeJS.ProcessEnv = process.env) {
@@ -25,6 +26,7 @@ export function createPrivateApiRuntime(environment: NodeJS.ProcessEnv = process
 
   return createPrivateApiService({
     sessions: createFirestoreLinkSessionStore(firestore),
+    items: createFirestorePlaidItemStore(firestore),
     createHostedLinkToken: (url) => plaid.createHostedLinkToken(url),
     webhookUrl,
     now: Date.now,

@@ -5,7 +5,7 @@ import type { LinkCompletionDependencies } from "./link-completion";
 
 type SecretDependencies = Pick<
   LinkCompletionDependencies,
-  | "hasEnabledItemVersion"
+  | "readItemAccessToken"
   | "readTemporaryToken"
   | "itemSecretResourceName"
   | "writeItemAccessToken"
@@ -22,8 +22,10 @@ export function createSecretManagerPlaidTokenStore(
     resourceName(`${itemSecretPrefix}${createHash("sha256").update(itemId).digest("hex")}`);
 
   return {
-    hasEnabledItemVersion: async (itemId) =>
-      (await getEnabledSecretVersionName(itemSecretResourceName(itemId), client)) !== null,
+    readItemAccessToken: async (itemId) => {
+      const versionName = await getEnabledSecretVersionName(itemSecretResourceName(itemId), client);
+      return versionName === null ? null : accessSecretPayload(versionName, client);
+    },
     readTemporaryToken: async (secretName) => {
       const versionName = secretName.endsWith("/versions/latest")
         ? secretName

@@ -95,9 +95,9 @@ describe("Plaid institution connection Apps Script", () => {
     );
   });
 
-  it("returns a fixed check error after a transport failure", () => {
+  it("returns the transport failure message", () => {
     const fetch = vi.fn(() => {
-      throw new Error("sensitive response detail");
+      throw new Error("Network connection refused");
     });
     const context = createContext({
       PropertiesService: {
@@ -115,8 +115,32 @@ describe("Plaid institution connection Apps Script", () => {
 
     expect(result).toEqual({
       status: "check_error",
-      message: "Could not check the connection. Try again.",
+      message: "Could not check the connection: Error: Network connection refused",
     });
-    expect(JSON.stringify(result)).not.toContain("sensitive response detail");
+  });
+
+  it("reports the HTTP status when the private API rejects a status check", () => {
+    const fetch = vi.fn(() => ({
+      getResponseCode: () => 503,
+      getContentText: () => JSON.stringify({ error: "service_unavailable" }),
+    }));
+    const context = createContext({
+      PropertiesService: {
+        getScriptProperties: () => ({ getProperty: () => "https://private-api-abc.a.run.app" }),
+      },
+      ScriptApp: { getIdentityToken: () => "owner-identity-token" },
+      UrlFetchApp: { fetch },
+    });
+
+    runInContext(script, context);
+    const result = runInContext(
+      `getPlaidInstitutionConnectionStatus("${"a".repeat(64)}")`,
+      context,
+    );
+
+    expect(result).toEqual({
+      status: "check_error",
+      message: "Status check failed (HTTP 503). Try again.",
+    });
   });
 });

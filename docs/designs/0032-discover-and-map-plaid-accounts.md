@@ -12,8 +12,8 @@ The owner has specified that link completion saves the institution and its accou
 
 ## Owner workflow
 
-1. Open **Common Cents → Map Plaid Accounts…**. The institution dropdown shows one option per saved Item and sorts by institution name. If names match, use the connection date and, if needed, the Item ID to distinguish them. If Plaid supplies no name, show **Unknown institution** with the Item ID and list it after named institutions. If the list is empty, direct the owner to **Connect Plaid Institution…**.
-2. Select an Item to see its saved accounts. Show the account name, mask, type, and subtype when available, such as **Plaid Checking · •••• 0000 · Checking**. Use the official name or account ID as needed to distinguish otherwise identical labels. If the Item has no accounts, show an empty state.
+1. Open **Common Cents → Map Plaid Accounts…**. Label each saved Item by its institution name and sort the dropdown alphabetically by that name. If the list is empty, direct the owner to **Connect Plaid Institution…**.
+2. Select an Item to see its saved accounts. Label each account by its name and show the mask, type, and subtype when available, such as **Plaid Checking · •••• 0000 · Checking**. If the Item has no accounts, show an empty state.
 3. The dialog shows each account's current Common Cents mapping or **Unmapped**. Choose an existing Common Cents account and save. Show its name and institution in the picker and include its Account ID if labels match. If there are no Common Cents accounts, direct the owner to **Add Account…**. If all Accounts rows already have a provider association, explain why there are no available targets.
 4. Apps Script saves the selected association in the sheet and returns the result. Reopening the dialog reads the same provider account data from Firestore and shows the association from Accounts.
 
@@ -48,10 +48,10 @@ Grant `secretmanager.versions.access` to the link worker's existing Item secret 
 
 Reuse the private Cloud Run API and the spreadsheet's existing authenticated Apps Script client. These handlers read the owner's Firestore data and return only the fields needed by the dialog. Client labels are rendered as text. Keep the Item ID in the request body to avoid putting it in the request URL. Responses are JSON with `Cache-Control: no-store`. [Private API identity design](0028-private-cloud-run-hello-endpoint.md), [Cloud Run request logging](https://docs.cloud.google.com/run/docs/logging).
 
-| Request                                                | Successful result                                                                                                                                                     |
-| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /plaid/items`                                     | `{ items: Array<{ itemId: string; institutionName: string \| null; createdAt: string }> }`. Read the saved Items, with `createdAt` serialized in UTC ISO 8601 format. |
-| `POST /plaid/items/accounts` with `{ itemId: string }` | `{ accounts: PlaidAccountSummary[] }`. Read the selected Item's account subcollection.                                                                                |
+| Request                                                | Successful result                                                                              |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| `GET /plaid/items`                                     | `{ items: Array<{ itemId: string; institutionName: string \| null }> }`. Read the saved Items. |
+| `POST /plaid/items/accounts` with `{ itemId: string }` | `{ accounts: PlaidAccountSummary[] }`. Read the selected Item's account subcollection.         |
 
 `PlaidAccountSummary` contains `accountId: string`, `name: string`, `officialName: string | null`, `mask: string | null`, `type: string`, and `subtype: string | null`. For the accounts request, treat `itemId` as a single document ID. Return `400 { error: "invalid_request" }` for malformed input and `404 { error: "not_found" }` when the Item does not exist. A Firestore read failure returns `503 { error: "service_unavailable" }`. The dialog distinguishes a successful empty result from a load error and offers retry on failure.
 

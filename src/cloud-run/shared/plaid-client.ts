@@ -16,6 +16,22 @@ export type HostedLinkToken = {
 
 export type ExchangedPlaidItem = { itemId: string; accessToken: string };
 
+export type PlaidAccountSnapshot = {
+  itemId: string;
+  institutionId: string | null;
+  institutionName: string | null;
+  accounts: PlaidAccountSnapshotAccount[];
+};
+
+export type PlaidAccountSnapshotAccount = {
+  accountId: string;
+  name: string;
+  officialName: string | null;
+  mask: string | null;
+  type: string;
+  subtype: string | null;
+};
+
 export class PlaidClient {
   private readonly client: PlaidSdkClient;
 
@@ -71,6 +87,23 @@ export class PlaidClient {
       }
       throw error;
     }
+  }
+
+  async getAccountSnapshot(accessToken: string): Promise<PlaidAccountSnapshot> {
+    const response = await this.client.accounts.get({ access_token: accessToken });
+    return {
+      itemId: response.item.item_id,
+      institutionId: response.item.institution_id ?? null,
+      institutionName: response.item.institution_name ?? null,
+      accounts: response.accounts.map((account) => ({
+        accountId: account.account_id,
+        name: account.name,
+        officialName: account.official_name,
+        mask: account.mask,
+        type: account.type,
+        subtype: account.subtype,
+      })),
+    };
   }
 
   async getWebhookVerificationKey(keyId: string): Promise<Plaid.JwkPublicKey | null> {

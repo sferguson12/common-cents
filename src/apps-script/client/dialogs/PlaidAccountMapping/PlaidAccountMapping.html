@@ -1,0 +1,28 @@
+<!doctype html>
+<html>
+  <head>
+    <base target="_top" />
+    <!-- SHARED_FONT_LINKS -->
+    <!-- PLAID_ACCOUNT_MAPPING_STYLES -->
+  </head>
+  <body class="plaid-account-mapping-dialog">
+    <main class="plaid-account-mapping-content">
+      <div class="field institution-field">
+        <label for="itemSelect">Connected institution</label>
+        <select id="itemSelect" disabled>
+          <option value="">Loading institutions…</option>
+        </select>
+      </div>
+      <p id="status" role="status" aria-live="polite">Loading connected institutions…</p>
+      <button id="retryButton" type="button" hidden>Retry</button>
+      <section id="accountSection" hidden>
+        <h2>Accounts</h2>
+        <div id="accountList" class="account-list"></div>
+      </section>
+      <footer class="actions">
+        <button id="closeButton" type="button">Close</button>
+      </footer>
+    </main>
+    <!-- PLAID_ACCOUNT_MAPPING_SCRIPT -->
+  </body>
+</html>

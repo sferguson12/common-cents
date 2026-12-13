@@ -117,6 +117,22 @@ describe("PlaidInstitutionConnection dialog", () => {
     expect(elements.hostedLink.hidden).toBe(false);
   });
 
+  it("shows the Apps Script failure message and allows the owner to retry", () => {
+    elements.startButton.listeners.click?.();
+    calls[0].success?.({
+      hostedLinkUrl: "https://secure.plaid.com/hl/link-session",
+      sessionRef: "f".repeat(64),
+    });
+    elements.checkButton.listeners.click?.();
+
+    calls[1].failure?.(new Error("Apps Script could not reach the private API."));
+
+    expect(elements.status.textContent).toBe("Apps Script could not reach the private API.");
+    expect(elements.status.className).toBe("error");
+    expect(elements.checkButton.disabled).toBe(false);
+    expect(elements.checkButton.hidden).toBe(false);
+  });
+
   it("shows a completion message and closes only when Done is clicked", () => {
     elements.startButton.listeners.click?.();
     calls[0].success?.({

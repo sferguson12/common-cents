@@ -17,12 +17,88 @@ function makeDependencies(overrides: Partial<PrivateApiRuntime> = {}): PrivateAp
       sessionRef: "a".repeat(64),
     })),
     getSession: vi.fn(async () => session),
+    listItems: vi.fn(async () => []),
+    getItemAccounts: vi.fn(async () => []),
     now: () => 1_000,
     ...overrides,
   };
 }
 
 describe("private Plaid session API", () => {
+  it("returns saved Items and account snapshots", async () => {
+    const dependencies = makeDependencies({
+      listItems: vi.fn(async () => [
+        {
+          itemId: "item-123",
+          institutionName: "First Platypus Bank",
+        },
+      ]),
+      getItemAccounts: vi.fn(async () => [
+        {
+          accountId: "account-123",
+          name: "Plaid Checking",
+          officialName: "Plaid Gold Standard Checking",
+          mask: "0000",
+          type: "depository",
+          subtype: "checking",
+        },
+      ]),
+    });
+
+    const items = await handlePrivateApiRequest(
+      { method: "GET", path: "/plaid/items", body: "" },
+      dependencies,
+    );
+    const accounts = await handlePrivateApiRequest(
+      {
+        method: "POST",
+        path: "/plaid/items/accounts",
+        body: JSON.stringify({ itemId: "item-123" }),
+      },
+      dependencies,
+    );
+
+    expect(items.statusCode).toBe(200);
+    expect(JSON.parse(items.body)).toEqual({
+      items: [
+        {
+          itemId: "item-123",
+          institutionName: "First Platypus Bank",
+        },
+      ],
+    });
+    expect(accounts.statusCode).toBe(200);
+    expect(JSON.parse(accounts.body)).toEqual({
+      accounts: [
+        {
+          accountId: "account-123",
+          name: "Plaid Checking",
+          officialName: "Plaid Gold Standard Checking",
+          mask: "0000",
+          type: "depository",
+          subtype: "checking",
+        },
+      ],
+    });
+    expect(dependencies.getItemAccounts).toHaveBeenCalledWith("item-123");
+  });
+
+  it("rejects an Item ID that is not one Firestore document ID", async () => {
+    const dependencies = makeDependencies();
+
+    const response = await handlePrivateApiRequest(
+      {
+        method: "POST",
+        path: "/plaid/items/accounts",
+        body: JSON.stringify({ itemId: "parent/child" }),
+      },
+      dependencies,
+    );
+
+    expect(response.statusCode).toBe(400);
+    expect(dependencies.getItemAccounts).not.toHaveBeenCalled();
+  });
+
   it("creates a session without accepting user data and returns only its URL and reference", async () => {
     const dependencies = makeDependencies();
 

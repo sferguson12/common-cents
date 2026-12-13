@@ -43,13 +43,6 @@
         "horizontalAlignment": "left"
       },
       {
-        "id": "source",
-        "header": "Source",
-        "ownership": "input",
-        "widthPixels": 100,
-        "horizontalAlignment": "left"
-      },
-      {
         "id": "type",
         "header": "Type",
         "ownership": "input",
@@ -73,6 +66,13 @@
       {
         "id": "visibility",
         "header": "Visibility",
+        "ownership": "input",
+        "widthPixels": 100,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "source",
+        "header": "Source",
         "ownership": "input",
         "widthPixels": 100,
         "horizontalAlignment": "left"

@@ -7,6 +7,7 @@ resource "google_project_iam_custom_role" "api_firestore" {
     "datastore.databases.get",
     "datastore.entities.create",
     "datastore.entities.get",
+    "datastore.entities.list",
   ]
 
   depends_on = [google_project_service.required]
@@ -100,9 +101,10 @@ resource "google_project_iam_custom_role" "link_task_item_secrets" {
   project     = var.project_id
   role_id     = "commonCentsPlaidLinkTaskItemSecrets"
   title       = "Common Cents Plaid Link task Item-token secrets"
-  description = "Create and write durable Item access-token secrets."
+  description = "Read and write durable Item access-token secrets."
   permissions = [
     "secretmanager.secrets.get",
+    "secretmanager.versions.access",
     "secretmanager.versions.add",
     "secretmanager.versions.get",
   ]

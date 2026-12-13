@@ -12,7 +12,11 @@ http("privateApi", async (request, response) => {
     return;
   }
   const result = await handlePlaidApiRequest(
-    { method: request.method ?? "", path: request.path, body: "" },
+    {
+      method: request.method ?? "",
+      path: request.path,
+      body: typeof request.body === "string" ? request.body : JSON.stringify(request.body ?? null),
+    },
     runtime,
   );
   send(response, result.statusCode, result.headers, result.body);

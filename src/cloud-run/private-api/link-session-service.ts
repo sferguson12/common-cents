@@ -5,7 +5,23 @@ import type { StoredLinkSession } from "../shared/link-session";
 export type PrivateApiRuntime = {
   createSession: () => Promise<{ hostedLinkUrl: string; sessionRef: string }>;
   getSession: (sessionRef: string) => Promise<StoredLinkSession | null>;
+  listItems: () => Promise<PrivateApiItem[]>;
+  getItemAccounts: (itemId: string) => Promise<PrivateApiItemAccount[] | null>;
   now: () => number;
+};
+
+export type PrivateApiItem = {
+  itemId: string;
+  institutionName: string | null;
+};
+
+export type PrivateApiItemAccount = {
+  accountId: string;
+  name: string;
+  officialName: string | null;
+  mask: string | null;
+  type: string;
+  subtype: string | null;
 };
 
 export type NewPrivateApiLinkSession = {
@@ -20,8 +36,14 @@ export type PrivateApiLinkSessionStore = {
   get: PrivateApiRuntime["getSession"];
 };
 
+export type PrivateApiItemStore = {
+  listItems: PrivateApiRuntime["listItems"];
+  getItemAccounts: PrivateApiRuntime["getItemAccounts"];
+};
+
 export type PrivateApiRuntimeOptions = {
   sessions: PrivateApiLinkSessionStore;
+  items: PrivateApiItemStore;
   createHostedLinkToken: (webhookUrl: string) => Promise<HostedLinkToken>;
   webhookUrl: string;
   now: () => number;
@@ -42,6 +64,8 @@ export function createPrivateApiRuntime(options: PrivateApiRuntimeOptions): Priv
       return { hostedLinkUrl: link.hostedLinkUrl, sessionRef };
     },
     getSession: options.sessions.get,
+    listItems: options.items.listItems,
+    getItemAccounts: options.items.getItemAccounts,
     now: options.now,
   };
 }

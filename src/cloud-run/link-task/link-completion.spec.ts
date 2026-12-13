@@ -1,12 +1,29 @@
 import { describe, expect, it, vi } from "vitest";
 import { handleLinkCompletionTask, type LinkCompletionDependencies } from "./link-completion";
 import type { LinkTaskSession } from "../shared/link-session";
+import type { PlaidAccountSnapshot } from "../shared/plaid-client";
 
 const processingSession: LinkTaskSession = {
   status: "processing",
   plaidSessionId: "plaid-session-123",
   itemId: null,
   expiresAtMs: 50_000,
+};
+
+const accountSnapshot: PlaidAccountSnapshot = {
+  itemId: "item-123",
+  institutionId: "ins-123",
+  institutionName: "First Platypus Bank",
+  accounts: [
+    {
+      accountId: "account-123",
+      name: "Plaid Checking",
+      officialName: "Plaid Gold Standard Checking",
+      mask: "0000",
+      type: "depository",
+      subtype: "checking",
+    },
+  ],
 };
 
 function makeDependencies(
@@ -16,12 +33,13 @@ function makeDependencies(
     projectId: "common-cents-517203",
     linkSecretPrefix: "plaid-sandbox-link-",
     getSession: vi.fn(async () => processingSession),
-    hasEnabledItemVersion: vi.fn(async () => false),
+    readItemAccessToken: vi.fn(async () => null),
     readTemporaryToken: vi.fn(async () => "public-token-value"),
     exchangePublicToken: vi.fn(async () => ({
       itemId: "item-123",
       accessToken: "access-token-value",
     })),
+    getAccountSnapshot: vi.fn(async () => accountSnapshot),
     itemSecretResourceName: vi.fn(
       (itemId: string) => `projects/common-cents-517203/secrets/item-${itemId}`,
     ),
@@ -42,26 +60,32 @@ const task = {
 };
 
 describe("Plaid Link completion task", () => {
-  it("resumes from the enabled Item secret version without reading or exchanging a token", async () => {
+  it("resumes snapshot capture from the saved Item token without exchanging a public token", async () => {
     const dependencies = makeDependencies({
       getSession: vi.fn(async () => ({ ...processingSession, itemId: "item-123" })),
-      hasEnabledItemVersion: vi.fn(async () => true),
+      readItemAccessToken: vi.fn(async () => "saved-access-token"),
     });
 
     const response = await handleLinkCompletionTask({ body: task, retryCount: 0 }, dependencies);
 
     expect(response.statusCode).toBe(204);
+    expect(dependencies.readItemAccessToken).toHaveBeenCalledWith("item-123");
     expect(dependencies.readTemporaryToken).not.toHaveBeenCalled();
     expect(dependencies.exchangePublicToken).not.toHaveBeenCalled();
-    expect(dependencies.completeSession).toHaveBeenCalledWith("a".repeat(64), "item-123");
+    expect(dependencies.getAccountSnapshot).toHaveBeenCalledWith("saved-access-token");
+    expect(dependencies.completeSession).toHaveBeenCalledWith("a".repeat(64), accountSnapshot);
     expect(dependencies.deleteTemporarySecret).toHaveBeenCalledWith(task.temporarySecretName);
   });
 
-  it("checkpoints the Item ID, stores its token, then completes the session", async () => {
+  it("checkpoints the Item ID and stores its token before capturing and completing the snapshot", async () => {
     const order: string[] = [];
     const dependencies = makeDependencies({
       checkpointItemId: vi.fn(async () => void order.push("checkpoint")),
       writeItemAccessToken: vi.fn(async () => void order.push("secret")),
+      getAccountSnapshot: vi.fn(async () => {
+        order.push("snapshot");
+        return accountSnapshot;
+      }),
       completeSession: vi.fn(async () => {
         order.push("complete");
         return "completed" as const;
@@ -72,7 +96,8 @@ describe("Plaid Link completion task", () => {
     const response = await handleLinkCompletionTask({ body: task, retryCount: 0 }, dependencies);
 
     expect(response.statusCode).toBe(204);
-    expect(order).toEqual(["checkpoint", "secret", "complete", "cleanup"]);
+    expect(order).toEqual(["checkpoint", "secret", "snapshot", "complete", "cleanup"]);
+    expect(dependencies.completeSession).toHaveBeenCalledWith("a".repeat(64), accountSnapshot);
   });
 
   it("returns a retryable response after a temporary storage error before the final attempt", async () => {
@@ -89,23 +114,24 @@ describe("Plaid Link completion task", () => {
     expect(dependencies.markFailure).not.toHaveBeenCalled();
   });
 
-  it("does not exchange again when an Item ID is checkpointed but version metadata is uncertain", async () => {
+  it("does not exchange again when an Item ID is checkpointed but its token is unavailable", async () => {
     const dependencies = makeDependencies({
       getSession: vi.fn(async () => ({ ...processingSession, itemId: "item-123" })),
-      hasEnabledItemVersion: vi.fn(async () => false),
+      readItemAccessToken: vi.fn(async () => null),
     });
 
     const response = await handleLinkCompletionTask({ body: task, retryCount: 0 }, dependencies);
 
     expect(response.statusCode).toBe(503);
+    expect(dependencies.readItemAccessToken).toHaveBeenCalledWith("item-123");
     expect(dependencies.readTemporaryToken).not.toHaveBeenCalled();
     expect(dependencies.exchangePublicToken).not.toHaveBeenCalled();
   });
 
-  it("keeps the session processing after the final attempt cannot confirm an Item version", async () => {
+  it("keeps the session unresolved after the final attempt cannot read an Item token", async () => {
     const dependencies = makeDependencies({
       getSession: vi.fn(async () => ({ ...processingSession, itemId: "item-123" })),
-      hasEnabledItemVersion: vi.fn(async () => false),
+      readItemAccessToken: vi.fn(async () => null),
     });
 
     const response = await handleLinkCompletionTask({ body: task, retryCount: 2 }, dependencies);
@@ -113,6 +139,18 @@ describe("Plaid Link completion task", () => {
     expect(response.statusCode).toBe(503);
     expect(dependencies.markFailure).not.toHaveBeenCalled();
     expect(dependencies.exchangePublicToken).not.toHaveBeenCalled();
+  });
+
+  it("does not complete a session when Plaid returns a different Item snapshot", async () => {
+    const dependencies = makeDependencies({
+      getAccountSnapshot: vi.fn(async () => ({ ...accountSnapshot, itemId: "other-item" })),
+    });
+
+    const response = await handleLinkCompletionTask({ body: task, retryCount: 0 }, dependencies);
+
+    expect(response.statusCode).toBe(503);
+    expect(dependencies.completeSession).not.toHaveBeenCalled();
+    expect(dependencies.markFailure).not.toHaveBeenCalled();
   });
 
   it("keeps the session unresolved if the final Item token write result is ambiguous", async () => {
