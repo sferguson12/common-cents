@@ -1,6 +1,6 @@
-# Common Cents
+<img src="assets/images/common-cents-logo.png" align="right" width="200" alt="Common Cents logo">
 
-<img src="assets/images/logo.png" align="right" width="200" alt="Common Cents logo">
+# Common Cents
 
 Common Cents is a self-hosted, Google Sheets-based personal finance management project built around a simple idea: spend less than you earn. It aims to make it easier to understand where money goes and manage personal finances, supporting the path toward financial independence.
 
