@@ -113,9 +113,9 @@ checkButton.addEventListener("click", () => {
       checkButton.disabled = false;
       showStatus(result);
     })
-    .withFailureHandler(() => {
+    .withFailureHandler((error) => {
       checkButton.disabled = false;
-      showMessage("Could not check the connection. Try again.", true);
+      showMessage(error.message || "Could not check the connection. Try again.", true);
     })
     .getPlaidInstitutionConnectionStatus(sessionRef);
 });

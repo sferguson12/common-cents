@@ -82,6 +82,50 @@ describe("Plaid SDK adapter", () => {
     expect(requestBody(fetcher)).toEqual({ public_token: "public-token" });
   });
 
+  it("captures institution metadata and account identity fields from one accounts request", async () => {
+    const fetcher = vi.fn<typeof fetch>(async () =>
+      Response.json({
+        item: {
+          item_id: "item-123",
+          institution_id: "ins-123",
+          institution_name: "First Platypus Bank",
+        },
+        accounts: [
+          {
+            account_id: "account-123",
+            name: "Plaid Checking",
+            official_name: "Plaid Gold Standard Checking",
+            mask: "0000",
+            type: "depository",
+            subtype: "checking",
+            balances: { current: 10, available: 5 },
+          },
+        ],
+        request_id: "req-123",
+      }),
+    );
+
+    const result = await makeClient(fetcher).getAccountSnapshot("access-token");
+
+    expect(fetcher.mock.calls[0][0]).toBe("https://sandbox.plaid.com/accounts/get");
+    expect(requestBody(fetcher)).toEqual({ access_token: "access-token" });
+    expect(result).toEqual({
+      itemId: "item-123",
+      institutionId: "ins-123",
+      institutionName: "First Platypus Bank",
+      accounts: [
+        {
+          accountId: "account-123",
+          name: "Plaid Checking",
+          officialName: "Plaid Gold Standard Checking",
+          mask: "0000",
+          type: "depository",
+          subtype: "checking",
+        },
+      ],
+    });
+  });
+
   it("returns Plaid's typed webhook verification key for the requested key ID", async () => {
     const key = {
       alg: "ES256",

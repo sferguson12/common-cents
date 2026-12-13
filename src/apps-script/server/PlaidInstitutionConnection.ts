@@ -61,8 +61,12 @@ function getPlaidInstitutionConnectionStatus(sessionRef: string): PlaidConnectio
       muteHttpExceptions: true,
     });
     if (response.getResponseCode() === 404) return { status: "unconfirmed" };
-    if (response.getResponseCode() !== 200) {
-      return { status: "check_error", message: PLAID_CONNECTION_CHECK_ERROR };
+    const statusCode = response.getResponseCode();
+    if (statusCode !== 200) {
+      return {
+        status: "check_error",
+        message: `Status check failed (HTTP ${statusCode}). Try again.`,
+      };
     }
     return (
       parsePlaidConnectionStatus_(response.getContentText()) ?? {
@@ -70,8 +74,11 @@ function getPlaidInstitutionConnectionStatus(sessionRef: string): PlaidConnectio
         message: PLAID_CONNECTION_CHECK_ERROR,
       }
     );
-  } catch {
-    return { status: "check_error", message: PLAID_CONNECTION_CHECK_ERROR };
+  } catch (error) {
+    return {
+      status: "check_error",
+      message: `Could not check the connection: ${String(error)}`,
+    };
   }
 }
 

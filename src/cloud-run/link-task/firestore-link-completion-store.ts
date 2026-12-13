@@ -6,12 +6,25 @@ import {
   type LinkTaskSession,
 } from "../shared/link-session";
 import type { LinkCompletionDependencies } from "./link-completion";
+import type { PlaidAccountSnapshot } from "../shared/plaid-client";
 
 type ItemDocument = {
   itemId: string;
-  environment: "sandbox";
-  secretName: string;
+  institutionId: string | null;
+  institutionName: string | null;
+  linkSessionId: string;
+  secretResourceName: string;
   createdAt: Timestamp;
+};
+
+type AccountDocument = {
+  accountId: string;
+  name: string;
+  officialName: string | null;
+  mask: string | null;
+  type: string;
+  subtype: string | null;
+  refreshedAt: Timestamp;
 };
 
 type FirestoreDependencies = Pick<
@@ -41,13 +54,14 @@ export function createFirestoreLinkCompletionStore(
     },
     getItemRecordSecretName: async (itemId) => {
       const snapshot = await items.doc(itemId).get();
-      return snapshot.exists ? (snapshot.data() as ItemDocument).secretName : null;
+      return snapshot.exists ? (snapshot.data() as ItemDocument).secretResourceName : null;
     },
     checkpointItemId: async (sessionRef, itemId) => {
       await sessions.doc(sessionRef).update({ itemId, updatedAt: Timestamp.now() });
     },
-    completeSession: async (sessionRef, itemId) => {
-      const secretName = itemSecretResourceName(itemId);
+    completeSession: async (sessionRef, snapshot: PlaidAccountSnapshot) => {
+      const { itemId } = snapshot;
+      const secretResourceName = itemSecretResourceName(itemId);
       const sessionReference = sessions.doc(sessionRef);
       const itemReference = items.doc(itemId);
       return firestore.runTransaction(async (transaction) => {
@@ -59,19 +73,31 @@ export function createFirestoreLinkCompletionStore(
         if (session.status !== "processing") return "conflict";
         if (
           itemSnapshot.exists &&
-          (itemSnapshot.data() as ItemDocument).secretName !== secretName
+          (itemSnapshot.data() as ItemDocument).secretResourceName !== secretResourceName
         ) {
           return "conflict";
         }
+        const linkSessionId = session.plaidSessionId;
+        if (linkSessionId === null) return "conflict";
         const now = Timestamp.now();
-        if (!itemSnapshot.exists) {
-          const item: ItemDocument = {
-            itemId,
-            environment: "sandbox",
-            secretName,
-            createdAt: now,
+        const item: ItemDocument = {
+          itemId,
+          institutionId: snapshot.institutionId,
+          institutionName: snapshot.institutionName,
+          linkSessionId,
+          secretResourceName,
+          createdAt: now,
+        };
+        transaction.set(itemReference, item);
+        for (const account of snapshot.accounts) {
+          const accountDocument: AccountDocument = {
+            ...account,
+            refreshedAt: now,
           };
-          transaction.create(itemReference, item);
+          transaction.set(
+            itemReference.collection("accounts").doc(account.accountId),
+            accountDocument,
+          );
         }
         transaction.update(sessionReference, { status: "succeeded", updatedAt: now, itemId });
         return "completed";

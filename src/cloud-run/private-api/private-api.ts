@@ -16,12 +16,36 @@ export type PrivateApiResponse = {
 };
 
 const sessionPath = "/plaid/link-sessions";
+const itemPath = "/plaid/items";
+const itemAccountsPath = "/plaid/items/accounts";
 const processingLimitMs = 30 * 60 * 1000;
 
 export async function handlePrivateApiRequest(
   request: PrivateApiRequest,
   dependencies: PrivateApiRuntime,
 ): Promise<PrivateApiResponse> {
+  if (request.method === "GET" && request.path === itemPath) {
+    try {
+      return jsonResponse(200, { items: await dependencies.listItems() });
+    } catch (error) {
+      logFirestoreReadFailure("Item list", error);
+      return jsonResponse(503, { error: "service_unavailable" });
+    }
+  }
+
+  if (request.method === "POST" && request.path === itemAccountsPath) {
+    const itemId = parseItemAccountsRequest(request.body);
+    if (itemId === null) return jsonResponse(400, { error: "invalid_request" });
+    try {
+      const accounts = await dependencies.getItemAccounts(itemId);
+      if (accounts === null) return jsonResponse(404, { error: "not_found" });
+      return jsonResponse(200, { accounts });
+    } catch (error) {
+      logFirestoreReadFailure("Item accounts", error);
+      return jsonResponse(503, { error: "service_unavailable" });
+    }
+  }
+
   if (request.method === "POST" && request.path === sessionPath) {
     try {
       const result = await dependencies.createSession();
@@ -52,6 +76,23 @@ export async function handlePrivateApiRequest(
     return jsonResponse(404, { error: "not_found" });
   }
   return jsonResponse(400, { error: "invalid_request" });
+}
+
+function parseItemAccountsRequest(body: string): string | null {
+  let value: unknown;
+  try {
+    value = JSON.parse(body);
+  } catch {
+    return null;
+  }
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
+  const itemId = (value as Record<string, unknown>).itemId;
+  return typeof itemId === "string" && itemId.length > 0 && !itemId.includes("/") ? itemId : null;
+}
+
+function logFirestoreReadFailure(operation: string, error: unknown): void {
+  const code = (error as { code?: number | string }).code;
+  console.error(`Firestore ${operation} read failed (code ${code ?? "unknown"}).`);
 }
 
 function toPublicStatus(

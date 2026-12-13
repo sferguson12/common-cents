@@ -6,6 +6,7 @@ function onOpen(): void {
     .addItem("Import CSV…", "showCsvImportDialog")
     .addItem("Add Account…", "showAccountCreationDialog")
     .addItem("Connect Plaid Institution…", "showPlaidInstitutionConnectionDialog")
+    .addItem("Map Plaid Accounts…", "showPlaidAccountMappingDialog")
     .addItem("Initialize spreadsheet…", "showSpreadsheetInitializationDialog")
     .addToUi();
 }

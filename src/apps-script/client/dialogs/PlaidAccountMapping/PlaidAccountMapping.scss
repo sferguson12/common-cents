@@ -1,0 +1,67 @@
+@use "shared";
+
+.plaid-account-mapping-dialog {
+  height: 100%;
+  padding: 1rem;
+  overflow-y: auto;
+
+  .plaid-account-mapping-content {
+    display: flex;
+    min-height: 100%;
+    flex-direction: column;
+    gap: 0.9rem;
+  }
+
+  .account-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .account-row {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    padding: 0.75rem;
+    border: 1px solid shared.$color-border;
+    border-radius: 4px;
+  }
+
+  .account-row-header {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .account-details,
+  .mapped-account {
+    margin: 0;
+  }
+
+  .account-mapping-controls {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.5rem;
+  }
+
+  .account-mapping-controls .field {
+    flex: 1;
+  }
+
+  .account-mapping-controls button {
+    flex: 0 0 auto;
+  }
+
+  h2 {
+    margin: 0;
+  }
+
+  #status {
+    margin: 0;
+  }
+
+  footer.actions {
+    margin-top: auto;
+    padding-top: 0.5rem;
+  }
+}

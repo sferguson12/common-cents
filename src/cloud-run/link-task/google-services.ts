@@ -38,6 +38,7 @@ export function createLinkTaskDependencies(
     ...createFirestoreLinkCompletionStore(firestore, itemSecrets.itemSecretResourceName),
     ...itemSecrets,
     exchangePublicToken: (publicToken) => plaid.exchangePublicToken(publicToken),
+    getAccountSnapshot: (accessToken) => plaid.getAccountSnapshot(accessToken),
     now: Date.now,
   };
 }

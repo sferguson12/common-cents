@@ -68,6 +68,7 @@ The following objectives guide future discussions; they do not authorize impleme
 
 - Derive functionality from explicit requirements, not assumptions about what a personal finance platform should provide.
 - Discuss architectural and design decisions before implementing them. Obtain human approval before implementing architectural decisions.
+- Delegate all architecture and design work, including design discussions, reviews, and revisions, to the `architect` subagent. The primary agent routes the user's requirements and feedback to the architect and relays its results; it must not independently author or revise design proposals.
 - Clearly distinguish established requirements and approved decisions from proposed designs.
 - Explicitly identify assumptions, uncertainties, and unresolved decisions.
 - Write design documents in clear, direct language for readers who may not know this codebase or its cloud services. Explain technical terms when they first appear, describe the end-to-end flow before detailed service behavior, and use short sections, paragraphs, lists, or tables to make decisions easy to follow. Keep contracts, security boundaries, failure behavior, assumptions, and unresolved decisions precise; do not hide them in jargon-heavy prose.
@@ -87,6 +88,7 @@ The following objectives guide future discussions; they do not authorize impleme
 
 - Work through implementation decisions one step at a time.
 - For TypeScript behavior changes, write or update the colocated Vitest spec first, run it and confirm it fails for the expected behavior, then change the implementation and rerun the spec and full suite.
+- Never mock or test logging in unit tests.
 - TypeScript API contracts must describe the expected payload with precise property types and literal unions. Do not use `unknown` or optional properties to weaken the declared contract. Add runtime validation only for requirements at an actual input boundary; keep it separate from the declared contract and do not add checks for hypothetical misuse.
 - Keep changes narrowly scoped to the requested task. Do not expand scope without approval.
 - Follow established project conventions as they emerge.

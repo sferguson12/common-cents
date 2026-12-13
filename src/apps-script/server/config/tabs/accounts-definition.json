@@ -43,13 +43,6 @@
         "horizontalAlignment": "left"
       },
       {
-        "id": "source",
-        "header": "Source",
-        "ownership": "input",
-        "widthPixels": 100,
-        "horizontalAlignment": "left"
-      },
-      {
         "id": "type",
         "header": "Type",
         "ownership": "input",
@@ -78,6 +71,13 @@
         "horizontalAlignment": "left"
       },
       {
+        "id": "source",
+        "header": "Source",
+        "ownership": "input",
+        "widthPixels": 100,
+        "horizontalAlignment": "left"
+      },
+      {
         "id": "sourceConnectionId",
         "header": "Source Connection ID",
         "ownership": "input",
@@ -88,7 +88,6 @@
         "id": "sourceAccountId",
         "header": "Source Account ID",
         "ownership": "input",
-        "numberFormat": "@",
         "widthPixels": 150,
         "horizontalAlignment": "left"
       },

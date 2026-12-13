@@ -1,3 +1,4 @@
+import type { PlaidAccountSnapshot } from "../shared/plaid-client";
 import type { LinkFailureReason, LinkTaskSession } from "../shared/link-session";
 import { PlaidExchangeRejectedError } from "../shared/plaid-errors";
 
@@ -7,14 +8,18 @@ export type LinkCompletionDependencies = {
   projectId: string;
   linkSecretPrefix: string;
   getSession: (sessionRef: string) => Promise<LinkTaskSession | null>;
-  hasEnabledItemVersion: (itemId: string) => Promise<boolean>;
+  readItemAccessToken: (itemId: string) => Promise<string | null>;
   readTemporaryToken: (secretName: string) => Promise<string>;
   exchangePublicToken: (publicToken: string) => Promise<{ itemId: string; accessToken: string }>;
+  getAccountSnapshot: (accessToken: string) => Promise<PlaidAccountSnapshot>;
   itemSecretResourceName: (itemId: string) => string;
   getItemRecordSecretName: (itemId: string) => Promise<string | null>;
   checkpointItemId: (sessionRef: string, itemId: string) => Promise<void>;
   writeItemAccessToken: (itemId: string, accessToken: string) => Promise<void>;
-  completeSession: (sessionRef: string, itemId: string) => Promise<"completed" | "conflict">;
+  completeSession: (
+    sessionRef: string,
+    snapshot: PlaidAccountSnapshot,
+  ) => Promise<"completed" | "conflict">;
   markFailure: (sessionRef: string, reason: LinkFailureReason) => Promise<void>;
   deleteTemporarySecret: (secretName: string) => Promise<void>;
   now: () => number;
@@ -74,19 +79,23 @@ export async function handleLinkCompletionTask(
   if (session.status !== "processing") return response(204, "");
 
   try {
-    let itemId = session.itemId;
-    if (itemId !== null) {
+    let itemId: string;
+    let accessToken: string;
+    if (session.itemId !== null) {
+      itemId = session.itemId;
       if (!(await itemRecordIsCompatible(itemId, dependencies))) {
         await dependencies.markFailure(request.body.sessionRef, "processing_failed");
         return response(204, "");
       }
-      let hasSavedToken: boolean;
       try {
-        hasSavedToken = await dependencies.hasEnabledItemVersion(itemId);
+        const storedAccessToken = await dependencies.readItemAccessToken(itemId);
+        if (storedAccessToken === null) {
+          return response(503, "Processing is temporarily unavailable.");
+        }
+        accessToken = storedAccessToken;
       } catch {
         return response(503, "Processing is temporarily unavailable.");
       }
-      if (!hasSavedToken) return response(503, "Processing is temporarily unavailable.");
     } else {
       let publicToken: string;
       try {
@@ -96,6 +105,7 @@ export async function handleLinkCompletionTask(
       }
       const exchanged = await dependencies.exchangePublicToken(publicToken);
       itemId = exchanged.itemId;
+      accessToken = exchanged.accessToken;
       if (!(await itemRecordIsCompatible(itemId, dependencies))) {
         await dependencies.markFailure(request.body.sessionRef, "processing_failed");
         return response(204, "");
@@ -107,10 +117,12 @@ export async function handleLinkCompletionTask(
         return response(503, "Processing is temporarily unavailable.");
       }
     }
-    if (itemId === null)
+    const snapshot = await dependencies.getAccountSnapshot(accessToken);
+    if (snapshot.itemId !== itemId) {
       return await retryOrFail(request.body.sessionRef, request.retryCount, dependencies);
+    }
 
-    const completion = await dependencies.completeSession(request.body.sessionRef, itemId);
+    const completion = await dependencies.completeSession(request.body.sessionRef, snapshot);
     if (completion === "conflict") {
       await dependencies.markFailure(request.body.sessionRef, "processing_failed");
       return response(204, "");
