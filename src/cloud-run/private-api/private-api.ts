@@ -27,7 +27,8 @@ export async function handlePrivateApiRequest(
   if (request.method === "GET" && request.path === itemPath) {
     try {
       return jsonResponse(200, { items: await dependencies.listItems() });
-    } catch {
+    } catch (error) {
+      logFirestoreReadFailure("Item list", error);
       return jsonResponse(503, { error: "service_unavailable" });
     }
   }
@@ -39,7 +40,8 @@ export async function handlePrivateApiRequest(
       const accounts = await dependencies.getItemAccounts(itemId);
       if (accounts === null) return jsonResponse(404, { error: "not_found" });
       return jsonResponse(200, { accounts });
-    } catch {
+    } catch (error) {
+      logFirestoreReadFailure("Item accounts", error);
       return jsonResponse(503, { error: "service_unavailable" });
     }
   }
@@ -86,6 +88,11 @@ function parseItemAccountsRequest(body: string): string | null {
   if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
   const itemId = (value as Record<string, unknown>).itemId;
   return typeof itemId === "string" && itemId.length > 0 && !itemId.includes("/") ? itemId : null;
+}
+
+function logFirestoreReadFailure(operation: string, error: unknown): void {
+  const code = (error as { code?: number | string }).code;
+  console.error(`Firestore ${operation} read failed (code ${code ?? "unknown"}).`);
 }
 
 function toPublicStatus(

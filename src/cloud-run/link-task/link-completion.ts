@@ -79,19 +79,21 @@ export async function handleLinkCompletionTask(
   if (session.status !== "processing") return response(204, "");
 
   try {
-    let itemId = session.itemId;
-    let accessToken: string | null = null;
-    if (itemId !== null) {
+    let itemId: string;
+    let accessToken: string;
+    if (session.itemId !== null) {
+      itemId = session.itemId;
       if (!(await itemRecordIsCompatible(itemId, dependencies))) {
         await dependencies.markFailure(request.body.sessionRef, "processing_failed");
         return response(204, "");
       }
       try {
-        accessToken = await dependencies.readItemAccessToken(itemId);
+        const storedAccessToken = await dependencies.readItemAccessToken(itemId);
+        if (storedAccessToken === null) {
+          return response(503, "Processing is temporarily unavailable.");
+        }
+        accessToken = storedAccessToken;
       } catch {
-        return response(503, "Processing is temporarily unavailable.");
-      }
-      if (accessToken === null) {
         return response(503, "Processing is temporarily unavailable.");
       }
     } else {
@@ -114,12 +116,6 @@ export async function handleLinkCompletionTask(
       } catch {
         return response(503, "Processing is temporarily unavailable.");
       }
-    }
-    if (itemId === null)
-      return await retryOrFail(request.body.sessionRef, request.retryCount, dependencies);
-
-    if (accessToken === null) {
-      return await retryOrFail(request.body.sessionRef, request.retryCount, dependencies);
     }
     const snapshot = await dependencies.getAccountSnapshot(accessToken);
     if (snapshot.itemId !== itemId) {

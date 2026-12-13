@@ -88,6 +88,7 @@ The following objectives guide future discussions; they do not authorize impleme
 
 - Work through implementation decisions one step at a time.
 - For TypeScript behavior changes, write or update the colocated Vitest spec first, run it and confirm it fails for the expected behavior, then change the implementation and rerun the spec and full suite.
+- Never mock or test logging in unit tests.
 - TypeScript API contracts must describe the expected payload with precise property types and literal unions. Do not use `unknown` or optional properties to weaken the declared contract. Add runtime validation only for requirements at an actual input boundary; keep it separate from the declared contract and do not add checks for hypothetical misuse.
 - Keep changes narrowly scoped to the requested task. Do not expand scope without approval.
 - Follow established project conventions as they emerge.

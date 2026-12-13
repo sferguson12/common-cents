@@ -208,4 +208,40 @@ describe("private Plaid session API", () => {
     expect(response.headers["Cache-Control"]).toBe("no-store");
     expect(response.body).not.toContain("sensitive provider response");
   });
+
+  it("returns a generic service error when the Firestore Item list read fails", async () => {
+    const dependencies = makeDependencies({
+      listItems: vi.fn(async () => {
+        throw Object.assign(new Error("private Firestore details"), { code: 7 });
+      }),
+    });
+
+    const response = await handlePrivateApiRequest(
+      { method: "GET", path: "/plaid/items", body: "" },
+      dependencies,
+    );
+
+    expect(response.statusCode).toBe(503);
+    expect(JSON.parse(response.body)).toEqual({ error: "service_unavailable" });
+  });
+
+  it("returns a generic service error when the Firestore account read fails", async () => {
+    const dependencies = makeDependencies({
+      getItemAccounts: vi.fn(async () => {
+        throw Object.assign(new Error("private account details"), { code: 7 });
+      }),
+    });
+
+    const response = await handlePrivateApiRequest(
+      {
+        method: "POST",
+        path: "/plaid/items/accounts",
+        body: JSON.stringify({ itemId: "item-123" }),
+      },
+      dependencies,
+    );
+
+    expect(response.statusCode).toBe(503);
+    expect(JSON.parse(response.body)).toEqual({ error: "service_unavailable" });
+  });
 });
