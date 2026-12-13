@@ -1,0 +1,20 @@
+{
+  "name": "common-cents-plaid-link-task",
+  "version": "1.0.0",
+  "private": true,
+  "main": "dist/link-task/index.js",
+  "scripts": {
+    "build": "rm -rf dist && tsc --project tsconfig.json",
+    "gcp-build": "tsc --project tsconfig.json"
+  },
+  "dependencies": {
+    "@google-cloud/firestore": "^9.4.1",
+    "@google-cloud/functions-framework": "^3.4.6",
+    "@google-cloud/secret-manager": "^8.1.0",
+    "plaid": "^52.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.0.0",
+    "typescript": "^6.0.3"
+  }
+}

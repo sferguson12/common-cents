@@ -1,0 +1,85 @@
+import { Plaid, PlaidClient as PlaidSdkClient, PlaidError } from "plaid";
+import { PlaidExchangeRejectedError } from "./plaid-errors";
+
+export type PlaidClientOptions = {
+  apiBaseUrl: string;
+  clientId: string;
+  getApiSecret: () => Promise<string>;
+  fetcher: typeof fetch;
+};
+
+export type HostedLinkToken = {
+  linkToken: string;
+  hostedLinkUrl: string;
+  expiresAtMs: number;
+};
+
+export type ExchangedPlaidItem = { itemId: string; accessToken: string };
+
+export class PlaidClient {
+  private readonly client: PlaidSdkClient;
+
+  constructor(options: PlaidClientOptions) {
+    this.client = new PlaidSdkClient({
+      baseUrl: options.apiBaseUrl,
+      clientId: options.clientId,
+      secret: options.getApiSecret,
+      fetch: options.fetcher,
+    });
+  }
+
+  async createHostedLinkToken(webhookUrl: string): Promise<HostedLinkToken> {
+    const response = await this.client.link.createToken({
+      client_name: "Common Cents",
+      user: { client_user_id: "common-cents-installation" },
+      country_codes: [Plaid.CountryCode.Us],
+      language: "en",
+      products: [Plaid.Products.Transactions],
+      transactions: { days_requested: 90 },
+      webhook: webhookUrl,
+      hosted_link: {},
+      enable_multi_item_link: false,
+    });
+
+    if (typeof response.hosted_link_url !== "string") {
+      throw new Error("Plaid returned an invalid Hosted Link URL.");
+    }
+    const expiresAtMs = Date.parse(response.expiration);
+    if (!Number.isFinite(expiresAtMs)) throw new Error("Plaid returned an invalid Link expiry.");
+
+    return {
+      linkToken: response.link_token,
+      hostedLinkUrl: response.hosted_link_url,
+      expiresAtMs,
+    };
+  }
+
+  async exchangePublicToken(publicToken: string): Promise<ExchangedPlaidItem> {
+    try {
+      const response = await this.client.item.exchangePublicToken({ public_token: publicToken });
+      return { itemId: response.item_id, accessToken: response.access_token };
+    } catch (error) {
+      if (
+        error instanceof PlaidError &&
+        error.statusCode !== undefined &&
+        error.statusCode >= 400 &&
+        error.statusCode < 500 &&
+        error.statusCode !== 408 &&
+        error.statusCode !== 429
+      ) {
+        throw new PlaidExchangeRejectedError("Plaid rejected the public token.");
+      }
+      throw error;
+    }
+  }
+
+  async getWebhookVerificationKey(keyId: string): Promise<Plaid.JwkPublicKey | null> {
+    try {
+      const response = await this.client.webhook.getVerificationKey({ key_id: keyId });
+      return response.key;
+    } catch (error) {
+      if (error instanceof Plaid.BadRequestError) return null;
+      throw error;
+    }
+  }
+}

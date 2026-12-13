@@ -2,12 +2,16 @@
   "name": "common-cents-private-api",
   "version": "1.0.0",
   "private": true,
-  "main": "dist/index.js",
+  "main": "dist/private-api/index.js",
   "scripts": {
-    "build": "tsc --project tsconfig.json"
+    "build": "rm -rf dist && tsc --project tsconfig.json",
+    "gcp-build": "tsc --project tsconfig.json"
   },
   "dependencies": {
-    "@google-cloud/functions-framework": "^3.4.6"
+    "@google-cloud/firestore": "^9.4.1",
+    "@google-cloud/functions-framework": "^3.4.6",
+    "@google-cloud/secret-manager": "^8.1.0",
+    "plaid": "^52.2.0"
   },
   "devDependencies": {
     "@types/node": "^26.0.0",

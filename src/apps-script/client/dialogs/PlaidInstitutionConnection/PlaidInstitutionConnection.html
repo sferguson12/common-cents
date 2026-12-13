@@ -1,0 +1,25 @@
+<!doctype html>
+<html>
+  <head>
+    <base target="_top" />
+    <!-- SHARED_FONT_LINKS -->
+    <!-- PLAID_INSTITUTION_CONNECTION_STYLES -->
+  </head>
+  <body class="plaid-connection-dialog">
+    <main class="plaid-connection-content">
+      <p>
+        Connect one Sandbox institution. Plaid Sandbox uses test data and does not connect a real
+        account.
+      </p>
+      <button id="startButton" type="button" class="primary">Start connection</button>
+      <a id="hostedLink" href="#" target="_blank" rel="noopener noreferrer" hidden>
+        Open Plaid Hosted Link
+      </a>
+      <button id="checkButton" type="button" hidden>Check status</button>
+      <button id="newSessionButton" type="button" hidden>Start a new session</button>
+      <button id="doneButton" type="button" class="primary" hidden>Done</button>
+      <p id="status" role="status" aria-live="polite"></p>
+    </main>
+    <!-- PLAID_INSTITUTION_CONNECTION_SCRIPT -->
+  </body>
+</html>

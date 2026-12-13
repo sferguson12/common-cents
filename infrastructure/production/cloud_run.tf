@@ -109,7 +109,7 @@ resource "google_cloud_run_v2_service" "webhook" {
       }
       env {
         name  = "LINK_COMPLETION_QUEUE"
-        value = google_cloud_tasks_queue.link_completions.name
+        value = "projects/${var.project_id}/locations/${var.region}/queues/${local.task_queue_id}"
       }
       env {
         name  = "TASK_CALLER_SERVICE_ACCOUNT"

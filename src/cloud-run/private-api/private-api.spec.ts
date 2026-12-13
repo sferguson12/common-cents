@@ -1,0 +1,135 @@
+import { describe, expect, it, vi } from "vitest";
+import { handlePrivateApiRequest } from "./private-api";
+import type { PrivateApiRuntime } from "./link-session-service";
+
+const session = {
+  status: "waiting_for_link" as const,
+  plaidExpiresAtMs: 2_000,
+  expiresAtMs: 3_000,
+  firstSuccessAtMs: null,
+  failureReason: null,
+};
+
+function makeDependencies(overrides: Partial<PrivateApiRuntime> = {}): PrivateApiRuntime {
+  return {
+    createSession: vi.fn(async () => ({
+      hostedLinkUrl: "https://secure.plaid.com/hl/link-session",
+      sessionRef: "a".repeat(64),
+    })),
+    getSession: vi.fn(async () => session),
+    now: () => 1_000,
+    ...overrides,
+  };
+}
+
+describe("private Plaid session API", () => {
+  it("creates a session without accepting user data and returns only its URL and reference", async () => {
+    const dependencies = makeDependencies();
+
+    const response = await handlePrivateApiRequest(
+      { method: "POST", path: "/plaid/link-sessions", body: "" },
+      dependencies,
+    );
+
+    expect(response.statusCode).toBe(200);
+    expect(response.headers["Cache-Control"]).toBe("no-store");
+    expect(JSON.parse(response.body)).toEqual({
+      hostedLinkUrl: "https://secure.plaid.com/hl/link-session",
+      sessionRef: "a".repeat(64),
+    });
+    expect(dependencies.createSession).toHaveBeenCalledOnce();
+  });
+
+  it("returns the safe status for a retained session", async () => {
+    const dependencies = makeDependencies();
+
+    const response = await handlePrivateApiRequest(
+      { method: "GET", path: `/plaid/link-sessions/${"a".repeat(64)}`, body: "" },
+      dependencies,
+    );
+
+    expect(response.statusCode).toBe(200);
+    expect(JSON.parse(response.body)).toEqual({ status: "waiting_for_link" });
+    expect(dependencies.getSession).toHaveBeenCalledWith("a".repeat(64));
+  });
+
+  it("includes the fixed reason on a failed status", async () => {
+    const dependencies = makeDependencies({
+      getSession: vi.fn(async () => ({
+        ...session,
+        status: "failed" as const,
+        failureReason: "link_error" as const,
+      })),
+    });
+
+    const response = await handlePrivateApiRequest(
+      { method: "GET", path: `/plaid/link-sessions/${"a".repeat(64)}`, body: "" },
+      dependencies,
+    );
+
+    expect(JSON.parse(response.body)).toEqual({ status: "failed", reason: "link_error" });
+  });
+
+  it("returns unconfirmed when a waiting session reaches Plaid expiry", async () => {
+    const dependencies = makeDependencies({ now: () => 2_000 });
+
+    const response = await handlePrivateApiRequest(
+      { method: "GET", path: `/plaid/link-sessions/${"a".repeat(64)}`, body: "" },
+      dependencies,
+    );
+
+    expect(JSON.parse(response.body)).toEqual({ status: "unconfirmed" });
+  });
+
+  it("returns unconfirmed after processing has lasted 30 minutes", async () => {
+    const dependencies = makeDependencies({
+      now: () => 1_800_200,
+      getSession: vi.fn(async () => ({
+        ...session,
+        expiresAtMs: 2_000_000,
+        status: "processing" as const,
+        firstSuccessAtMs: 200,
+      })),
+    });
+
+    const response = await handlePrivateApiRequest(
+      { method: "GET", path: `/plaid/link-sessions/${"a".repeat(64)}`, body: "" },
+      dependencies,
+    );
+
+    expect(JSON.parse(response.body)).toEqual({ status: "unconfirmed" });
+  });
+
+  it("returns 404 for a missing retained session and 400 for a malformed reference", async () => {
+    const dependencies = makeDependencies({ getSession: vi.fn(async () => null) });
+
+    const missing = await handlePrivateApiRequest(
+      { method: "GET", path: `/plaid/link-sessions/${"b".repeat(64)}`, body: "" },
+      dependencies,
+    );
+    const malformed = await handlePrivateApiRequest(
+      { method: "GET", path: "/plaid/link-sessions/not-a-reference", body: "" },
+      dependencies,
+    );
+
+    expect(missing.statusCode).toBe(404);
+    expect(malformed.statusCode).toBe(400);
+  });
+
+  it("returns fixed non-cacheable service errors", async () => {
+    const dependencies = makeDependencies({
+      createSession: vi.fn(async () => {
+        throw new Error("sensitive provider response");
+      }),
+    });
+
+    const response = await handlePrivateApiRequest(
+      { method: "POST", path: "/plaid/link-sessions", body: "" },
+      dependencies,
+    );
+
+    expect(response.statusCode).toBe(503);
+    expect(response.headers["Cache-Control"]).toBe("no-store");
+    expect(response.body).not.toContain("sensitive provider response");
+  });
+});
