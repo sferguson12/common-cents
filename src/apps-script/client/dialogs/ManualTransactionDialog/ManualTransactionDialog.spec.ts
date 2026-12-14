@@ -7,6 +7,7 @@ type ElementStub = {
   className: string;
   required: boolean;
   disabled: boolean;
+  checked: boolean;
   options: ElementStub[];
   listeners: Record<string, (event: { preventDefault: () => void }) => void>;
   appendChild: (child: ElementStub) => ElementStub;
@@ -33,6 +34,7 @@ function makeElement(id: string, value = ""): ElementStub {
     className: "",
     required: false,
     disabled: false,
+    checked: false,
     options: [],
     listeners: {},
     appendChild(child) {
@@ -68,6 +70,7 @@ describe("ManualTransactionDialog", () => {
       note: makeElement("note"),
       tags: makeElement("tags"),
       checkNumber: makeElement("checkNumber"),
+      flaggedForMatching: makeElement("flaggedForMatching", "flag"),
       resetButton: makeElement("resetButton"),
       closeButton: makeElement("closeButton"),
     };
@@ -81,6 +84,7 @@ describe("ManualTransactionDialog", () => {
       elements.category.value = "";
       elements.destinationAccount.value = "";
       elements.destinationCategory.value = "";
+      elements.flaggedForMatching.value = "flag";
     });
     elements.transactionForm.reportValidity = vi.fn(() => true);
     elements.saveButton.disabled = true;
@@ -124,6 +128,7 @@ describe("ManualTransactionDialog", () => {
     });
 
     expect(elements.date.value).toBe("2026-12-07");
+    expect(elements.flaggedForMatching.value).toBe("flag");
     expect(
       elements.account.options.map((option) => [option.value, option.textContent]),
     ).toContainEqual(["checking-id", "Checking — Bank"]);
@@ -190,6 +195,7 @@ describe("ManualTransactionDialog", () => {
           note: "Monthly",
           tags: "Income",
           checkNumber: "0002",
+          flaggedForMatching: true,
         },
       ],
     });
@@ -210,7 +216,9 @@ describe("ManualTransactionDialog", () => {
     calls[0].success?.({ today: "2026-12-07", accounts: [], categories: [] });
     elements.amount.value = "12.34";
     elements.description.value = "Keep me";
+    elements.flaggedForMatching.value = "dontFlag";
     elements.transactionForm.listeners.submit({ preventDefault: vi.fn() });
+    expect(calls[1].args).toMatchObject([{ flaggedForMatching: false }]);
     calls[1].success?.({ status: "failed", message: "Amount is invalid.", inserted: 0 });
 
     expect(elements.amount.value).toBe("12.34");

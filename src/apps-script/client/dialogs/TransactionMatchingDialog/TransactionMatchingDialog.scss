@@ -1,0 +1,98 @@
+@use "shared";
+
+.transaction-matching-dialog {
+  height: 100%;
+  padding: 1rem;
+  overflow: hidden;
+
+  .transaction-matching {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    gap: 0.7rem;
+
+    .range-input {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+
+      input {
+        width: 100px;
+      }
+    }
+
+    #status,
+    #dateRange,
+    #count {
+      margin: 0;
+    }
+
+    .matches {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+    }
+
+    .manual-match-group {
+      padding: 0.5rem 0;
+      border-bottom: 1px solid shared.$color-border;
+
+      h2 {
+        margin: 0 0 0.5rem;
+        font-size: 1rem;
+      }
+    }
+
+    .match-card {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 160px;
+      align-items: center;
+      gap: 0.3rem 0.75rem;
+      padding: 0.6rem;
+      margin: 0.4rem 0;
+      border: 1px solid shared.$color-border;
+      border-radius: 4px;
+
+      p {
+        margin: 0;
+        overflow-wrap: anywhere;
+      }
+
+      select {
+        grid-column: 2;
+        grid-row: 1 / span 3;
+        width: 100%;
+        min-width: 0;
+        padding: 9px 10px;
+        border: 1px solid shared.$color-border;
+        border-radius: 4px;
+        background: shared.$color-surface;
+        color: shared.$color-text;
+      }
+    }
+
+    .matching-actions {
+      flex: 0 0 auto;
+      padding-top: 0.5rem;
+    }
+  }
+
+  @media (max-width: 620px) {
+    overflow-y: auto;
+
+    .transaction-matching {
+      .match-card {
+        grid-template-columns: minmax(0, 1fr);
+
+        select {
+          grid-column: auto;
+          grid-row: auto;
+        }
+      }
+
+      .matching-actions {
+        flex-wrap: wrap;
+      }
+    }
+  }
+}

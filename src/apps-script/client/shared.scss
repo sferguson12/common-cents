@@ -41,6 +41,18 @@ textarea {
   font-weight: 600;
 }
 
+.checkbox-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.checkbox-field input {
+  width: auto;
+  margin: 0;
+}
+
 .field input,
 .field select,
 .field textarea {

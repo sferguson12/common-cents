@@ -12,6 +12,7 @@ type ManualTransactionInput = {
   note: string;
   tags: string;
   checkNumber: string;
+  flaggedForMatching: boolean;
 };
 
 type ManualTransactionEntryOptions = {
@@ -199,6 +200,9 @@ function validateManualTransactionInput_(data: ManualTransactionInput): ManualTr
   if (!data || !["Withdrawal", "Deposit", "Transfer"].includes(data.type)) {
     throw new Error("Select a transaction type.");
   }
+  if (typeof data.flaggedForMatching !== "boolean") {
+    throw new Error("Choose whether to flag this transaction for matching.");
+  }
   const description = requiredText_(data.description, "Description is required.");
   const accountId = requiredText_(data.accountId, "Select an account.");
   if (data.type === "Transfer") {
@@ -222,6 +226,7 @@ function validateManualTransactionInput_(data: ManualTransactionInput): ManualTr
     note: data.note,
     tags: data.tags,
     checkNumber: data.checkNumber,
+    flaggedForMatching: data.flaggedForMatching,
   };
 }
 
@@ -266,7 +271,7 @@ function createManualTransactionRows_(
     fullDescription: input.description,
     statementDate: "",
     hours: "",
-    metadata: "",
+    metadata: input.flaggedForMatching ? JSON.stringify({ flaggedForMatching: true }) : "",
     source: "Manual",
     sourceTransactionId: "",
   };
