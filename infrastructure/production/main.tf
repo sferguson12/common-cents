@@ -11,10 +11,11 @@ locals {
     worker  = "plaidLinkTask"
   }
 
-  plaid_api_secret_id = "plaid-sandbox-secret"
-  item_secret_prefix  = "plaid-sandbox-item-"
-  link_secret_prefix  = "plaid-sandbox-link-"
-  task_queue_id       = "plaid-link-completions"
+  plaid_api_secret_id       = "plaid-sandbox-secret"
+  item_secret_prefix        = "plaid-sandbox-item-"
+  link_secret_prefix        = "plaid-sandbox-link-"
+  task_queue_id             = "plaid-link-completions"
+  transaction_sync_queue_id = "plaid-transaction-sync"
 
   required_services = toset([
     "artifactregistry.googleapis.com",

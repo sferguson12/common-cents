@@ -29,7 +29,12 @@ type AccountDocument = {
 
 type FirestoreDependencies = Pick<
   LinkCompletionDependencies,
-  "getSession" | "getItemRecordSecretName" | "checkpointItemId" | "completeSession" | "markFailure"
+  | "getSession"
+  | "getItemRecordSecretName"
+  | "checkpointItemId"
+  | "saveItemAndAccounts"
+  | "completeSession"
+  | "markFailure"
 >;
 
 export function createFirestoreLinkCompletionStore(
@@ -59,26 +64,18 @@ export function createFirestoreLinkCompletionStore(
     checkpointItemId: async (sessionRef, itemId) => {
       await sessions.doc(sessionRef).update({ itemId, updatedAt: Timestamp.now() });
     },
-    completeSession: async (sessionRef, snapshot: PlaidAccountSnapshot) => {
+    saveItemAndAccounts: async (snapshot: PlaidAccountSnapshot, linkSessionId: string) => {
       const { itemId } = snapshot;
       const secretResourceName = itemSecretResourceName(itemId);
-      const sessionReference = sessions.doc(sessionRef);
       const itemReference = items.doc(itemId);
       return firestore.runTransaction(async (transaction) => {
-        const sessionSnapshot = await transaction.get(sessionReference);
         const itemSnapshot = await transaction.get(itemReference);
-        if (!sessionSnapshot.exists) return "conflict";
-        const session = toLinkSessionRecord(sessionSnapshot.data() as LinkSessionDocument);
-        if (session.status === "succeeded") return "completed";
-        if (session.status !== "processing") return "conflict";
         if (
           itemSnapshot.exists &&
           (itemSnapshot.data() as ItemDocument).secretResourceName !== secretResourceName
         ) {
-          return "conflict";
+          throw new Error("Plaid Item has a different token reference.");
         }
-        const linkSessionId = session.plaidSessionId;
-        if (linkSessionId === null) return "conflict";
         const now = Timestamp.now();
         const item: ItemDocument = {
           itemId,
@@ -86,9 +83,25 @@ export function createFirestoreLinkCompletionStore(
           institutionName: snapshot.institutionName,
           linkSessionId,
           secretResourceName,
-          createdAt: now,
+          createdAt: itemSnapshot.exists ? (itemSnapshot.data() as ItemDocument).createdAt : now,
         };
-        transaction.set(itemReference, item);
+        const existing = itemSnapshot.exists
+          ? (itemSnapshot.data() as ItemDocument & {
+              transactionsCursor?: string | null;
+              transactionsHistoryStatus?: "loading" | "complete" | "unknown";
+              transactionsSyncError?: "retryable" | "item_login_required" | null;
+            })
+          : null;
+        transaction.set(
+          itemReference,
+          {
+            ...item,
+            transactionsCursor: existing?.transactionsCursor ?? null,
+            transactionsHistoryStatus: existing?.transactionsHistoryStatus ?? "loading",
+            transactionsSyncError: existing?.transactionsSyncError ?? null,
+          },
+          { merge: true },
+        );
         for (const account of snapshot.accounts) {
           const accountDocument: AccountDocument = {
             ...account,
@@ -99,7 +112,21 @@ export function createFirestoreLinkCompletionStore(
             accountDocument,
           );
         }
-        transaction.update(sessionReference, { status: "succeeded", updatedAt: now, itemId });
+      });
+    },
+    completeSession: async (sessionRef, itemId) => {
+      const sessionReference = sessions.doc(sessionRef);
+      const itemReference = items.doc(itemId);
+      return firestore.runTransaction(async (transaction) => {
+        const sessionSnapshot = await transaction.get(sessionReference);
+        const itemSnapshot = await transaction.get(itemReference);
+        if (!sessionSnapshot.exists || !itemSnapshot.exists) return "conflict";
+        const session = toLinkSessionRecord(sessionSnapshot.data() as LinkSessionDocument);
+        if (session.status === "succeeded") return "completed";
+        if (session.status !== "processing" || session.itemId !== itemId) return "conflict";
+        const item = itemSnapshot.data() as ItemDocument;
+        if (item.linkSessionId !== session.plaidSessionId) return "conflict";
+        transaction.update(sessionReference, { status: "succeeded", updatedAt: Timestamp.now() });
         return "completed";
       });
     },

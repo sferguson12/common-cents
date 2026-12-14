@@ -59,6 +59,8 @@ resource "google_cloud_run_v2_service" "private_api" {
   lifecycle {
     ignore_changes = [
       build_config,
+      client,
+      client_version,
       template[0].containers[0].base_image_uri,
       template[0].containers[0].image,
     ]
@@ -112,6 +114,14 @@ resource "google_cloud_run_v2_service" "webhook" {
         value = "projects/${var.project_id}/locations/${var.region}/queues/${local.task_queue_id}"
       }
       env {
+        name  = "TRANSACTION_SYNC_QUEUE"
+        value = "projects/${var.project_id}/locations/${var.region}/queues/${local.transaction_sync_queue_id}"
+      }
+      env {
+        name  = "TRANSACTION_SYNC_TASK_URL"
+        value = "${google_cloud_run_v2_service.link_task.uri}/plaid/tasks/transaction-sync"
+      }
+      env {
         name  = "TASK_CALLER_SERVICE_ACCOUNT"
         value = google_service_account.task_caller.email
       }
@@ -132,6 +142,8 @@ resource "google_cloud_run_v2_service" "webhook" {
   lifecycle {
     ignore_changes = [
       build_config,
+      client,
+      client_version,
       template[0].containers[0].base_image_uri,
       template[0].containers[0].image,
     ]
@@ -188,6 +200,14 @@ resource "google_cloud_run_v2_service" "link_task" {
         name  = "ITEM_SECRET_PREFIX"
         value = local.item_secret_prefix
       }
+      env {
+        name  = "TRANSACTION_SYNC_QUEUE"
+        value = "projects/${var.project_id}/locations/${var.region}/queues/${local.transaction_sync_queue_id}"
+      }
+      env {
+        name  = "TASK_CALLER_SERVICE_ACCOUNT"
+        value = google_service_account.task_caller.email
+      }
     }
   }
 
@@ -201,6 +221,8 @@ resource "google_cloud_run_v2_service" "link_task" {
   lifecycle {
     ignore_changes = [
       build_config,
+      client,
+      client_version,
       template[0].containers[0].base_image_uri,
       template[0].containers[0].image,
     ]

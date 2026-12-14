@@ -46,6 +46,8 @@ function makeDependencies(
     getItemRecordSecretName: vi.fn(async () => null),
     checkpointItemId: vi.fn(async () => undefined),
     writeItemAccessToken: vi.fn(async () => undefined),
+    saveItemAndAccounts: vi.fn(async () => undefined),
+    enqueueInitialTransactionSync: vi.fn(async () => undefined),
     completeSession: vi.fn(async () => "completed" as const),
     markFailure: vi.fn(async () => undefined),
     deleteTemporarySecret: vi.fn(async () => undefined),
@@ -66,18 +68,30 @@ describe("Plaid Link completion task", () => {
       readItemAccessToken: vi.fn(async () => "saved-access-token"),
     });
 
-    const response = await handleLinkCompletionTask({ body: task, retryCount: 0 }, dependencies);
+    const response = await handleLinkCompletionTask(
+      { body: task, retryCount: 0 },
+      dependencies,
+      "https://link-task.example/plaid/tasks/transaction-sync",
+    );
 
     expect(response.statusCode).toBe(204);
     expect(dependencies.readItemAccessToken).toHaveBeenCalledWith("item-123");
     expect(dependencies.readTemporaryToken).not.toHaveBeenCalled();
     expect(dependencies.exchangePublicToken).not.toHaveBeenCalled();
     expect(dependencies.getAccountSnapshot).toHaveBeenCalledWith("saved-access-token");
-    expect(dependencies.completeSession).toHaveBeenCalledWith("a".repeat(64), accountSnapshot);
+    expect(dependencies.saveItemAndAccounts).toHaveBeenCalledWith(
+      accountSnapshot,
+      "plaid-session-123",
+    );
+    expect(dependencies.enqueueInitialTransactionSync).toHaveBeenCalledWith(
+      "item-123",
+      "https://link-task.example/plaid/tasks/transaction-sync",
+    );
+    expect(dependencies.completeSession).toHaveBeenCalledWith("a".repeat(64), "item-123");
     expect(dependencies.deleteTemporarySecret).toHaveBeenCalledWith(task.temporarySecretName);
   });
 
-  it("checkpoints the Item ID and stores its token before capturing and completing the snapshot", async () => {
+  it("stores the Item and accounts, queues the initial sync, then marks Link complete", async () => {
     const order: string[] = [];
     const dependencies = makeDependencies({
       checkpointItemId: vi.fn(async () => void order.push("checkpoint")),
@@ -86,6 +100,8 @@ describe("Plaid Link completion task", () => {
         order.push("snapshot");
         return accountSnapshot;
       }),
+      saveItemAndAccounts: vi.fn(async () => void order.push("save-item")),
+      enqueueInitialTransactionSync: vi.fn(async () => void order.push("enqueue-sync")),
       completeSession: vi.fn(async () => {
         order.push("complete");
         return "completed" as const;
@@ -93,11 +109,23 @@ describe("Plaid Link completion task", () => {
       deleteTemporarySecret: vi.fn(async () => void order.push("cleanup")),
     });
 
-    const response = await handleLinkCompletionTask({ body: task, retryCount: 0 }, dependencies);
+    const response = await handleLinkCompletionTask(
+      { body: task, retryCount: 0 },
+      dependencies,
+      "https://link-task.example/plaid/tasks/transaction-sync",
+    );
 
     expect(response.statusCode).toBe(204);
-    expect(order).toEqual(["checkpoint", "secret", "snapshot", "complete", "cleanup"]);
-    expect(dependencies.completeSession).toHaveBeenCalledWith("a".repeat(64), accountSnapshot);
+    expect(order).toEqual([
+      "checkpoint",
+      "secret",
+      "snapshot",
+      "save-item",
+      "enqueue-sync",
+      "complete",
+      "cleanup",
+    ]);
+    expect(dependencies.completeSession).toHaveBeenCalledWith("a".repeat(64), "item-123");
   });
 
   it("returns a retryable response after a temporary storage error before the final attempt", async () => {
@@ -107,7 +135,11 @@ describe("Plaid Link completion task", () => {
       }),
     });
 
-    const response = await handleLinkCompletionTask({ body: task, retryCount: 0 }, dependencies);
+    const response = await handleLinkCompletionTask(
+      { body: task, retryCount: 0 },
+      dependencies,
+      "https://link-task.example/plaid/tasks/transaction-sync",
+    );
 
     expect(response.statusCode).toBe(503);
     expect(response.body).not.toContain("temporary storage failure");
@@ -120,7 +152,11 @@ describe("Plaid Link completion task", () => {
       readItemAccessToken: vi.fn(async () => null),
     });
 
-    const response = await handleLinkCompletionTask({ body: task, retryCount: 0 }, dependencies);
+    const response = await handleLinkCompletionTask(
+      { body: task, retryCount: 0 },
+      dependencies,
+      "https://link-task.example/plaid/tasks/transaction-sync",
+    );
 
     expect(response.statusCode).toBe(503);
     expect(dependencies.readItemAccessToken).toHaveBeenCalledWith("item-123");
@@ -134,7 +170,11 @@ describe("Plaid Link completion task", () => {
       readItemAccessToken: vi.fn(async () => null),
     });
 
-    const response = await handleLinkCompletionTask({ body: task, retryCount: 2 }, dependencies);
+    const response = await handleLinkCompletionTask(
+      { body: task, retryCount: 2 },
+      dependencies,
+      "https://link-task.example/plaid/tasks/transaction-sync",
+    );
 
     expect(response.statusCode).toBe(503);
     expect(dependencies.markFailure).not.toHaveBeenCalled();
@@ -146,7 +186,11 @@ describe("Plaid Link completion task", () => {
       getAccountSnapshot: vi.fn(async () => ({ ...accountSnapshot, itemId: "other-item" })),
     });
 
-    const response = await handleLinkCompletionTask({ body: task, retryCount: 0 }, dependencies);
+    const response = await handleLinkCompletionTask(
+      { body: task, retryCount: 0 },
+      dependencies,
+      "https://link-task.example/plaid/tasks/transaction-sync",
+    );
 
     expect(response.statusCode).toBe(503);
     expect(dependencies.completeSession).not.toHaveBeenCalled();
@@ -160,7 +204,11 @@ describe("Plaid Link completion task", () => {
       }),
     });
 
-    const response = await handleLinkCompletionTask({ body: task, retryCount: 2 }, dependencies);
+    const response = await handleLinkCompletionTask(
+      { body: task, retryCount: 2 },
+      dependencies,
+      "https://link-task.example/plaid/tasks/transaction-sync",
+    );
 
     expect(response.statusCode).toBe(503);
     expect(dependencies.markFailure).not.toHaveBeenCalled();
@@ -173,7 +221,11 @@ describe("Plaid Link completion task", () => {
       }),
     });
 
-    const response = await handleLinkCompletionTask({ body: task, retryCount: 2 }, dependencies);
+    const response = await handleLinkCompletionTask(
+      { body: task, retryCount: 2 },
+      dependencies,
+      "https://link-task.example/plaid/tasks/transaction-sync",
+    );
 
     expect(response.statusCode).toBe(503);
     expect(dependencies.markFailure).not.toHaveBeenCalled();
@@ -183,7 +235,11 @@ describe("Plaid Link completion task", () => {
   it("acknowledges a missing session without reading or exchanging a token", async () => {
     const dependencies = makeDependencies({ getSession: vi.fn(async () => null) });
 
-    const response = await handleLinkCompletionTask({ body: task, retryCount: 0 }, dependencies);
+    const response = await handleLinkCompletionTask(
+      { body: task, retryCount: 0 },
+      dependencies,
+      "https://link-task.example/plaid/tasks/transaction-sync",
+    );
 
     expect(response.statusCode).toBe(204);
     expect(dependencies.exchangePublicToken).not.toHaveBeenCalled();
@@ -198,6 +254,7 @@ describe("Plaid Link completion task", () => {
         retryCount: 0,
       },
       dependencies,
+      "https://link-task.example/plaid/tasks/transaction-sync",
     );
 
     expect(response.statusCode).toBe(400);
@@ -209,7 +266,11 @@ describe("Plaid Link completion task", () => {
       getItemRecordSecretName: vi.fn(async () => "projects/common-cents-517203/secrets/other"),
     });
 
-    const response = await handleLinkCompletionTask({ body: task, retryCount: 0 }, dependencies);
+    const response = await handleLinkCompletionTask(
+      { body: task, retryCount: 0 },
+      dependencies,
+      "https://link-task.example/plaid/tasks/transaction-sync",
+    );
 
     expect(response.statusCode).toBe(204);
     expect(dependencies.writeItemAccessToken).not.toHaveBeenCalled();

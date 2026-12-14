@@ -7,6 +7,7 @@ function onOpen(): void {
     .addItem("Add Account…", "showAccountCreationDialog")
     .addItem("Connect Plaid Institution…", "showPlaidInstitutionConnectionDialog")
     .addItem("Map Plaid Accounts…", "showPlaidAccountMappingDialog")
+    .addItem("Import Plaid Transactions…", "showPlaidTransactionImportDialog")
     .addItem("Initialize spreadsheet…", "showSpreadsheetInitializationDialog")
     .addToUi();
 }

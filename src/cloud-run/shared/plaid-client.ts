@@ -32,6 +32,26 @@ export type PlaidAccountSnapshotAccount = {
   subtype: string | null;
 };
 
+export type PlaidTransactionSyncPage = {
+  added: Array<{
+    accountId: string;
+    pending: boolean;
+    transactionId: string;
+    postedDate: string;
+    amount: number;
+    isoCurrencyCode: string | null;
+    unofficialCurrencyCode: string | null;
+    name: string;
+    merchantName: string | null;
+    originalDescription: string | null;
+    checkNumber: string | null;
+  }>;
+  modified: PlaidTransactionSyncPage["added"];
+  nextCursor: string;
+  hasMore: boolean;
+  historyStatus: "loading" | "complete" | "unknown";
+};
+
 export class PlaidClient {
   private readonly client: PlaidSdkClient;
 
@@ -115,4 +135,45 @@ export class PlaidClient {
       throw error;
     }
   }
+
+  async syncTransactions(
+    accessToken: string,
+    cursor: string | null,
+  ): Promise<PlaidTransactionSyncPage> {
+    const response = await this.client.transactions.sync({
+      access_token: accessToken,
+      ...(cursor === null ? {} : { cursor }),
+      options: { include_original_description: true },
+    });
+    const status = response.transactions_update_status;
+    return {
+      added: response.added.map(mapTransaction),
+      modified: response.modified.map(mapTransaction),
+      nextCursor: response.next_cursor,
+      hasMore: response.has_more,
+      historyStatus:
+        status === Plaid.TransactionsUpdateStatus.HistoricalUpdateComplete
+          ? "complete"
+          : status === Plaid.TransactionsUpdateStatus.NotReady ||
+              status === Plaid.TransactionsUpdateStatus.InitialUpdateComplete
+            ? "loading"
+            : "unknown",
+    };
+  }
+}
+
+function mapTransaction(transaction: Plaid.Transaction): PlaidTransactionSyncPage["added"][number] {
+  return {
+    accountId: transaction.account_id,
+    pending: transaction.pending,
+    transactionId: transaction.transaction_id,
+    postedDate: transaction.date,
+    amount: transaction.amount,
+    isoCurrencyCode: transaction.iso_currency_code,
+    unofficialCurrencyCode: transaction.unofficial_currency_code,
+    name: transaction.name,
+    merchantName: transaction.merchant_name ?? null,
+    originalDescription: transaction.original_description ?? null,
+    checkNumber: transaction.payment_meta.check_number ?? null,
+  };
 }

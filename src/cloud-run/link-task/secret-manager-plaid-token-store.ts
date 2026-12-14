@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import type { SecretManagerServiceClient } from "@google-cloud/secret-manager";
 import { accessSecretPayload, getEnabledSecretVersionName } from "../shared/secret-versions";
 import type { LinkCompletionDependencies } from "./link-completion";
@@ -19,7 +18,7 @@ export function createSecretManagerPlaidTokenStore(
 ): SecretDependencies {
   const resourceName = (secretId: string): string => `projects/${projectId}/secrets/${secretId}`;
   const itemSecretResourceName = (itemId: string): string =>
-    resourceName(`${itemSecretPrefix}${createHash("sha256").update(itemId).digest("hex")}`);
+    resourceName(`${itemSecretPrefix}${itemId}`);
 
   return {
     readItemAccessToken: async (itemId) => {

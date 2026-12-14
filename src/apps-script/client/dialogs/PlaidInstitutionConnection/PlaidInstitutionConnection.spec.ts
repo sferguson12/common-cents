@@ -168,7 +168,7 @@ describe("PlaidInstitutionConnection dialog", () => {
     expect(calls[2].args).toEqual(["d".repeat(64)]);
     calls[2].success?.({ status: "processing" });
     expect(elements.status.textContent).toBe(
-      "Plaid reported success. Common Cents is saving the connection. Check again later.",
+      "Connection setup is still in progress. Check status again shortly.",
     );
     expect(elements.checkButton.hidden).toBe(false);
     expect(elements.newSessionButton.hidden).toBe(true);

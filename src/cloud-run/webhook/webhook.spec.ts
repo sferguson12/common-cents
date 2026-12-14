@@ -9,6 +9,7 @@ function makeDependencies(overrides: Partial<WebhookDependencies> = {}): Webhook
   return {
     verifyRequest: vi.fn(async () => true),
     processLinkEvent: vi.fn(async () => undefined),
+    enqueueTransactionSync: vi.fn(async () => undefined),
     ...overrides,
   };
 }
@@ -88,12 +89,17 @@ describe("Plaid webhook request", () => {
     });
   });
 
-  it("acknowledges unrelated Plaid webhooks without session processing", async () => {
+  it("queues a transaction sync webhook without checking its environment", async () => {
     const dependencies = makeDependencies();
 
     const response = await handlePlaidWebhookRequest(
       {
-        rawBody: body({ webhook_type: "TRANSACTIONS", webhook_code: "SYNC_UPDATES_AVAILABLE" }),
+        rawBody: body({
+          webhook_type: "TRANSACTIONS",
+          webhook_code: "SYNC_UPDATES_AVAILABLE",
+          environment: "production",
+          item_id: "item-123",
+        }),
         verificationHeader: "signed-token",
       },
       dependencies,
@@ -101,6 +107,41 @@ describe("Plaid webhook request", () => {
 
     expect(response.statusCode).toBe(200);
     expect(dependencies.processLinkEvent).not.toHaveBeenCalled();
+    expect(dependencies.enqueueTransactionSync).toHaveBeenCalledWith("item-123");
+  });
+
+  it("rejects malformed transaction sync notifications", async () => {
+    const dependencies = makeDependencies();
+
+    const response = await handlePlaidWebhookRequest(
+      {
+        rawBody: body({
+          webhook_type: "TRANSACTIONS",
+          webhook_code: "SYNC_UPDATES_AVAILABLE",
+        }),
+        verificationHeader: "signed-token",
+      },
+      dependencies,
+    );
+
+    expect(response.statusCode).toBe(400);
+    expect(dependencies.enqueueTransactionSync).not.toHaveBeenCalled();
+  });
+
+  it("acknowledges unrelated Plaid webhooks without session processing", async () => {
+    const dependencies = makeDependencies();
+
+    const response = await handlePlaidWebhookRequest(
+      {
+        rawBody: body({ webhook_type: "ITEM", webhook_code: "ERROR" }),
+        verificationHeader: "signed-token",
+      },
+      dependencies,
+    );
+
+    expect(response.statusCode).toBe(200);
+    expect(dependencies.processLinkEvent).not.toHaveBeenCalled();
+    expect(dependencies.enqueueTransactionSync).not.toHaveBeenCalled();
   });
 
   it("reads EXIT errors and timestamps from Plaid event metadata", async () => {

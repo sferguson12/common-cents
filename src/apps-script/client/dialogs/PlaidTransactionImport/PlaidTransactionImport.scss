@@ -1,0 +1,63 @@
+@use "../../shared" as *;
+
+.plaid-transaction-import-dialog {
+  height: 100%;
+  overflow: hidden;
+  padding: 1rem;
+}
+
+.plaid-transaction-import-content {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  height: 100%;
+  min-height: 0;
+  padding: 20px;
+  overflow: hidden;
+
+  #review:not([hidden]) {
+    display: flex;
+    min-height: 0;
+    flex: 1 1 auto;
+    flex-direction: column;
+  }
+
+  .preview-scroll {
+    min-height: 0;
+    flex: 1 1 auto;
+    overflow: auto;
+    border: 1px solid $color-border;
+  }
+
+  footer.actions {
+    flex: 0 0 auto;
+    margin-top: auto;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  th,
+  td {
+    padding: 7px 9px;
+    border-bottom: 1px solid $color-border;
+    text-align: left;
+  }
+
+  th {
+    position: sticky;
+    top: 0;
+    background: $color-subtle-surface;
+  }
+
+  td.amount {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .batch-select {
+    max-width: 100%;
+  }
+}

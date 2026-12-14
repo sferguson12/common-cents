@@ -81,22 +81,28 @@ function getPlaidMappingAccounts(itemId: string): PlaidMappingAccountsResult {
   return {
     commonCentsAccountCount: registeredAccounts.length,
     accountChoices,
-    accounts: accounts.map((account) => {
-      const mappedRow = accountRows.find(
-        (row) =>
-          row.source === "Plaid" &&
-          row.sourceConnectionId === itemId &&
-          row.sourceAccountId === account.accountId,
-      );
-      const mappedCommonCentsAccount = mappedRow
-        ? {
-            id: typeof mappedRow.accountId === "string" ? mappedRow.accountId : "",
-            name: typeof mappedRow.name === "string" ? mappedRow.name : "",
-            institution: typeof mappedRow.institution === "string" ? mappedRow.institution : "",
-          }
-        : null;
-      return { ...account, mappedCommonCentsAccount };
-    }),
+    accounts: accounts
+      .map((account) => {
+        const mappedRow = accountRows.find(
+          (row) =>
+            row.source === "Plaid" &&
+            row.sourceConnectionId === itemId &&
+            row.sourceAccountId === account.accountId,
+        );
+        const mappedCommonCentsAccount = mappedRow
+          ? {
+              id: typeof mappedRow.accountId === "string" ? mappedRow.accountId : "",
+              name: typeof mappedRow.name === "string" ? mappedRow.name : "",
+              institution: typeof mappedRow.institution === "string" ? mappedRow.institution : "",
+            }
+          : null;
+        return { ...account, mappedCommonCentsAccount };
+      })
+      .sort(
+        (left, right) =>
+          left.name.localeCompare(right.name, "en", { sensitivity: "base" }) ||
+          left.accountId.localeCompare(right.accountId, "en"),
+      ),
   };
 }
 

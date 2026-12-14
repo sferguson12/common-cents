@@ -1,12 +1,26 @@
 import { createHash } from "node:crypto";
 import type { HostedLinkToken } from "../shared/plaid-client";
 import type { StoredLinkSession } from "../shared/link-session";
+import type { HistoryStatus, StagedChange, SyncError } from "../shared/transaction-batches";
 
 export type PrivateApiRuntime = {
   createSession: () => Promise<{ hostedLinkUrl: string; sessionRef: string }>;
   getSession: (sessionRef: string) => Promise<StoredLinkSession | null>;
   listItems: () => Promise<PrivateApiItem[]>;
   getItemAccounts: (itemId: string) => Promise<PrivateApiItemAccount[] | null>;
+  listTransactionBatches: (itemId: string) => Promise<{
+    historyStatus: HistoryStatus;
+    syncError: SyncError;
+    batches: Array<{ batchId: string; accountId: string; syncedAt: string; expiresAt: string }>;
+  } | null>;
+  getStagedTransactionBatch: (
+    itemId: string,
+    batchId: string,
+  ) => Promise<{ batchId: string; accountId: string; changes: StagedChange[] } | null>;
+  acknowledgeTransactionBatch: (
+    itemId: string,
+    batchId: string,
+  ) => Promise<{ status: "imported"; importedAt: string; expiresAt: string } | null>;
   now: () => number;
 };
 
@@ -39,6 +53,9 @@ export type PrivateApiLinkSessionStore = {
 export type PrivateApiItemStore = {
   listItems: PrivateApiRuntime["listItems"];
   getItemAccounts: PrivateApiRuntime["getItemAccounts"];
+  listTransactionBatches: PrivateApiRuntime["listTransactionBatches"];
+  getStagedTransactionBatch: PrivateApiRuntime["getStagedTransactionBatch"];
+  acknowledgeTransactionBatch: PrivateApiRuntime["acknowledgeTransactionBatch"];
 };
 
 export type PrivateApiRuntimeOptions = {
@@ -66,6 +83,9 @@ export function createPrivateApiRuntime(options: PrivateApiRuntimeOptions): Priv
     getSession: options.sessions.get,
     listItems: options.items.listItems,
     getItemAccounts: options.items.getItemAccounts,
+    listTransactionBatches: options.items.listTransactionBatches,
+    getStagedTransactionBatch: options.items.getStagedTransactionBatch,
+    acknowledgeTransactionBatch: options.items.acknowledgeTransactionBatch,
     now: options.now,
   };
 }

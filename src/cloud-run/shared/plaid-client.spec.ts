@@ -126,6 +126,49 @@ describe("Plaid SDK adapter", () => {
     });
   });
 
+  it("fetches a transaction sync page with original descriptions and cursor", async () => {
+    const fetcher = vi.fn<typeof fetch>(async () =>
+      Response.json({
+        added: [
+          {
+            account_id: "account-1",
+            transaction_id: "txn-1",
+            pending: false,
+            date: "2026-12-01",
+            amount: 12,
+            iso_currency_code: "USD",
+            unofficial_currency_code: null,
+            name: "Store",
+            merchant_name: "Store LLC",
+            original_description: "STORE 123",
+            payment_meta: { check_number: null },
+          },
+        ],
+        modified: [],
+        removed: [],
+        next_cursor: "next",
+        has_more: false,
+        transactions_update_status: "HISTORICAL_UPDATE_COMPLETE",
+        accounts: [],
+        request_id: "req",
+      }),
+    );
+
+    const page = await makeClient(fetcher).syncTransactions("token", "cursor-1");
+
+    expect(fetcher.mock.calls[0][0]).toBe("https://sandbox.plaid.com/transactions/sync");
+    expect(requestBody(fetcher)).toEqual({
+      access_token: "token",
+      cursor: "cursor-1",
+      options: { include_original_description: true },
+    });
+    expect(page.added[0]).toMatchObject({
+      accountId: "account-1",
+      transactionId: "txn-1",
+      originalDescription: "STORE 123",
+    });
+  });
+
   it("returns Plaid's typed webhook verification key for the requested key ID", async () => {
     const key = {
       alg: "ES256",

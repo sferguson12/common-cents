@@ -16,10 +16,9 @@ export type LinkCompletionDependencies = {
   getItemRecordSecretName: (itemId: string) => Promise<string | null>;
   checkpointItemId: (sessionRef: string, itemId: string) => Promise<void>;
   writeItemAccessToken: (itemId: string, accessToken: string) => Promise<void>;
-  completeSession: (
-    sessionRef: string,
-    snapshot: PlaidAccountSnapshot,
-  ) => Promise<"completed" | "conflict">;
+  saveItemAndAccounts: (snapshot: PlaidAccountSnapshot, linkSessionId: string) => Promise<void>;
+  enqueueInitialTransactionSync: (itemId: string, taskUrl: string) => Promise<void>;
+  completeSession: (sessionRef: string, itemId: string) => Promise<"completed" | "conflict">;
   markFailure: (sessionRef: string, reason: LinkFailureReason) => Promise<void>;
   deleteTemporarySecret: (secretName: string) => Promise<void>;
   now: () => number;
@@ -50,6 +49,7 @@ export function parseLinkTaskPayload(value: unknown): LinkTaskPayload | null {
 export async function handleLinkCompletionTask(
   request: LinkTaskRequest,
   dependencies: LinkCompletionDependencies,
+  transactionSyncTaskUrl: string,
 ): Promise<LinkCompletionResponse> {
   if (!Number.isInteger(request.retryCount) || request.retryCount < 0) {
     return response(400, "Invalid task.");
@@ -122,7 +122,9 @@ export async function handleLinkCompletionTask(
       return await retryOrFail(request.body.sessionRef, request.retryCount, dependencies);
     }
 
-    const completion = await dependencies.completeSession(request.body.sessionRef, snapshot);
+    await dependencies.saveItemAndAccounts(snapshot, session.plaidSessionId);
+    await dependencies.enqueueInitialTransactionSync(itemId, transactionSyncTaskUrl);
+    const completion = await dependencies.completeSession(request.body.sessionRef, itemId);
     if (completion === "conflict") {
       await dependencies.markFailure(request.body.sessionRef, "processing_failed");
       return response(204, "");
