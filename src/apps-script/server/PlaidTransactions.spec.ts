@@ -3,9 +3,216 @@ import { createContext, runInContext } from "node:vm";
 import { transformSync } from "esbuild";
 import { describe, expect, it } from "vitest";
 
+const transactionFields = [
+  "date",
+  "description",
+  "note",
+  "category",
+  "amount",
+  "tags",
+  "hours",
+  "account",
+  "accountNumber",
+  "accountId",
+  "transactionId",
+  "source",
+  "sourceTransactionId",
+  "institution",
+  "month",
+  "week",
+  "checkNumber",
+  "fullDescription",
+  "statementDate",
+  "transferId",
+  "dateAdded",
+  "metadata",
+];
+
+const transactionColumns = Object.fromEntries(
+  transactionFields.map((field, index) => [field, index + 1]),
+);
+
+const changes = [
+  {
+    kind: "added" as const,
+    changeId: "change-added",
+    transactionId: "plaid-id",
+    postedDate: "2026-12-01",
+    plaidAmount: 25,
+    isoCurrencyCode: "USD",
+    unofficialCurrencyCode: null,
+    name: "Plaid name",
+    merchantName: "Merchant",
+    originalDescription: "Original",
+    checkNumber: "42",
+  },
+  {
+    kind: "modified" as const,
+    changeId: "change-modified",
+    transactionId: "plaid-id",
+    postedDate: "2026-12-01",
+    plaidAmount: 25,
+    isoCurrencyCode: "USD",
+    unofficialCurrencyCode: null,
+    name: "Plaid name revised",
+    merchantName: "Merchant revised",
+    originalDescription: "Original revised",
+    checkNumber: "42",
+  },
+];
+
+function loadPlaidFunctions(globals: Record<string, unknown>) {
+  const context = createContext(globals);
+  for (const file of [
+    "shared/SpreadsheetValues.ts",
+    "shared/TabLayout.ts",
+    "shared/TransactionRows.ts",
+    "CsvImport.ts",
+    "PlaidTransactions.ts",
+  ]) {
+    const source = readFileSync(new URL(file, import.meta.url), "utf8");
+    runInContext(transformSync(source, { loader: "ts" }).code, context, { filename: file });
+  }
+  return context;
+}
+
+function createMappedSheetEnvironment() {
+  const accountsFields = [
+    "accountId",
+    "name",
+    "institution",
+    "source",
+    "sourceConnectionId",
+    "sourceAccountId",
+    "accountNumber",
+  ];
+  const accountValues = [
+    "mapped-account",
+    "Checking",
+    "Bank",
+    "Plaid",
+    "item-id",
+    "plaid-account-id",
+    "1234",
+  ];
+  const existingMetadata = JSON.stringify({
+    plaidChangeKind: "added",
+    plaidChangeId: "old-change",
+  });
+  const existingValues = Array(22).fill("");
+  existingValues[transactionColumns.date - 1] = 46355;
+  existingValues[transactionColumns.description - 1] = "Existing transaction";
+  existingValues[transactionColumns.transactionId - 1] = "existing-internal-id";
+  existingValues[transactionColumns.source - 1] = "Plaid";
+  existingValues[transactionColumns.sourceTransactionId - 1] = "plaid-id";
+  existingValues[transactionColumns.metadata - 1] = existingMetadata;
+  const sheets: Record<
+    string,
+    {
+      values: unknown[][];
+      getRange: Function;
+      getLastRow: Function;
+      getMaxColumns: Function;
+      insertRowsBefore: Function;
+      insertRowsAfter: Function;
+    }
+  > = {};
+
+  const makeSheet = (name: string, rows: unknown[][], maxColumns: number) => {
+    const sheet = {
+      values: rows,
+      getRange(row: number, column: number, rowCount = 1, columnCount = 1) {
+        return {
+          getValues: () =>
+            Array.from({ length: rowCount }, (_, rowIndex) =>
+              Array.from(
+                { length: columnCount },
+                (_, columnIndex) =>
+                  sheet.values[row - 1 + rowIndex]?.[column - 1 + columnIndex] ?? "",
+              ),
+            ),
+          setValues: (values: unknown[][]) => {
+            values.forEach((valuesRow, rowIndex) => {
+              valuesRow.forEach((value, columnIndex) => {
+                sheet.values[row - 1 + rowIndex][column - 1 + columnIndex] = value;
+              });
+            });
+          },
+          copyFormatToRange: () => {},
+          getDataValidations: () => [Array(columnCount).fill(null)],
+          setDataValidations: () => {},
+        };
+      },
+      getLastRow: () =>
+        sheet.values.reduce(
+          (last, row, index) => (row.some((value) => value !== "") ? index + 1 : last),
+          0,
+        ),
+      getMaxColumns: () => maxColumns,
+      insertRowsBefore: (row: number, count: number) => {
+        sheet.values.splice(
+          row - 1,
+          0,
+          ...Array.from({ length: count }, () => Array(maxColumns).fill("")),
+        );
+      },
+      insertRowsAfter: (row: number, count: number) => {
+        sheet.values.splice(
+          row,
+          0,
+          ...Array.from({ length: count }, () => Array(maxColumns).fill("")),
+        );
+      },
+    };
+    sheets[name] = sheet;
+    return sheet;
+  };
+
+  const layoutRows: unknown[][] = [["Tab", "Tab Name", "Column", "Header", "Column Index"]];
+  transactionFields.forEach((field, index) =>
+    layoutRows.push(["transactions", "Transactions", field, field, index + 1]),
+  );
+  accountsFields.forEach((field, index) =>
+    layoutRows.push(["accounts", "Accounts", field, field, index + 1]),
+  );
+  const transactions = makeSheet("Transactions", [Array(22).fill("header"), existingValues], 22);
+  makeSheet("Accounts", [Array(7).fill("header"), accountValues], 7);
+  makeSheet("Tab Layout", layoutRows, 5);
+  const spreadsheet = {
+    getSheetByName: (name: string) => sheets[name] ?? null,
+    getSpreadsheetTimeZone: () => "Etc/UTC",
+  };
+
+  return { transactions, existingMetadata, spreadsheet };
+}
+
+function testGlobals(
+  spreadsheet: ReturnType<typeof createMappedSheetEnvironment>["spreadsheet"],
+  fetch: (url: string) => { getResponseCode: () => number; getContentText: () => string },
+  nextUuid: () => string,
+) {
+  return {
+    Date,
+    SpreadsheetApp: { getActiveSpreadsheet: () => spreadsheet, flush: () => {} },
+    Utilities: {
+      getUuid: nextUuid,
+      formatDate: (date: Date) => date.toISOString().slice(0, 10),
+    },
+    PropertiesService: {
+      getScriptProperties: () => ({ getProperty: () => "https://private-api.test" }),
+    },
+    PRIVATE_API_ORIGIN_PROPERTY: "PRIVATE_API_ORIGIN",
+    plaidOwnerIdentityToken_: () => "test-token",
+    plaidPrivateApiOrigin_: () => "https://private-api.test",
+    ScriptApp: { getIdentityToken: () => "test-token" },
+    UrlFetchApp: { fetch },
+    isNonemptyString_: (value: unknown) => typeof value === "string" && value.length > 0,
+  };
+}
+
 describe("Plaid transaction row mapping", () => {
-  it("creates a separate Plaid ledger row with the full revised amount and change metadata", () => {
-    const context = createContext({
+  it.each(changes)("creates a $kind Plaid row with blank Metadata", (change) => {
+    const context = loadPlaidFunctions({
       Date,
       SpreadsheetApp: { getActiveSpreadsheet: () => ({ getSpreadsheetTimeZone: () => "Etc/UTC" }) },
       Utilities: {
@@ -14,61 +221,76 @@ describe("Plaid transaction row mapping", () => {
       },
       literalValue_: (value: string) => value,
     });
-    for (const file of ["CsvImport.ts", "PlaidTransactions.ts"]) {
-      const source = readFileSync(new URL(file, import.meta.url), "utf8");
-      runInContext(transformSync(source, { loader: "ts" }).code, context);
-    }
-    const columns = Object.fromEntries(
-      [
-        "date",
-        "description",
-        "note",
-        "category",
-        "amount",
-        "tags",
-        "hours",
-        "account",
-        "accountNumber",
-        "accountId",
-        "transactionId",
-        "source",
-        "sourceTransactionId",
-        "institution",
-        "month",
-        "week",
-        "checkNumber",
-        "fullDescription",
-        "statementDate",
-        "transferId",
-        "dateAdded",
-        "metadata",
-      ].map((field, index) => [field, index + 1]),
-    );
-    const tab = { columns, sheet: { getMaxColumns: () => 22 } };
     const result = context.createPlaidTransactionRow_(
       { getSpreadsheetTimeZone: () => "Etc/UTC" },
-      tab,
+      { columns: transactionColumns, sheet: { getMaxColumns: () => 22 } },
       { accountId: "mapped-account", name: "Checking", institution: "Bank", accountNumber: "1234" },
-      {
-        kind: "modified",
-        changeId: "change-1",
-        transactionId: "plaid-id",
-        postedDate: "2026-12-01",
-        plaidAmount: 25,
-        isoCurrencyCode: "USD",
-        unofficialCurrencyCode: null,
-        name: "Plaid name",
-        merchantName: "Merchant",
-        originalDescription: "Original",
-        checkNumber: "42",
-      },
+      change,
     ) as unknown[];
-    expect(result[columns.amount - 1]).toBe(-25);
-    expect(result[columns.transactionId - 1]).toBe("internal-id");
-    expect(result[columns.sourceTransactionId - 1]).toBe("plaid-id");
-    expect(result[columns.description - 1]).toBe("Merchant");
-    expect(result[columns.metadata - 1]).toBe(
-      JSON.stringify({ plaidChangeKind: "modified", plaidChangeId: "change-1" }),
+    expect(result[transactionColumns.amount - 1]).toBe(-25);
+    expect(result[transactionColumns.transactionId - 1]).toBe("internal-id");
+    expect(result[transactionColumns.source - 1]).toBe("Plaid");
+    expect(result[transactionColumns.sourceTransactionId - 1]).toBe("plaid-id");
+    expect(result[transactionColumns.description - 1]).toBe(change.merchantName);
+    expect(result[transactionColumns.fullDescription - 1]).toBe(change.originalDescription);
+    expect(result[transactionColumns.metadata - 1]).toBe("");
+  });
+});
+
+describe("Plaid transaction batch import", () => {
+  it("inserts additions and modifications with blank Metadata and preserves existing row Metadata", () => {
+    const fixture = createMappedSheetEnvironment();
+    const stagedBatch = {
+      accountId: "plaid-account-id",
+      batchId: "batch-id",
+      changes,
+    };
+    const context = loadPlaidFunctions(
+      testGlobals(
+        fixture.spreadsheet,
+        (url) => ({
+          getResponseCode: () => 200,
+          getContentText: () =>
+            url.endsWith("/staged") ? JSON.stringify(stagedBatch) : JSON.stringify({}),
+        }),
+        (() => {
+          let next = 0;
+          return () => `new-internal-${++next}`;
+        })(),
+      ),
+    );
+
+    const result = context.importPlaidTransactionBatch("item-id", "batch-id");
+
+    expect(result.status, result.message).toBe("imported");
+    expect(fixture.transactions.values).toHaveLength(4);
+    const importedRows = fixture.transactions.values.slice(1, 3);
+    expect(importedRows).toHaveLength(2);
+    expect(importedRows.map((row) => row[transactionColumns.transactionId - 1])).toEqual([
+      "new-internal-1",
+      "new-internal-2",
+    ]);
+    expect(importedRows.map((row) => row[transactionColumns.sourceTransactionId - 1])).toEqual([
+      "plaid-id",
+      "plaid-id",
+    ]);
+    expect(importedRows.map((row) => row[transactionColumns.description - 1])).toEqual([
+      "Merchant",
+      "Merchant revised",
+    ]);
+    expect(importedRows.map((row) => row[transactionColumns.amount - 1])).toEqual([-25, -25]);
+    expect(importedRows.map((row) => row[transactionColumns.metadata - 1])).toEqual(["", ""]);
+    expect(fixture.transactions.values[3][transactionColumns.description - 1]).toBe(
+      "Existing transaction",
+    );
+    expect(fixture.transactions.values[3][transactionColumns.transactionId - 1]).toBe(
+      "existing-internal-id",
+    );
+    expect(fixture.transactions.values[3][transactionColumns.sourceTransactionId - 1]).toBe(
+      "plaid-id",
+    );
+    expect(fixture.transactions.values[3][transactionColumns.metadata - 1]).toBe(
+      fixture.existingMetadata,
     );
   });
 });

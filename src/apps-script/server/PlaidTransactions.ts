@@ -389,7 +389,6 @@ function createPlaidTransactionRow_(
   set("checkNumber", change.checkNumber ?? "");
   set("fullDescription", change.originalDescription || change.name);
   set("dateAdded", parseCsvImportDate_(today, "yyyy-MM-dd")!.serial);
-  set("metadata", JSON.stringify({ plaidChangeKind: change.kind, plaidChangeId: change.changeId }));
   return values;
 }
 
