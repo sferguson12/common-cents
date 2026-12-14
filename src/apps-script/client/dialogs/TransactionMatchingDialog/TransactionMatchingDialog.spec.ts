@@ -152,6 +152,31 @@ describe("TransactionMatchingDialog", () => {
           fullDescription: "",
         },
       ],
+      manualRows: [
+        {
+          transactionId: "internal-1",
+          row: 10,
+          metadata: '{"flaggedForMatching":true,"unrelated":"keep"}',
+        },
+      ],
+      counterpartRows: [
+        {
+          transactionId: "internal-2",
+          row: 11,
+          source: "CSV",
+          sourceTransactionId: "external-2",
+          checkNumber: "0007",
+          fullDescription: "Merchant detail",
+        },
+        {
+          transactionId: "internal-3",
+          row: 12,
+          source: "Plaid",
+          sourceTransactionId: "external-3",
+          checkNumber: "",
+          fullDescription: "",
+        },
+      ],
     });
 
     expect(elements.dateRange.textContent).toContain("2026-11-01 through 2027-01-01");
@@ -170,6 +195,43 @@ describe("TransactionMatchingDialog", () => {
     expect(elements.applyButton.disabled).toBe(false);
 
     elements.applyButton.listeners.click?.();
+    expect(calls[3].args).toHaveLength(1);
+    expect(calls[3].args?.[0]).toMatchObject({
+      offers: [
+        { manualTransactionId: "internal-1", counterpartTransactionId: "internal-2" },
+        { manualTransactionId: "internal-1", counterpartTransactionId: "internal-3" },
+      ],
+      manualRows: [
+        {
+          transactionId: "internal-1",
+          row: 10,
+          metadata: '{"flaggedForMatching":true,"unrelated":"keep"}',
+        },
+      ],
+      counterpartRows: [
+        {
+          transactionId: "internal-2",
+          row: 11,
+          sourceTransactionId: "external-2",
+          checkNumber: "0007",
+          fullDescription: "Merchant detail",
+        },
+        { transactionId: "internal-3", row: 12 },
+      ],
+      decisions: [
+        {
+          manualTransactionId: "internal-1",
+          counterpartTransactionId: "internal-2",
+          decision: "approve",
+        },
+        {
+          manualTransactionId: "internal-1",
+          counterpartTransactionId: "internal-3",
+          decision: "reject",
+        },
+      ],
+    });
+    expect(calls[3].args?.[0]).not.toHaveProperty("pairs");
     expect(elements.days.disabled).toBe(true);
     expect(firstChoice.disabled).toBe(true);
     expect(secondChoice.disabled).toBe(true);

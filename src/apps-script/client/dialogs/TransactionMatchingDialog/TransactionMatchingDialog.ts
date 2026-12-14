@@ -16,23 +16,40 @@ type MatchingDecision = {
   counterpartTransactionId: string;
   decision: "approve" | "reject";
 };
+type MatchingOfferIds = {
+  manualTransactionId: string;
+  counterpartTransactionId: string;
+};
+type MatchingManualRowRecord = { transactionId: string; row: number; metadata: string };
+type MatchingCounterpartRowRecord = {
+  transactionId: string;
+  row: number;
+  source: string;
+  sourceTransactionId: string;
+  checkNumber: string;
+  fullDescription: string;
+};
 type MatchingSearchResult = {
   status: "searched" | "failed";
   message: string;
   startDate: string;
   endDate: string;
   pairs: MatchingPair[];
+  manualRows: MatchingManualRowRecord[];
+  counterpartRows: MatchingCounterpartRowRecord[];
+};
+type MatchingApplyRequest = {
+  offers: MatchingOfferIds[];
+  manualRows: MatchingManualRowRecord[];
+  counterpartRows: MatchingCounterpartRowRecord[];
+  decisions: MatchingDecision[];
 };
 type MatchingApplyResult = { status: "applied" | "failed" | "partial"; message: string };
 type MatchingRunner = GoogleScriptRunner & {
   getMatchingDateRange(): void;
   getUnmatchedTransactionCount(): void;
   searchTransactionMatches(days: number): void;
-  applyTransactionMatchDecisions(
-    startDate: string,
-    endDate: string,
-    decisions: MatchingDecision[],
-  ): void;
+  applyTransactionMatchDecisions(review: MatchingApplyRequest): void;
 };
 
 const countElement = document.getElementById("count") as HTMLElement;
@@ -53,6 +70,8 @@ const amountFormatter = new Intl.NumberFormat("en-US", {
 let startDate = "";
 let endDate = "";
 let pairs: MatchingPair[] = [];
+let manualRows: MatchingManualRowRecord[] = [];
+let counterpartRows: MatchingCounterpartRowRecord[] = [];
 let decisions = new Map<number, "approve" | "reject">();
 let decisionControls: HTMLSelectElement[] = [];
 let applying = false;
@@ -182,6 +201,10 @@ searchButton.addEventListener("click", () => {
   searchButton.disabled = true;
   applyButton.disabled = true;
   matchesElement.replaceChildren();
+  pairs = [];
+  manualRows = [];
+  counterpartRows = [];
+  decisions = new Map();
   dateRangeElement.textContent = "";
   showStatus("Searching for matches…");
   matchingRunner
@@ -194,6 +217,8 @@ searchButton.addEventListener("click", () => {
       startDate = result.startDate;
       endDate = result.endDate;
       pairs = result.pairs;
+      manualRows = result.manualRows;
+      counterpartRows = result.counterpartRows;
       dateRangeElement.textContent = `Reviewing ${startDate} through ${endDate} (inclusive).`;
       showStatus("");
       renderPairs();
@@ -214,11 +239,19 @@ applyButton.addEventListener("click", () => {
   daysInput.disabled = true;
   for (const control of decisionControls) control.disabled = true;
   showStatus("Saving decisions…");
-  const payload = pairs.map((pair, index) => ({
-    manualTransactionId: pair.manualTransactionId,
-    counterpartTransactionId: pair.counterpartTransactionId,
-    decision: decisions.get(index)!,
-  }));
+  const payload: MatchingApplyRequest = {
+    offers: pairs.map(({ manualTransactionId, counterpartTransactionId }) => ({
+      manualTransactionId,
+      counterpartTransactionId,
+    })),
+    manualRows,
+    counterpartRows,
+    decisions: pairs.map((pair, index) => ({
+      manualTransactionId: pair.manualTransactionId,
+      counterpartTransactionId: pair.counterpartTransactionId,
+      decision: decisions.get(index)!,
+    })),
+  };
   matchingRunner
     .withSuccessHandler<MatchingApplyResult>((result) => {
       applying = false;
@@ -237,7 +270,7 @@ applyButton.addEventListener("click", () => {
       searchButton.disabled = false;
       showStatus(error.message, true);
     })
-    .applyTransactionMatchDecisions(startDate, endDate, payload);
+    .applyTransactionMatchDecisions(payload);
 });
 
 closeButton.addEventListener("click", () => google.script.host.close());

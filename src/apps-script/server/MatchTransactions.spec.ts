@@ -13,6 +13,7 @@ type Range = {
 type Sheet = {
   values: Cell[][];
   formulas: string[][];
+  readCalls: RangeRead[];
   getLastRow: () => number;
   getLastColumn: () => number;
   getMaxColumns: () => number;
@@ -32,16 +33,35 @@ type Pair = {
   checkNumber: string;
   fullDescription: string;
 };
+type ManualRowRecord = { transactionId: string; row: number; metadata: string };
+type CounterpartRowRecord = {
+  transactionId: string;
+  row: number;
+  source: string;
+  sourceTransactionId: string;
+  checkNumber: string;
+  fullDescription: string;
+};
+type RangeRead = { row: number; column: number; rows: number; columns: number };
 type Decision = {
   manualTransactionId: string;
   counterpartTransactionId: string;
   decision: "approve" | "reject";
 };
+type Offer = { manualTransactionId: string; counterpartTransactionId: string };
 type SearchResult = {
   status: string;
   startDate: string;
   endDate: string;
   pairs: Pair[];
+  manualRows: ManualRowRecord[];
+  counterpartRows: CounterpartRowRecord[];
+};
+type ApplyRequest = {
+  offers: Offer[];
+  manualRows: ManualRowRecord[];
+  counterpartRows: CounterpartRowRecord[];
+  decisions: Decision[];
 };
 
 const transactionColumns = [
@@ -72,15 +92,18 @@ function makeSheet(columnCount: number, initialRows: number): Sheet {
   return {
     values,
     formulas,
+    readCalls: [],
     getLastRow: () => values.length,
     getLastColumn: () => columnCount,
     getMaxColumns: () => columnCount,
     getRange(row, column, rows = 1, columns = 1) {
       return {
-        getValues: () =>
-          Array.from({ length: rows }, (_, r) =>
+        getValues: () => {
+          this.readCalls.push({ row, column, rows, columns });
+          return Array.from({ length: rows }, (_, r) =>
             Array.from({ length: columns }, (_, c) => values[row - 1 + r][column - 1 + c]),
-          ),
+          );
+        },
         getFormulas: () =>
           Array.from({ length: rows }, (_, r) =>
             Array.from({ length: columns }, (_, c) => formulas[row - 1 + r][column - 1 + c]),
@@ -209,6 +232,18 @@ function transaction(overrides: Record<string, Cell> = {}): Record<string, Cell>
   };
 }
 
+function makeApplyRequest(result: SearchResult, decisions: Decision[]): ApplyRequest {
+  return {
+    offers: result.pairs.map(({ manualTransactionId, counterpartTransactionId }) => ({
+      manualTransactionId,
+      counterpartTransactionId,
+    })),
+    manualRows: result.manualRows,
+    counterpartRows: result.counterpartRows,
+    decisions,
+  };
+}
+
 describe("transaction matching", () => {
   it("counts flagged manual rows, searches the global date range, and applies an approval", () => {
     const app = makeEnvironment();
@@ -242,36 +277,63 @@ describe("transaction matching", () => {
     );
     const getDays = app.globals.getMatchingDateRange as () => number;
     const getCount = app.globals.getUnmatchedTransactionCount as () => number;
-    const search = app.globals.searchTransactionMatches as (days: number) => {
+    const search = app.globals.searchTransactionMatches as (days: number) => SearchResult;
+    const apply = app.globals.applyTransactionMatchDecisions as (review: ApplyRequest) => {
       status: string;
-      startDate: string;
-      endDate: string;
-      pairs: Pair[];
+      message: string;
     };
-    const apply = app.globals.applyTransactionMatchDecisions as (
-      start: string,
-      end: string,
-      decisions: Decision[],
-    ) => { status: string };
 
     expect(getDays()).toBe(30);
     expect(getCount()).toBe(2);
     expect(app.timezoneReads()).toBe(1);
+    app.transactions.readCalls.length = 0;
     const result = search(200);
     expect(result.pairs).toHaveLength(1);
     expect(result.pairs[0]).toMatchObject({
       counterpartTransactionId: "csv-1",
       checkNumber: "0004",
     });
-    expect(app.flushes).toHaveLength(1);
-    const applied = apply(result.startDate, result.endDate, [
+    expect(result.manualRows).toEqual([
       {
-        manualTransactionId: "manual-1",
-        counterpartTransactionId: "csv-1",
-        decision: "approve",
+        transactionId: "manual-1",
+        row: 2,
+        metadata: JSON.stringify({ flaggedForMatching: true, unrelated: "keep" }),
       },
     ]);
+    expect(result.counterpartRows).toEqual([
+      {
+        transactionId: "csv-1",
+        row: 7,
+        source: "CSV",
+        sourceTransactionId: "",
+        checkNumber: "0004",
+        fullDescription: "Original merchant details",
+      },
+    ]);
+    expect(app.transactions.readCalls).toHaveLength(21);
+    expect(app.transactions.readCalls.filter((call) => call.column === 1)).toEqual([
+      { row: 2, column: 1, rows: 6, columns: 1 },
+    ]);
+    expect(
+      app.transactions.readCalls
+        .filter((call) => call.column !== 1)
+        .every(
+          (call) => (call.row === 2 && call.rows === 1) || (call.row === 4 && call.rows === 4),
+        ),
+    ).toBe(true);
+    expect(app.flushes).toHaveLength(1);
+    app.transactions.readCalls.length = 0;
+    const applied = apply(
+      makeApplyRequest(result, [
+        {
+          manualTransactionId: "manual-1",
+          counterpartTransactionId: "csv-1",
+          decision: "approve",
+        },
+      ]),
+    );
     expect(applied).toMatchObject({ status: "applied", message: "Transaction decisions applied." });
+    expect(app.transactions.readCalls).toHaveLength(0);
     expect(app.transactions.values.map((row) => row[10])).not.toContain("csv-1");
     const retained = app.transactions.values.find((row) => row[10] === "manual-1")!;
     expect(retained[12]).toBe("CSV");
@@ -291,21 +353,21 @@ describe("transaction matching", () => {
       }),
     );
     const search = app.globals.searchTransactionMatches as (days: number) => SearchResult;
-    const apply = app.globals.applyTransactionMatchDecisions as (
-      start: string,
-      end: string,
-      decisions: Decision[],
-    ) => { status: string };
+    const apply = app.globals.applyTransactionMatchDecisions as (review: ApplyRequest) => {
+      status: string;
+    };
     const firstSearch = search(200);
     expect(firstSearch.pairs).toHaveLength(1);
     expect(
-      apply(firstSearch.startDate, firstSearch.endDate, [
-        {
-          manualTransactionId: "manual-1",
-          counterpartTransactionId: "csv-blank-external-id",
-          decision: "reject",
-        },
-      ]),
+      apply(
+        makeApplyRequest(firstSearch, [
+          {
+            manualTransactionId: "manual-1",
+            counterpartTransactionId: "csv-blank-external-id",
+            decision: "reject",
+          },
+        ]),
+      ),
     ).toMatchObject({ status: "applied" });
     expect(JSON.parse(String(app.transactions.values[1][22]))).toEqual({
       flaggedForMatching: true,
@@ -315,6 +377,53 @@ describe("transaction matching", () => {
     expect(search(200).pairs).toHaveLength(0);
   });
 
+  it("batches required field reads per contiguous in-window row range", () => {
+    const app = makeEnvironment();
+    app.row(transaction());
+    app.row(
+      transaction({
+        date: new Date("2020-01-01T00:00:00.000Z"),
+        transactionId: "outside-window",
+        source: "CSV",
+        metadata: "",
+      }),
+    );
+    app.row(transaction({ transactionId: "csv-1", source: "CSV", metadata: "" }));
+    const search = app.globals.searchTransactionMatches as (days: number) => SearchResult;
+    app.transactions.readCalls.length = 0;
+
+    const result = search(200);
+
+    expect(result.pairs).toHaveLength(1);
+    expect(app.transactions.readCalls).toHaveLength(21);
+    expect(app.transactions.readCalls.filter((call) => call.column === 1)).toEqual([
+      { row: 2, column: 1, rows: 3, columns: 1 },
+    ]);
+    const detailReads = app.transactions.readCalls.filter((call) => call.column !== 1);
+    expect(detailReads).toHaveLength(20);
+    expect(detailReads.every((call) => call.rows === 1 && [2, 4].includes(call.row))).toBe(true);
+  });
+
+  it("skips detail reads when no transaction dates are in the search window", () => {
+    const app = makeEnvironment();
+    app.row(
+      transaction({
+        date: new Date("2000-01-01T00:00:00.000Z"),
+        source: "CSV",
+        metadata: "",
+      }),
+    );
+    const search = app.globals.searchTransactionMatches as (days: number) => SearchResult;
+    app.transactions.readCalls.length = 0;
+
+    const result = search(0);
+
+    expect(result.pairs).toEqual([]);
+    expect(result.manualRows).toEqual([]);
+    expect(result.counterpartRows).toEqual([]);
+    expect(app.transactions.readCalls).toEqual([{ row: 2, column: 1, rows: 1, columns: 1 }]);
+  });
+
   it("updates the kept row and deletes its counterpart including unmapped content", () => {
     const app = makeEnvironment();
     app.row(transaction(), { 33: "kept owner value" });
@@ -322,20 +431,21 @@ describe("transaction matching", () => {
       33: "counterpart owner value",
     });
     const search = app.globals.searchTransactionMatches as (days: number) => SearchResult;
-    const apply = app.globals.applyTransactionMatchDecisions as (
-      start: string,
-      end: string,
-      decisions: Decision[],
-    ) => { status: string; message: string };
+    const apply = app.globals.applyTransactionMatchDecisions as (review: ApplyRequest) => {
+      status: string;
+      message: string;
+    };
     const result = search(200);
     expect(
-      apply(result.startDate, result.endDate, [
-        {
-          manualTransactionId: "manual-1",
-          counterpartTransactionId: "csv-1",
-          decision: "approve",
-        },
-      ]),
+      apply(
+        makeApplyRequest(result, [
+          {
+            manualTransactionId: "manual-1",
+            counterpartTransactionId: "csv-1",
+            decision: "approve",
+          },
+        ]),
+      ),
     ).toMatchObject({ status: "applied" });
     expect(app.transactions.values.map((row) => row[10])).toContain("manual-1");
     expect(app.transactions.values.map((row) => row[10])).not.toContain("csv-1");
@@ -358,21 +468,22 @@ describe("transaction matching", () => {
       }),
     );
     const search = app.globals.searchTransactionMatches as (days: number) => SearchResult;
-    const apply = app.globals.applyTransactionMatchDecisions as (
-      start: string,
-      end: string,
-      decisions: Decision[],
-    ) => { status: string; message: string };
+    const apply = app.globals.applyTransactionMatchDecisions as (review: ApplyRequest) => {
+      status: string;
+      message: string;
+    };
     const result = search(200);
 
     expect(
-      apply(result.startDate, result.endDate, [
-        {
-          manualTransactionId: "manual-1",
-          counterpartTransactionId: "csv-1",
-          decision: "approve",
-        },
-      ]),
+      apply(
+        makeApplyRequest(result, [
+          {
+            manualTransactionId: "manual-1",
+            counterpartTransactionId: "csv-1",
+            decision: "approve",
+          },
+        ]),
+      ),
     ).toMatchObject({ status: "applied" });
   });
 
@@ -381,22 +492,23 @@ describe("transaction matching", () => {
     app.row(transaction());
     app.row(transaction({ transactionId: "csv-1", source: "CSV", metadata: "" }));
     const search = app.globals.searchTransactionMatches as (days: number) => SearchResult;
-    const apply = app.globals.applyTransactionMatchDecisions as (
-      start: string,
-      end: string,
-      decisions: Decision[],
-    ) => { status: string; message: string };
+    const apply = app.globals.applyTransactionMatchDecisions as (review: ApplyRequest) => {
+      status: string;
+      message: string;
+    };
     const result = search(200);
     app.failAfterWrites(2);
 
     expect(
-      apply(result.startDate, result.endDate, [
-        {
-          manualTransactionId: "manual-1",
-          counterpartTransactionId: "csv-1",
-          decision: "approve",
-        },
-      ]),
+      apply(
+        makeApplyRequest(result, [
+          {
+            manualTransactionId: "manual-1",
+            counterpartTransactionId: "csv-1",
+            decision: "approve",
+          },
+        ]),
+      ),
     ).toMatchObject({
       status: "partial",
       message: expect.stringContaining("Some changes may have been applied"),
@@ -423,32 +535,86 @@ describe("transaction matching", () => {
       }),
     );
     const search = app.globals.searchTransactionMatches as (days: number) => SearchResult;
-    const apply = app.globals.applyTransactionMatchDecisions as (
-      start: string,
-      end: string,
-      decisions: Decision[],
-    ) => { status: string };
+    const apply = app.globals.applyTransactionMatchDecisions as (review: ApplyRequest) => {
+      status: string;
+    };
     const result = search(200);
 
     expect(result.pairs).toHaveLength(2);
     expect(
-      apply(result.startDate, result.endDate, [
-        {
-          manualTransactionId: "manual-1",
-          counterpartTransactionId: "csv-approve",
-          decision: "approve",
-        },
-        {
-          manualTransactionId: "manual-1",
-          counterpartTransactionId: "csv-reject",
-          decision: "reject",
-        },
-      ]),
+      apply(
+        makeApplyRequest(result, [
+          {
+            manualTransactionId: "manual-1",
+            counterpartTransactionId: "csv-approve",
+            decision: "approve",
+          },
+          {
+            manualTransactionId: "manual-1",
+            counterpartTransactionId: "csv-reject",
+            decision: "reject",
+          },
+        ]),
+      ),
     ).toMatchObject({ status: "applied" });
     expect(app.transactions.values.map((row) => row[10])).toContain("csv-reject");
     expect(app.transactions.values.map((row) => row[10])).not.toContain("csv-approve");
     const retained = app.transactions.values.find((row) => row[10] === "manual-1")!;
     expect(retained[12]).toBe("CSV");
     expect(JSON.parse(String(retained[22]))).toEqual({ unrelated: "keep" });
+  });
+
+  it("rejects incomplete or incompatible review decisions before writing", () => {
+    const app = makeEnvironment();
+    app.row(transaction());
+    app.row(transaction({ transactionId: "csv-1", source: "CSV", metadata: "" }));
+    app.row(transaction({ transactionId: "csv-2", source: "Plaid", metadata: "" }));
+    const search = app.globals.searchTransactionMatches as (days: number) => SearchResult;
+    const apply = app.globals.applyTransactionMatchDecisions as (review: ApplyRequest) => {
+      status: string;
+      message: string;
+    };
+    const result = search(200);
+    expect(result.pairs).toHaveLength(2);
+    const before = JSON.stringify(app.transactions.values);
+    const oneDecision = {
+      manualTransactionId: "manual-1",
+      counterpartTransactionId: "csv-1",
+      decision: "reject" as const,
+    };
+
+    expect(apply(makeApplyRequest(result, []))).toMatchObject({
+      status: "failed",
+      message: expect.stringContaining("decision"),
+    });
+    expect(apply(makeApplyRequest(result, [oneDecision, oneDecision]))).toMatchObject({
+      status: "failed",
+      message: expect.stringContaining("decision"),
+    });
+    expect(
+      apply(
+        makeApplyRequest(result, [
+          oneDecision,
+          {
+            manualTransactionId: "manual-1",
+            counterpartTransactionId: "unknown",
+            decision: "reject",
+          },
+        ]),
+      ),
+    ).toMatchObject({ status: "failed" });
+    expect(
+      apply(
+        makeApplyRequest(result, [
+          { ...oneDecision, decision: "approve" },
+          {
+            manualTransactionId: "manual-1",
+            counterpartTransactionId: "csv-2",
+            decision: "approve",
+          },
+        ]),
+      ),
+    ).toMatchObject({ status: "failed", message: expect.stringContaining("Approvals") });
+    expect(JSON.stringify(app.transactions.values)).toBe(before);
   });
 });

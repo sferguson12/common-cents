@@ -17,6 +17,25 @@ type MatchingDecision = {
   counterpartTransactionId: string;
   decision: "approve" | "reject";
 };
+type MatchingOfferIds = {
+  manualTransactionId: string;
+  counterpartTransactionId: string;
+};
+type MatchingManualRowRecord = { transactionId: string; row: number; metadata: string };
+type MatchingCounterpartRowRecord = {
+  transactionId: string;
+  row: number;
+  source: string;
+  sourceTransactionId: string;
+  checkNumber: string;
+  fullDescription: string;
+};
+type MatchingApplyRequest = {
+  offers: MatchingOfferIds[];
+  manualRows: MatchingManualRowRecord[];
+  counterpartRows: MatchingCounterpartRowRecord[];
+  decisions: MatchingDecision[];
+};
 
 type MatchingSearchResult = {
   status: "searched" | "failed";
@@ -24,6 +43,8 @@ type MatchingSearchResult = {
   startDate: string;
   endDate: string;
   pairs: MatchingPair[];
+  manualRows: MatchingManualRowRecord[];
+  counterpartRows: MatchingCounterpartRowRecord[];
 };
 type MatchingApplyResult = { status: "applied" | "failed" | "partial"; message: string };
 type MatchingMetadataValue =
@@ -44,10 +65,13 @@ type MatchingRow = {
   transactionId: string;
   source: string;
   sourceTransactionId: string;
-  institution: string;
   checkNumber: string;
   fullDescription: string;
   metadata: MatchingMetadata;
+  metadataJson: string;
+};
+type PreparedMatchingManualRow = MatchingManualRowRecord & {
+  metadataValue: MatchingMetadata;
 };
 
 // oxlint-disable-next-line no-unused-vars -- Called by the spreadsheet menu.
@@ -96,7 +120,6 @@ function searchTransactionMatches(days: number): MatchingSearchResult {
           "transactionId",
           "source",
           "sourceTransactionId",
-          "institution",
           "checkNumber",
           "fullDescription",
           "metadata",
@@ -104,7 +127,36 @@ function searchTransactionMatches(days: number): MatchingSearchResult {
       },
     ]);
     const rows = readMatchingRowsInRange_(tabs.transactions, startDate, endDate);
-    return { status: "searched", message: "", startDate, endDate, pairs: findMatchingPairs_(rows) };
+    const pairs = findMatchingPairs_(rows);
+    const rowsById = new Map(rows.map((row) => [row.transactionId, row]));
+    const manualRows = new Map<string, MatchingManualRowRecord>();
+    const counterpartRows = new Map<string, MatchingCounterpartRowRecord>();
+    for (const pair of pairs) {
+      const manual = rowsById.get(pair.manualTransactionId)!;
+      const counterpart = rowsById.get(pair.counterpartTransactionId)!;
+      manualRows.set(manual.transactionId, {
+        transactionId: manual.transactionId,
+        row: manual.row,
+        metadata: manual.metadataJson,
+      });
+      counterpartRows.set(counterpart.transactionId, {
+        transactionId: counterpart.transactionId,
+        row: counterpart.row,
+        source: counterpart.source,
+        sourceTransactionId: counterpart.sourceTransactionId,
+        checkNumber: counterpart.checkNumber,
+        fullDescription: counterpart.fullDescription,
+      });
+    }
+    return {
+      status: "searched",
+      message: "",
+      startDate,
+      endDate,
+      pairs,
+      manualRows: Array.from(manualRows.values()),
+      counterpartRows: Array.from(counterpartRows.values()),
+    };
   } catch (error) {
     return {
       status: "failed",
@@ -112,56 +164,34 @@ function searchTransactionMatches(days: number): MatchingSearchResult {
       startDate: "",
       endDate: "",
       pairs: [],
+      manualRows: [],
+      counterpartRows: [],
     };
   }
 }
 
 // oxlint-disable-next-line no-unused-vars -- Called from the transaction matching dialog.
-function applyTransactionMatchDecisions(
-  startDate: string,
-  endDate: string,
-  decisions: MatchingDecision[],
-): MatchingApplyResult {
+function applyTransactionMatchDecisions(review: MatchingApplyRequest): MatchingApplyResult {
   let writesStarted = false;
   try {
-    validateMatchingDate_(startDate);
-    validateMatchingDate_(endDate);
-    if (startDate > endDate) throw new Error("The matching date range is invalid.");
+    const validated = validateMatchingReview_(review);
     const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
     const tabs = resolveTabLayout_(spreadsheet, [
       {
         id: "transactions",
-        columns: [
-          "date",
-          "description",
-          "amount",
-          "account",
-          "accountId",
-          "transactionId",
-          "source",
-          "sourceTransactionId",
-          "institution",
-          "checkNumber",
-          "fullDescription",
-          "metadata",
-        ],
+        columns: ["source", "sourceTransactionId", "checkNumber", "fullDescription", "metadata"],
       },
     ]);
     const tab = tabs.transactions;
-    const rows = readMatchingRowsInRange_(tab, startDate, endDate);
-    const pairs = findMatchingPairs_(rows);
-    validateMatchingDecisions_(pairs, decisions);
-
-    const rowsById = new Map(rows.map((row) => [row.transactionId, row]));
-    const approvals = decisions.filter((decision) => decision.decision === "approve");
-    const manualRows = new Map<string, MatchingRow>();
+    const approvals = review.decisions.filter((decision) => decision.decision === "approve");
+    const manualRows = new Map<string, PreparedMatchingManualRow>();
     const deleteRows: number[] = [];
     const rejectedIdsByManual = new Map<string, string[]>();
-    for (const decision of decisions) {
-      const manual = rowsById.get(decision.manualTransactionId)!;
+    for (const decision of review.decisions) {
+      const manual = validated.manualRows.get(decision.manualTransactionId)!;
       manualRows.set(manual.transactionId, manual);
       if (decision.decision === "approve") {
-        const counterpart = rowsById.get(decision.counterpartTransactionId)!;
+        const counterpart = validated.counterpartRows.get(decision.counterpartTransactionId)!;
         deleteRows.push(counterpart.row);
       } else {
         const rejected = rejectedIdsByManual.get(manual.transactionId) ?? [];
@@ -172,12 +202,12 @@ function applyTransactionMatchDecisions(
     const counterparts = new Map(
       approvals.map((approval) => [
         approval.manualTransactionId,
-        rowsById.get(approval.counterpartTransactionId)!,
+        validated.counterpartRows.get(approval.counterpartTransactionId)!,
       ]),
     );
     for (const manual of manualRows.values()) {
       const copied = counterparts.get(manual.transactionId);
-      const metadata = { ...manual.metadata };
+      const metadata = { ...manual.metadataValue };
       if (copied) {
         delete metadata.flaggedForMatching;
         delete metadata.rejectedTransactionIds;
@@ -193,15 +223,10 @@ function applyTransactionMatchDecisions(
       }
       if (copied) {
         writesStarted = true;
-        for (const id of [
-          "source",
-          "sourceTransactionId",
-          "institution",
-          "checkNumber",
-          "fullDescription",
-        ]) {
-          writeMatchingCell_(tab, manual.row, id, copied[id as keyof MatchingRow] as string);
-        }
+        writeMatchingCell_(tab, manual.row, "source", copied.source);
+        writeMatchingCell_(tab, manual.row, "sourceTransactionId", copied.sourceTransactionId);
+        writeMatchingCell_(tab, manual.row, "checkNumber", copied.checkNumber);
+        writeMatchingCell_(tab, manual.row, "fullDescription", copied.fullDescription);
       }
       writesStarted = true;
       writeMatchingCell_(
@@ -239,14 +264,6 @@ function shiftMatchingDate_(date: string, days: number): string {
   return `${shifted.getUTCFullYear()}-${String(shifted.getUTCMonth() + 1).padStart(2, "0")}-${String(shifted.getUTCDate()).padStart(2, "0")}`;
 }
 
-function validateMatchingDate_(value: string): void {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new Error("The matching date range is invalid.");
-  const [year, month, day] = value.split("-").map(Number);
-  if (shiftMatchingDate_(value, 0) !== value || month < 1 || day < 1 || year < 1) {
-    throw new Error("The matching date range is invalid.");
-  }
-}
-
 function readMatchingRows_(tab: ResolvedTabLayoutTab, columnIds: string[]): MatchingRow[] {
   const count = Math.max(0, tab.sheet.getLastRow() - 1);
   const columns = Object.fromEntries(
@@ -282,15 +299,50 @@ function readMatchingRowsInRange_(
   const rowIndexes = dates.flatMap((date, index) =>
     date >= startDate && date <= endDate ? [index] : [],
   );
-  return rowIndexes.map((index) => {
-    const values = Object.fromEntries(
-      Object.keys(tab.columns).map((id) => [
+  if (!rowIndexes.length) return [];
+
+  const groups: { start: number; indexes: number[] }[] = [];
+  for (const index of rowIndexes) {
+    const group = groups[groups.length - 1];
+    if (group && index === group.indexes[group.indexes.length - 1] + 1) {
+      group.indexes.push(index);
+    } else {
+      groups.push({ start: index, indexes: [index] });
+    }
+  }
+
+  const detailColumnIds = [
+    "description",
+    "amount",
+    "account",
+    "accountId",
+    "transactionId",
+    "source",
+    "sourceTransactionId",
+    "checkNumber",
+    "fullDescription",
+    "metadata",
+  ];
+  const rows: MatchingRow[] = [];
+  for (const group of groups) {
+    const columns = Object.fromEntries(
+      detailColumnIds.map((id) => [
         id,
-        tab.sheet.getRange(index + 2, tab.columns[id]).getValues()[0][0],
+        tab.sheet
+          .getRange(group.start + 2, tab.columns[id], group.indexes.length, 1)
+          .getValues()
+          .map(([value]) => value),
       ]),
     );
-    return matchingRowFromValues_(values, index + 2, timezone);
-  });
+    group.indexes.forEach((index, groupIndex) => {
+      const values = Object.fromEntries(detailColumnIds.map((id) => [id, columns[id][groupIndex]]));
+      rows.push({
+        ...matchingRowFromValues_(values, index + 2, timezone),
+        date: dates[index],
+      });
+    });
+  }
+  return rows;
 }
 
 function matchingRowFromValues_(
@@ -308,10 +360,10 @@ function matchingRowFromValues_(
     transactionId: String(values.transactionId ?? ""),
     source: String(values.source ?? ""),
     sourceTransactionId: String(values.sourceTransactionId ?? ""),
-    institution: String(values.institution ?? ""),
     checkNumber: String(values.checkNumber ?? ""),
     fullDescription: String(values.fullDescription ?? ""),
     metadata: parseMatchingMetadata_(values.metadata),
+    metadataJson: typeof values.metadata === "string" ? values.metadata : "",
   };
 }
 
@@ -364,10 +416,98 @@ function findMatchingPairs_(rows: MatchingRow[]): MatchingPair[] {
   return pairs;
 }
 
-function validateMatchingDecisions_(pairs: MatchingPair[], decisions: MatchingDecision[]): void {
-  if (!Array.isArray(decisions)) throw new Error("Review every offered match before applying.");
+function validateMatchingReview_(review: MatchingApplyRequest): {
+  manualRows: Map<string, PreparedMatchingManualRow>;
+  counterpartRows: Map<string, MatchingCounterpartRowRecord>;
+} {
+  if (
+    !review ||
+    typeof review !== "object" ||
+    !Array.isArray(review.offers) ||
+    !Array.isArray(review.manualRows) ||
+    !Array.isArray(review.counterpartRows) ||
+    !Array.isArray(review.decisions)
+  ) {
+    throw new Error("The transaction review is invalid.");
+  }
+
+  const manualRows = new Map<string, PreparedMatchingManualRow>();
+  for (const row of review.manualRows) {
+    if (
+      !row ||
+      typeof row.transactionId !== "string" ||
+      row.transactionId === "" ||
+      !Number.isInteger(row.row) ||
+      row.row < 2 ||
+      typeof row.metadata !== "string" ||
+      manualRows.has(row.transactionId)
+    ) {
+      throw new Error("The transaction review is invalid.");
+    }
+    manualRows.set(row.transactionId, {
+      ...row,
+      metadataValue: parseMatchingMetadata_(row.metadata),
+    });
+  }
+
+  const counterpartRows = new Map<string, MatchingCounterpartRowRecord>();
+  for (const row of review.counterpartRows) {
+    if (
+      !row ||
+      typeof row.transactionId !== "string" ||
+      row.transactionId === "" ||
+      !Number.isInteger(row.row) ||
+      row.row < 2 ||
+      typeof row.source !== "string" ||
+      typeof row.sourceTransactionId !== "string" ||
+      typeof row.checkNumber !== "string" ||
+      typeof row.fullDescription !== "string" ||
+      counterpartRows.has(row.transactionId)
+    ) {
+      throw new Error("The transaction review is invalid.");
+    }
+    counterpartRows.set(row.transactionId, row);
+  }
+
+  const pairKeys = new Set<string>();
+  const offeredManualIds = new Set<string>();
+  const offeredCounterpartIds = new Set<string>();
+  for (const offer of review.offers) {
+    if (
+      !offer ||
+      typeof offer.manualTransactionId !== "string" ||
+      offer.manualTransactionId === "" ||
+      typeof offer.counterpartTransactionId !== "string" ||
+      offer.counterpartTransactionId === "" ||
+      offer.manualTransactionId === offer.counterpartTransactionId ||
+      !manualRows.has(offer.manualTransactionId) ||
+      !counterpartRows.has(offer.counterpartTransactionId)
+    ) {
+      throw new Error("The transaction review is invalid.");
+    }
+    const key = `${offer.manualTransactionId}\u0000${offer.counterpartTransactionId}`;
+    if (pairKeys.has(key)) throw new Error("The transaction review is invalid.");
+    pairKeys.add(key);
+    offeredManualIds.add(offer.manualTransactionId);
+    offeredCounterpartIds.add(offer.counterpartTransactionId);
+  }
+  if (
+    offeredManualIds.size !== manualRows.size ||
+    offeredCounterpartIds.size !== counterpartRows.size
+  ) {
+    throw new Error("The transaction review is invalid.");
+  }
+
+  validateMatchingDecisions_(review.offers, review.decisions);
+  return { manualRows, counterpartRows };
+}
+
+function validateMatchingDecisions_(
+  offers: MatchingOfferIds[],
+  decisions: MatchingDecision[],
+): void {
   const pairKeys = new Set(
-    pairs.map((pair) => `${pair.manualTransactionId}\u0000${pair.counterpartTransactionId}`),
+    offers.map((offer) => `${offer.manualTransactionId}\u0000${offer.counterpartTransactionId}`),
   );
   const decisionKeys = new Set<string>();
   const approvedManual = new Set<string>();
@@ -401,7 +541,7 @@ function validateMatchingDecisions_(pairs: MatchingPair[], decisions: MatchingDe
     }
   }
   if (decisionKeys.size !== pairKeys.size)
-    throw new Error("Review every offered match before applying.");
+    throw new Error("Every offered match needs exactly one decision.");
 }
 
 function writeMatchingCell_(
