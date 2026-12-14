@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { createContext, runInContext } from "node:vm";
 import { transformSync } from "esbuild";
 import { describe, expect, it } from "vitest";
+import { transactionColumnCount } from "./shared/testing/transactionSchema";
 
 type Row = Record<string, string | number | Date>;
 
@@ -40,7 +41,6 @@ function makeImportEnvironment(
     "category",
     "amount",
     "tags",
-    "hours",
     "account",
     "accountNumber",
     "accountId",
@@ -67,9 +67,15 @@ function makeImportEnvironment(
     profiles[0].amountColumn,
     profiles[0].sourceIdColumn,
   ];
-  const transactionValues = Array.from({ length: 1001 }, () => Array<unknown>(22).fill(""));
-  const transactionFormulas = Array.from({ length: 1001 }, () => Array<string>(22).fill(""));
-  const transactionNotes = Array.from({ length: 1001 }, () => Array<string>(22).fill(""));
+  const transactionValues = Array.from({ length: 1001 }, () =>
+    Array<unknown>(transactionColumnCount).fill(""),
+  );
+  const transactionFormulas = Array.from({ length: 1001 }, () =>
+    Array<string>(transactionColumnCount).fill(""),
+  );
+  const transactionNotes = Array.from({ length: 1001 }, () =>
+    Array<string>(transactionColumnCount).fill(""),
+  );
   const transactionIndex = Object.fromEntries(transactionColumns.map((id, index) => [id, index]));
   const dateRangeReads: Array<{ rows: number; writes: number }> = [];
   const insertRowsCalls: Array<{ row: number; count: number }> = [];
@@ -93,41 +99,41 @@ function makeImportEnvironment(
       return 0;
     },
     getMaxRows: () => transactionValues.length,
-    getMaxColumns: () => 22,
-    getLastColumn: () => 22,
+    getMaxColumns: () => transactionColumnCount,
+    getLastColumn: () => transactionColumnCount,
     insertRowsBefore: (row: number, count: number) => {
       insertRowsCalls.push({ row, count });
       transactionValues.splice(
         row - 1,
         0,
-        ...Array.from({ length: count }, () => Array<unknown>(22).fill("")),
+        ...Array.from({ length: count }, () => Array<unknown>(transactionColumnCount).fill("")),
       );
       transactionFormulas.splice(
         row - 1,
         0,
-        ...Array.from({ length: count }, () => Array<string>(22).fill("")),
+        ...Array.from({ length: count }, () => Array<string>(transactionColumnCount).fill("")),
       );
       transactionNotes.splice(
         row - 1,
         0,
-        ...Array.from({ length: count }, () => Array<string>(22).fill("")),
+        ...Array.from({ length: count }, () => Array<string>(transactionColumnCount).fill("")),
       );
     },
     insertRowsAfter: (row: number, count: number) => {
       transactionValues.splice(
         row,
         0,
-        ...Array.from({ length: count }, () => Array<unknown>(22).fill("")),
+        ...Array.from({ length: count }, () => Array<unknown>(transactionColumnCount).fill("")),
       );
       transactionFormulas.splice(
         row,
         0,
-        ...Array.from({ length: count }, () => Array<string>(22).fill("")),
+        ...Array.from({ length: count }, () => Array<string>(transactionColumnCount).fill("")),
       );
       transactionNotes.splice(
         row,
         0,
-        ...Array.from({ length: count }, () => Array<string>(22).fill("")),
+        ...Array.from({ length: count }, () => Array<string>(transactionColumnCount).fill("")),
       );
     },
     getRange: (row: number, column: number, rows = 1, columns = 1) => ({

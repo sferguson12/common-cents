@@ -91,7 +91,6 @@ const transactionColumns = [
   "month",
   "week",
   "dateAdded",
-  "hours",
   "statementDate",
   "metadata",
 ];
@@ -387,7 +386,6 @@ describe("manual transaction entry", () => {
     expect(getById(app.transactions, 2, "month")).toBeInstanceOf(Date);
     expect(getById(app.transactions, 2, "week")).toBeInstanceOf(Date);
     expect(getById(app.transactions, 2, "dateAdded")).toBeInstanceOf(Date);
-    expect(getById(app.transactions, 2, "hours")).toBe("");
     expect(getById(app.transactions, 2, "metadata")).toBe("");
   });
 

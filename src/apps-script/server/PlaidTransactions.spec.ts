@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { createContext, runInContext } from "node:vm";
 import { transformSync } from "esbuild";
 import { describe, expect, it } from "vitest";
+import { transactionColumnCount } from "./shared/testing/transactionSchema";
 
 const transactionFields = [
   "date",
@@ -10,7 +11,6 @@ const transactionFields = [
   "category",
   "amount",
   "tags",
-  "hours",
   "account",
   "accountNumber",
   "accountId",
@@ -99,7 +99,7 @@ function createMappedSheetEnvironment() {
     plaidChangeKind: "added",
     plaidChangeId: "old-change",
   });
-  const existingValues = Array(22).fill("");
+  const existingValues = Array(transactionColumnCount).fill("");
   existingValues[transactionColumns.date - 1] = 46355;
   existingValues[transactionColumns.description - 1] = "Existing transaction";
   existingValues[transactionColumns.transactionId - 1] = "existing-internal-id";
@@ -175,7 +175,11 @@ function createMappedSheetEnvironment() {
   accountsFields.forEach((field, index) =>
     layoutRows.push(["accounts", "Accounts", field, field, index + 1]),
   );
-  const transactions = makeSheet("Transactions", [Array(22).fill("header"), existingValues], 22);
+  const transactions = makeSheet(
+    "Transactions",
+    [Array(transactionColumnCount).fill("header"), existingValues],
+    transactionColumnCount,
+  );
   makeSheet("Accounts", [Array(7).fill("header"), accountValues], 7);
   makeSheet("Tab Layout", layoutRows, 5);
   const spreadsheet = {
@@ -223,7 +227,7 @@ describe("Plaid transaction row mapping", () => {
     });
     const result = context.createPlaidTransactionRow_(
       { getSpreadsheetTimeZone: () => "Etc/UTC" },
-      { columns: transactionColumns, sheet: { getMaxColumns: () => 22 } },
+      { columns: transactionColumns, sheet: { getMaxColumns: () => transactionColumnCount } },
       { accountId: "mapped-account", name: "Checking", institution: "Bank", accountNumber: "1234" },
       change,
     ) as unknown[];

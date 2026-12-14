@@ -8,15 +8,15 @@
 
 Use one `Settings` sheet as the centralized registry of application-wide configuration in the user's workbook. Each application-defined setting has one row, identified by its unique name. Application code and spreadsheet formulas retrieve the corresponding typed Value by name. Users configure values; the application defines the available settings and their metadata.
 
-This proposal describes the schema, the Settings definitions supplied to bootstrap JSON, the lookup contract, and the relationship to transaction Hours. It does not implement initialization, spreadsheet access, transaction calculations, or infrastructure. Only `Hourly Rate` has an established initial use; support for other value types does not introduce additional settings.
+This proposal describes the schema, the Settings definitions supplied to bootstrap JSON, and the lookup contract. It does not implement initialization, spreadsheet access, or infrastructure.
 
-The approved Settings structure and each setting's definition are inputs to the `Settings` tab entry in the JSON workbook configuration described by the [spreadsheet bootstrap design](0007-spreadsheet-bootstrap.md). The JSON may define a setting's name, optional initial value, value type and format, validation, and description. User-configured values remain workbook data. `Hourly Rate` is defined without an initial value and must remain blank after bootstrap.
+The approved Settings structure and each setting's definition are inputs to the `Settings` tab entry in the JSON workbook configuration described by the [spreadsheet bootstrap design](0007-spreadsheet-bootstrap.md). The JSON may define a setting's name, optional initial value, value type and format, validation, and description. User-configured values remain workbook data.
 
 ## Requirements and constraints
 
 ### User-supplied requirements and decisions
 
-Issue #13 requests a reviewable design for the Settings tab, including hourly rate configuration, discovery and updates, defaults and validation, relationships to other tabs, and user editability. The user's **Common Cents — Settings Schema** supplies these decisions:
+Issue #13 requests a reviewable design for the Settings tab, including discovery and updates, defaults and validation, relationships to other tabs, and user editability. The user's **Common Cents — Settings Schema** supplies these decisions:
 
 - Exactly three initial columns: `Setting`, `Value`, and `Description`.
 - Setting names are unique, application-defined natural keys. There is no separate Setting ID. Custom formula data validation can enforce uniqueness, consistent with the Categories tab.
@@ -27,8 +27,6 @@ Issue #13 requests a reviewable design for the Settings tab, including hourly ra
 - Adding settings requires new rows, with no change to this schema. Code and formulas use names rather than fixed row positions.
 - `Setting` and `Description` are protected with warning-only ranges; `Value` remains editable.
 - New setting definitions are added during upgrades without overwriting existing configured values. Repeating the operation is idempotent.
-
-The [transaction design](0001-transactions-tab.md) establishes that Hours uses the current hourly rate for all transactions, without historical rate storage. It leaves the calculation's sign, refresh mechanism, and unavailable-rate behavior unresolved. This proposal supplies the configuration location without deciding those calculation behaviors. The transaction and [Categories design](0003-categories-tab.md) remain proposals; references to them do not imply their complete approval.
 
 The repository establishes Google Sheets, user ownership of data and infrastructure, TypeScript, and Apps Script with V8 for spreadsheet integration. Apps Script and Node.js remain distinct environments. This proposal selects no framework, package manager, deployment mechanism, or new service.
 
@@ -44,7 +42,7 @@ Place the exact headers in row 1 of `Settings`, in the supplied order, with one 
 
 | Initial order | Column      | Meaning and proposed representation                                                                                                            |
 | ------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1             | Setting     | Application-defined lookup name, stored as literal text, such as `Hourly Rate`.                                                                |
+| 1             | Setting     | Application-defined lookup name, stored as literal text, such as `Matching Date Range`.                                                        |
 | 2             | Value       | User-configurable native cell value. Its type, initial value (if any), display format, and validation come from the setting's JSON definition. |
 | 3             | Description | Application-defined literal text explaining the setting's effect. It is protected metadata, not a lookup key or executable configuration.      |
 
@@ -56,13 +54,13 @@ An empty row is unused space, not a setting. A row with no Setting and a populat
 
 Define each setting in the JSON configuration with its canonical name, description, native value type, display format, and any applicable validation. An optional initial value may be specified for settings that have an approved initial value. The definition describes the setting; the sheet holds its configured value. This is a small declarative setting definition, not a new metadata sheet or a user-extensible configuration language.
 
-During initial workbook setup, bootstrap creates one row per configured setting, writes its `Setting` name and `Description`, initializes `Value` only when an initial value is explicitly defined, and applies the configured type, formatting, and validation. For `Hourly Rate`, create the row with a blank `Value`; do not initialize a rate.
+During initial workbook setup, bootstrap creates one row per configured setting, writes its `Setting` name and `Description`, initializes `Value` only when an initial value is explicitly defined, and applies the configured type, formatting, and validation.
 
 For later additive updates, bootstrap adds a configured setting that is not yet present. If the setting already exists, preserve its current `Value` and do not duplicate or overwrite the row. An empty existing value remains empty unless the user changes it. Changes to or removal of existing settings are not additive and are outside this upgrade behavior.
 
 ### Setting identity and uniqueness
 
-Propose case-insensitive uniqueness, matching the Categories design's rule: `Hourly Rate` and `hourly rate` cannot identify separate rows. Application initialization writes the canonical spelling, and all consumers follow the same matching rule. Do not add aliases, trimming, or automatic renaming. Whitespace changes therefore remain meaningful and can cause a required key to be missing.
+Propose case-insensitive uniqueness, matching the Categories design's rule: `Matching Date Range` and `matching date range` cannot identify separate rows. Application initialization writes the canonical spelling, and all consumers follow the same matching rule. Do not add aliases, trimming, or automatic renaming. Whitespace changes therefore remain meaningful and can cause a required key to be missing.
 
 Represent the setting-name uniqueness rule in the bootstrap definition and reject duplicate nonempty names while permitting unused rows. The rule must compare complete literal names and exclude the header. The exact validation formula is an implementation detail; Google supports custom formula validation and rejection of invalid input through [DataValidationBuilder](https://developers.google.com/apps-script/reference/spreadsheet/data-validation-builder).
 
@@ -89,20 +87,14 @@ Keep any application cache within the current operation; do not introduce persis
 
 Spreadsheet formulas use `COLUMN_REF("settings", "setting")` as the lookup range and `COLUMN_REF("settings", "value")` as the result range. Use a lookup with explicit exact matching rather than an approximate or wildcard lookup. Google documents exact matching and a missing-value result in [XLOOKUP](https://support.google.com/docs/answer/12405947). Formulas consuming required settings must also guard against duplicate matches and invalid values rather than accepting whichever matching row a lookup returns first. Concrete formula syntax and range coverage need verification during implementation.
 
-| Change or condition                             | Proposed effect                                                                                                                                                        |
-| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| User changes a valid Value                      | Subsequent application reads and dependent formulas use the configured value. Any refresh of stored transaction Hours follows the separately approved Hours mechanism. |
-| Rows move together                              | Name-based lookup still retrieves each setting's associated value. Formatting and validation must remain associated with the setting.                                  |
-| A required name is changed, cleared, or deleted | Dependent operations report the missing configuration; no automatic recreation or renaming occurs during reads.                                                        |
-| Multiple rows match a required name             | Dependent reads and writes report ambiguity and do not choose a row.                                                                                                   |
-| A Value is cleared or has the wrong type        | Apply the setting's approved absence and validation policy; do not assume blank means zero.                                                                            |
-| User adds an unsupported name                   | It does not become a new application capability or override an application definition.                                                                                 |
-
-### Hourly Rate and Transactions
-
-`Hourly Rate` is the only initial setting identified by the requirements. Its Description explains that current hourly earnings are used to calculate the working hours represented by a transaction. Define its Value type as numeric with currency display formatting and type-appropriate numeric validation. Bootstrap creates the Setting and Description but leaves Value blank; no rate is initialized. Whether blank, zero, or a negative value is valid remains unresolved. The calculation and handling of unavailable or invalid rates are addressed by [issue #16](https://github.com/sferguson12/common-cents/issues/16). No currency setting, per-account rate, historical rate table, or rate snapshot is introduced.
-
-Settings supplies the current value to the Hours calculation; the calculation and refresh behavior remain owned by the transaction design and issue #16. Accounts and Categories retain their record registries; this proposal moves none of their account or category attributes into Settings.
+| Change or condition                             | Proposed effect                                                                                                                       |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| User changes a valid Value                      | Subsequent application reads and dependent formulas use the configured value.                                                         |
+| Rows move together                              | Name-based lookup still retrieves each setting's associated value. Formatting and validation must remain associated with the setting. |
+| A required name is changed, cleared, or deleted | Dependent operations report the missing configuration; no automatic recreation or renaming occurs during reads.                       |
+| Multiple rows match a required name             | Dependent reads and writes report ambiguity and do not choose a row.                                                                  |
+| A Value is cleared or has the wrong type        | Apply the setting's approved absence and validation policy; do not assume blank means zero.                                           |
+| User adds an unsupported name                   | It does not become a new application capability or override an application definition.                                                |
 
 ## Key decisions, alternatives, and tradeoffs
 
@@ -118,7 +110,7 @@ Settings supplies the current value to the Hours calculation; the calculation an
 
 ## Security, privacy, and data ownership
 
-The registry remains in the user's workbook and adds no external service, credentials, cloud infrastructure, or provider permissions. Hourly Rate can reveal earnings information; examples and later validation should use synthetic values, and logs should avoid recording configured values unnecessarily. Credentials and tokens should not be stored as ordinary Settings values in a workbook accessible to readers.
+The registry remains in the user's workbook and adds no external service, credentials, cloud infrastructure, or provider permissions. Credentials and tokens should not be stored as ordinary Settings values in a workbook accessible to readers.
 
 Application writers must preserve literal text safely. The [Range API](<https://developers.google.com/apps-script/reference/spreadsheet/range#setValues(Object)>) interprets values beginning with `=` as formulas; user text must remain distinct from intentionally generated validation and lookup formulas.
 
@@ -128,13 +120,11 @@ Warning-only protection on Setting and Description helps prevent accidental chan
 
 This proposal assumes `Settings` resides alongside `Transactions` in the same user-owned workbook. It supplies the configuration location left unspecified by the transaction proposal; a separate workbook would require a different access and formula arrangement.
 
-The following decisions remain open rather than being implied by this schema:
+The following decision remains open rather than being implied by this schema:
 
 | Decision                                | What must be settled before the affected implementation                                                                                                                         |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Hourly Rate value validation            | Whether blank, zero, or a negative number is valid remains unresolved. Bootstrap leaves the initial Value blank and applies only the approved numeric type validation.          |
 | Changes to existing setting definitions | Additive updates preserve existing Setting names, Values, formats, and Descriptions. Any future change or removal of an existing definition needs a separately approved policy. |
-| Transaction Hours behavior              | How missing or invalid rates affect Hours and how values refresh after rate changes is deferred to [issue #16](https://github.com/sferguson12/common-cents/issues/16).          |
 
 Human review must also approve the proposed identity comparison, rejection settings, and error handling before implementation. The Setting and Description warning protections and additive update behavior are established inputs to bootstrap; they are not open choices in this design.
 
@@ -144,13 +134,12 @@ The proposal was checked against issue #13, the supplied Settings Schema, reposi
 
 When implementation is authorized and the affected decisions are resolved, verify with a synthetic workbook that:
 
-- The three headers and JSON definitions produce the intended setting rows, native values, descriptions, formatting, and validation, with `Hourly Rate.Value` blank after bootstrap.
+- The three headers and JSON definitions produce the intended setting rows, native values, descriptions, formatting, and validation, with `Matching Date Range.Value` initialized to its configured value.
 - Code and formulas retrieve by name after row movement, and generated references resolve the intended columns after reordering.
 - Duplicate names, including case variants, are rejected; removed validation or malformed data produces an explicit error in dependent reads rather than an arbitrary value.
 - Missing names, blank values, zero, wrong types, and invalid choices follow the approved per-setting policy in both application and formula consumers.
 - Value edits preserve the setting's identity and description, and row operations preserve its validation and formatting.
-- Repeated bootstrap adds no duplicate settings and does not overwrite existing Values, including a user-configured Hourly Rate.
-- Hourly Rate reads the numeric value rather than the currency display text; rate changes follow the separately approved Hours refresh behavior.
+- Repeated bootstrap adds no duplicate settings and does not overwrite existing Values.
 - Warning-only protection covers Setting and Description while allowing Value edits.
 - Additive setting upgrades preserve existing configured values and add missing definitions idempotently.
 

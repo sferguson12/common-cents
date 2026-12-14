@@ -1,6 +1,5 @@
 // oxlint-disable-next-line no-unused-vars -- Shared by Apps Script operations that read Settings.
 enum SettingName {
-  HourlyRate = "Hourly Rate",
   MatchingDateRange = "Matching Date Range",
 }
 

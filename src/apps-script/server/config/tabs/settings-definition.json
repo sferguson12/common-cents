@@ -30,19 +30,6 @@
   },
   "settings": [
     {
-      "name": "Hourly Rate",
-      "description": "Current hourly earnings used to calculate the working hours represented by a transaction.",
-      "valueType": "number",
-      "numberFormat": "$#,##0.00",
-      "validation": {
-        "id": "hourly-rate-numeric-type",
-        "criteria": "customFormula",
-        "arguments": ["=OR(B2=\"\",ISNUMBER(B2))"],
-        "allowInvalid": false,
-        "helpText": "Enter a number or leave this setting blank."
-      }
-    },
-    {
       "name": "Matching Date Range",
       "description": "Days before and after today to include when searching for transaction matches.",
       "valueType": "number",
@@ -71,26 +58,6 @@
     }
   ],
   "warnings": [
-    {
-      "id": "settings-name",
-      "target": {
-        "tabId": "settings",
-        "rows": "setting",
-        "rowKey": "Hourly Rate",
-        "columnId": "setting"
-      },
-      "description": "Common Cents setting names"
-    },
-    {
-      "id": "settings-description",
-      "target": {
-        "tabId": "settings",
-        "rows": "setting",
-        "rowKey": "Hourly Rate",
-        "columnId": "description"
-      },
-      "description": "Common Cents setting descriptions"
-    },
     {
       "id": "matching-date-range-name",
       "target": {

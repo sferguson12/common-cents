@@ -68,16 +68,13 @@ function makeEnvironment(settings: Array<Array<string | number | boolean | Date>
 
 describe("named Settings access", () => {
   it("reads and updates a setting by full name through mapped columns", () => {
-    const app = makeEnvironment([
-      ["Setting", "Description", "Hourly Rate", "", "", 45],
-      ["Setting", "Description", "Matching Date Range", "", "", 30],
-    ]);
+    const app = makeEnvironment([["Setting", "Description", "Matching Date Range", "", "", 30]]);
     const get = app.context.getSettingValue as (name: string) => number;
     const update = app.context.setSettingValue as (name: string, value: number) => void;
 
     expect(get("Matching Date Range")).toBe(30);
     update("Matching Date Range", 45);
-    expect(app.settingSheet.values[2][5]).toBe(45);
+    expect(app.settingSheet.values[1][5]).toBe(45);
     expect(get("Matching Date Range")).toBe(45);
   });
 
@@ -88,7 +85,7 @@ describe("named Settings access", () => {
     ]);
     const get = app.context.getSettingValue as (name: string) => number;
 
-    expect(() => get("Hourly Rate")).toThrow('Setting "Hourly Rate" is missing.');
+    expect(() => get("Unconfigured Setting")).toThrow('Setting "Unconfigured Setting" is missing.');
     expect(() => get("Matching Date Range")).toThrow('Setting "Matching Date Range" is ambiguous.');
   });
 });
