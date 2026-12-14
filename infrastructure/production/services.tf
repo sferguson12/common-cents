@@ -31,7 +31,7 @@ resource "google_firestore_field" "link_session_expiry" {
 resource "google_firestore_field" "transaction_batch_expiry" {
   project    = var.project_id
   database   = google_firestore_database.default.name
-  collection = "transactionBatches"
+  collection = "batches"
   field      = "expiresAt"
   ttl_config {}
 }

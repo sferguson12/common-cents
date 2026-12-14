@@ -41,6 +41,7 @@ const dayMs = 24 * 60 * 60 * 1000;
 
 export function createFirestoreTransactionBatchStore(firestore: Firestore) {
   const items = firestore.collection("items");
+  const batchCollection = firestore.collection("batches");
 
   return {
     async loadItem(
@@ -84,10 +85,10 @@ export function createFirestoreTransactionBatchStore(firestore: Firestore) {
       const batches = accountGroups.map((group) => {
         const batchId = createHash("sha256")
           .update(
-            `${fromCursor ?? ""}\n${nextCursor}\n${group.accountId}\n${JSON.stringify(group.changes)}`,
+            `${itemId}\n${fromCursor ?? ""}\n${nextCursor}\n${group.accountId}\n${JSON.stringify(group.changes)}`,
           )
           .digest("hex");
-        const batchRef = itemRef.collection("transactionBatches").doc(batchId);
+        const batchRef = batchCollection.doc(batchId);
         const changes: StagedChange[] = group.changes.map(({ kind, transaction }, index) => ({
           kind,
           changeId: `${index}-${createHash("sha256").update(`${kind}:${transaction.transactionId}:${index}`).digest("hex").slice(0, 16)}`,
@@ -135,6 +136,7 @@ export function createFirestoreTransactionBatchStore(firestore: Firestore) {
           transaction.set(
             batch.batchRef,
             {
+              itemId,
               accountId: batch.accountId,
               fromCursor,
               syncedAt,
@@ -214,9 +216,8 @@ export function createFirestoreTransactionBatchStore(firestore: Firestore) {
         transactionsHistoryStatus?: HistoryStatus;
         transactionsSyncError?: SyncError;
       };
-      const snapshot = await items
-        .doc(itemId)
-        .collection("transactionBatches")
+      const snapshot = await batchCollection
+        .where("itemId", "==", itemId)
         .where("status", "==", "ready")
         .get();
       return {
@@ -247,16 +248,22 @@ export function createFirestoreTransactionBatchStore(firestore: Firestore) {
       itemId: string,
       batchId: string,
     ): Promise<{ batchId: string; accountId: string; changes: StagedChange[] } | null> {
-      const batchRef = items.doc(itemId).collection("transactionBatches").doc(batchId);
+      const batchRef = batchCollection.doc(batchId);
       const batch = await batchRef.get();
       if (!batch.exists) return null;
       const data = batch.data() as {
         status: string;
+        itemId: string;
         expiresAt: Timestamp;
         pageCount: number;
         accountId: string;
       };
-      if (data.status !== "ready" || data.expiresAt.toMillis() <= Date.now()) return null;
+      if (
+        data.itemId !== itemId ||
+        data.status !== "ready" ||
+        data.expiresAt.toMillis() <= Date.now()
+      )
+        return null;
       const pages = await batchRef.collection("transactionBatchPages").orderBy("pageIndex").get();
       return {
         batchId,
@@ -269,16 +276,18 @@ export function createFirestoreTransactionBatchStore(firestore: Firestore) {
       itemId: string,
       batchId: string,
     ): Promise<{ status: "imported"; importedAt: string; expiresAt: string } | null> {
-      const batchRef = items.doc(itemId).collection("transactionBatches").doc(batchId);
+      const batchRef = batchCollection.doc(batchId);
       return firestore.runTransaction(async (transaction) => {
         const batch = await transaction.get(batchRef);
         if (!batch.exists) return null;
         const data = batch.data() as {
+          itemId: string;
           status: string;
           importedAt: Timestamp | null;
           expiresAt: Timestamp;
           pageCount: number;
         };
+        if (data.itemId !== itemId) return null;
         if (data.status === "imported" && data.importedAt)
           return {
             status: "imported",

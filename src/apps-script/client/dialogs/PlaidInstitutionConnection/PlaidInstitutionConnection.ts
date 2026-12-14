@@ -46,7 +46,7 @@ function showStatus(result: PlaidConnectionStatus): void {
     case "processing":
       newSessionButton.hidden = true;
       showMessage(
-        "Plaid reported success. Common Cents is saving the connection. Check again later.",
+        "Connection setup is still in progress. Check status again shortly.",
       );
       break;
     case "succeeded":
