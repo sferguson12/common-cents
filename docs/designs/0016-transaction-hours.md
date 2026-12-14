@@ -1,6 +1,6 @@
 # Calculate transaction Hours
 
-**Status** — Proposal requiring human review and approval before implementation.
+**Status** — Abandoned. The feature will not be implemented; removal of its active references is tracked in [issue #42](https://github.com/sferguson12/common-cents/issues/42).
 
 [Issue #16 — Support transaction Hours calculation and refresh behavior](https://github.com/sferguson12/common-cents/issues/16)
 
