@@ -6,35 +6,63 @@
 
 ## How it works
 
-Open **Common Cents → Add Account…** and choose a `Type` from the workbook's **Account Types** sheet. To make another option available, enter it in the next blank cell under `Type` on that sheet. The option appears in the Accounts sheet dropdown and the next time the dialog opens.
+Open **Common Cents → Add Account…** and choose a `Type` from the workbook's **Account Types** sheet. The saved row shows the class assigned to that type. To add an option, enter its label and choose `Asset` or `Liability` on the same row in **Account Types**. The type appears in the Accounts sheet dropdown and the next time the dialog opens.
 
-When mapping a Plaid account, the dialog already loads a saved copy of the provider's account details. Saving the mapping copies Plaid's `type` to `Source Account Type`. For example, an Accounts row can have `Checking` as its Common Cents `Type` and `depository` as its `Source Account Type`. The owner chooses `Type` and `Class` independently.
+When mapping a Plaid account, the dialog already loads a saved copy of the provider's account details. Saving the mapping copies Plaid's `type` to `Source Account Type`. An Accounts row can show `Checking` as its Common Cents `Type`, `Asset` as its calculated `Class`, and `depository` as its `Source Account Type`.
 
 ## Requirements and scope
 
-Issue #39 requires a constrained and extensible Common Cents type list, a Type dropdown in Add Account, and a new Accounts column after `Source Account ID` that retains the Plaid account type. The catalog sheet and the procedures below are proposed. On approval, this document replaces the free-text `Type` decision in the Accounts and Add Account designs and extends the existing Plaid mapping write. [Accounts](0002-accounts-tab.md) · [Add Account](0018-manual-account-creation.md) · [Plaid account mapping](0032-discover-and-map-plaid-accounts.md)
+Issue #39 requires a constrained and extensible Common Cents type list, a Type dropdown in Add Account, and a new Accounts column after `Source Account ID` that retains the Plaid account type. The owner has confirmed that all accounts of a type share one class, approved the initial classes below, and asked to remove Class from Add Account. This revision proposes the formula and write behavior. On approval it supersedes the free-text `Type` and per-account `Class` decisions in the Accounts and Add Account designs and retains the extended Plaid mapping write. [Accounts](0002-accounts-tab.md) · [Add Account](0018-manual-account-creation.md) · [Plaid account mapping](0032-discover-and-map-plaid-accounts.md)
 
 The type list prepares the data for future business rules. This issue's scope covers classification and mapping. Rules based on the classification, account type renames or removals managed by the application, and conversion of earlier test workbooks are outside its scope.
 
 ## Account Types sheet
 
-Add a visible **Account Types** sheet beside **Accounts**. Use `account-types` as its logical tab ID and `type` as its logical column ID. Row 1 has the header `Type`. Each nonblank body cell in that column defines one available value. Tab Layout is the workbook's registry of sheet names and columns. Use it to locate the catalog and the Accounts fields. [Tab Layout](0005-tab-layout-tab.md)
+Add a visible **Account Types** sheet beside **Accounts**. Use `account-types` as its logical tab ID and `type` and `class` as its logical column IDs, with headers `Type` and `Class`. Each type requires a class on the same row. Apply a dropdown to the catalog's `Class` column that accepts `Asset` or `Liability`. Tab Layout is the workbook's registry of sheet names and columns. Use it to locate the catalog and the Accounts fields. [Tab Layout](0005-tab-layout-tab.md)
 
-Bootstrap, the workbook setup process, seeds the new sheet from its workbook definition in the order shown here. `Checking`, `Savings`, `Credit Card`, `IRA`, `Roth IRA`, `401(k)`, `Roth 401(k)`, `457`, `529`, `Brokerage`, `HELOC`, `Mortgage`, `Asset`.
+Bootstrap, the workbook setup process, seeds the new sheet from its workbook definition in this order.
+
+| Type        | Class     |
+| ----------- | --------- |
+| Checking    | Asset     |
+| Savings     | Asset     |
+| Credit Card | Liability |
+| IRA         | Asset     |
+| Roth IRA    | Asset     |
+| 401(k)      | Asset     |
+| Roth 401(k) | Asset     |
+| 457         | Asset     |
+| 529         | Asset     |
+| Brokerage   | Asset     |
+| HELOC       | Liability |
+| Mortgage    | Liability |
+| Asset       | Asset     |
 
 Repeated setup preserves the sheet's contents. Set the catalog and Accounts `Type` columns to plain text, including setting the catalog format before seeding. Seed and save `457` and `529` as strings. [Workbook setup](0007-spreadsheet-bootstrap.md) · [Google Sheets formats](https://developers.google.com/workspace/sheets/api/guides/formats)
 
-To extend the list, enter a distinct plain text label in the next blank body cell. The dropdown references the catalog column from row 2 onward, with no fixed last row. For example, use `A2:A` when the mapped column is A. Store a selected label verbatim on Accounts. Existing account rows keep their recorded text when the catalog changes, so keep labels used by accounts in the catalog. [Google Sheets range notation](https://developers.google.com/workspace/sheets/api/guides/concepts#a1_notation) · [Google Sheets dropdowns from a range](https://support.google.com/docs/answer/186103)
+To extend the list, enter a distinct plain text label in the next blank catalog row and select its class. If more rows are needed, extend the grid and carry the `Type` format and `Class` dropdown into the new rows. The Accounts dropdown references the catalog column from row 2 onward, with no fixed last row. For example, use `A2:A` when the mapped column is A. Store a selected label verbatim on Accounts. Keep labels used by accounts in the catalog because changing a label there leaves existing account rows with their recorded text. [Google Sheets range notation](https://developers.google.com/workspace/sheets/api/guides/concepts#a1_notation) · [Google Sheets dropdowns from a range](https://support.google.com/docs/answer/186103)
 
 This follows the workbook's Categories pattern, where a sheet supplies choices for a dropdown on another sheet. A separate sheet keeps the catalog available to the owner and gives both pickers one source. A list baked into the dialog would require a code change to extend. A value on the Settings sheet would require a new list encoding in a registry that currently holds application-defined settings. Type labels are the stored values. Separate identifiers would introduce a lookup and are only warranted if a later feature needs them. [Categories](0003-categories-tab.md) · [Settings](0004-settings-tab.md)
 
-## Selecting and saving a Common Cents type
+## Calculating Class on Accounts
+
+Keep `Accounts.Class` visible as a formula column. Remove its input dropdown. The formula looks up the current row's `Type` in **Account Types** and returns the matching class. A blank Type gives a blank result. A nonblank Type with no matching catalog row or a missing class displays `#N/A` so it is clear there is no classification. Changing an account's Type recalculates that row. Changing a catalog class recalculates every account using that type. [Google Sheets XLOOKUP](https://support.google.com/docs/answer/12405947)
+
+Use one lookup formula per Accounts row, following the CSV Imports pattern. Use the current row position to get the Type and `COLUMN_REF` to resolve the Accounts and catalog columns. Bootstrap installs the formula across the allocated Accounts rows. The class formulas use the same named function setup as CSV Imports and may show `#NAME?` until `COLUMN_REF` is installed. Bootstrap and Add Account can complete before that setup. [CSV Imports definition](../../src/apps-script/server/config/tabs/csv-imports-definition.json) · [Workbook setup](0007-spreadsheet-bootstrap.md)
+
+A single `ARRAYFORMULA` would expand its results across the Class column. Individual formulas keep each row's calculation within that row when the owner sorts the full Accounts table, and follow a formula installation pattern the workbook already uses. The tradeoff is providing the formula for new rows. When Add Account uses a row outside the formula coverage, it installs the lookup in an empty Class cell as part of row setup. The owner can copy the formula and Type validation into additional rows they intend to fill by hand. [Google Sheets ARRAYFORMULA](https://support.google.com/docs/answer/3093275) · [Google Sheets sorting](https://support.google.com/docs/answer/3540681)
+
+## Selecting a type and creating an account
 
 Bootstrap applies native range-based data validation to the Accounts `Type` body cells using the catalog's body range as the source. Show the dropdown and reject entries outside the list. Empty Accounts rows can have a blank type. When Add Account appends a physical row past the grid, give its `Type` cell the same text format and dropdown. [Apps Script data validation](https://developers.google.com/apps-script/reference/spreadsheet/data-validation-builder)
 
-When Add Account opens, Apps Script returns the nonblank catalog labels as a `string[]` in sheet order. The required dropdown starts with no selection and Save is unavailable until the list loads and the owner selects a type. An empty list or a load failure gives the owner a message to check **Account Types** and reopen the dialog. Display labels as text. [Apps Script dialog communication](https://developers.google.com/apps-script/guides/html/communication)
+When Add Account opens, Apps Script returns the nonblank catalog labels as a `string[]` in sheet order. The required dropdown starts with no selection and Save is unavailable until the list loads and the owner selects a type. An empty list or a load failure gives the owner a message to check **Account Types** and reopen the dialog. Display labels as text. Remove the `Class` control and `accountClass` from the creation request and validation. [Apps Script dialog communication](https://developers.google.com/apps-script/guides/html/communication)
 
-The existing creation request carries the selected `type: string`. Before inserting a row or writing any account values, the server reads the current catalog and requires an exact match. A type missing from the current list gets a message to reopen the dialog and choose an available type. A read failure uses the existing prewrite failure path. Successful creation writes that text to the mapped `type` cell and starts `Source Account Type` blank for both Manual and CSV accounts.
+The existing creation request carries the selected `type: string`. Before inserting a row or writing any account values, the server reads the current catalog and requires an exact label match with a class of `Asset` or `Liability`. A missing type gets a message to reopen the dialog and choose an available type. A type without an available class gets a message to set its class on **Account Types**. A read failure uses the existing prewrite failure path.
+
+Append after the last row with content outside `Class`. Use the sheet's used rows to bound that search because `getLastRow()` also includes cells containing formulas. Count values and formulas in other columns even when the row has no account name or ID, so a partial account or an unrelated owner entry still takes up its row. Insert a new physical row if the target is beyond the current grid. Keep the existing order. [Apps Script Sheet reference](<https://developers.google.com/apps-script/reference/spreadsheet/sheet#getLastRow()>)
+
+Account creation writes only the mapped `name`, `accountNumber`, `accountId`, `institution`, `source`, `type`, `visibility`, and `dateAdded` fields. Existing Class formulas stay in place, and other fields such as `Source Account Type` start blank for Manual and CSV accounts. Prepare any needed Class formula before the account value writes. A setup failure follows the existing prewrite path. Once account value writes begin, an unsuccessful write or flush returns an uncertain result and asks the owner to check Accounts.
 
 ## Saving a Plaid mapping
 
@@ -57,11 +85,13 @@ Apps Script requires a nonempty provider type, resolves the columns through Tab 
 
 The owner stores custom labels and the copied provider type in their workbook. The workflow uses the existing workbook permissions and the saved provider details already sent to the mapping dialog. Plaid tokens stay in the existing secret store. Use the project's literal text convention when writing type cells so that a label beginning with `=` is stored as text. [Apps Script range values](<https://developers.google.com/apps-script/reference/spreadsheet/range#setValue(Object)>)
 
-Approve the editable catalog and label-as-value model, the native Accounts dropdown, and the use of Plaid's top-level `type` before implementation. The proposal assumes a newly initialized workbook and captures the provider value at mapping time.
+Review the per-row lookup and row setup before implementing this revision. The proposal assumes a newly initialized workbook and captures the provider value at mapping time. The current issue #39 implementation still accepts and writes `accountClass` and appends using the sheet-wide last row. The changes above replace that behavior and extend setup with the catalog classes and Accounts formulas.
 
 During implementation, verify these cases in addition to focused account creation and mapping tests:
 
-- Fresh setup seeds all thirteen values as text. Rerunning setup preserves a custom entry such as `HSA`.
-- Both dropdowns offer the same choices after adding a type, including one added after extending the catalog grid. Both preserve `457` and `529` as text. The Accounts dropdown also works on a row added by Add Account when the grid fills.
-- The Accounts dropdown rejects an unlisted type on direct entry. Add Account rejects a blank or unlisted selection before adding a row. An empty or unavailable catalog gives the owner a clear message.
+- Fresh setup seeds all thirteen labels as text with their approved classes. Rerunning setup preserves a custom entry such as `HSA` and its class.
+- The Accounts `Type` dropdown and Add Account type selector show the same catalog labels, including a type added after extending the catalog grid. Both preserve `457` and `529` as text. The Accounts `Type` dropdown also works on a row added by Add Account when the grid fills. The Account Types `Class` dropdown offers `Asset` and `Liability`.
+- The Accounts dropdown rejects an unlisted type on direct entry. Add Account rejects a blank or unlisted selection or a selected type with no available class before adding a row. An empty or unavailable catalog gives the owner a clear message.
+- Two accounts of the same type show the same class. Changing their catalog class updates both rows. Changing one account's Type to a type with a different class updates that row. Unused rows show a blank, while an unmatched or unclassified type shows `#N/A`.
+- Adding the first account uses row 2 even when Class formulas extend to the end of the grid. Adding another account preserves a partially entered row or unrelated owner content. A full grid can grow by a row, with the same Type validation and Class formula on that row. Sorting the complete Accounts table keeps each Class tied to its row's Type.
 - Mapping a Plaid account with `type: "depository"` and `subtype: "checking"` writes `depository` alongside the three existing source values. `Type`, `Class`, and neighboring values retain their prior content. A conflicting mapping or noncontiguous source columns block the write, and an identical mapping does no write.
