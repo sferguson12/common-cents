@@ -45,9 +45,7 @@ function showStatus(result: PlaidConnectionStatus): void {
       break;
     case "processing":
       newSessionButton.hidden = true;
-      showMessage(
-        "Connection setup is still in progress. Check status again shortly.",
-      );
+      showMessage("Connection setup is still in progress. Check status again shortly.");
       break;
     case "succeeded":
       newSessionButton.hidden = true;
