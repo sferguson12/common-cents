@@ -182,7 +182,7 @@
         "columnId": "category",
         "rows": "allocatedDataRows"
       },
-      "criteria": "range",
+      "criteria": "openRange",
       "arguments": ["categories", "category"],
       "allowInvalid": true,
       "helpText": "Choose a category, or leave this field blank."

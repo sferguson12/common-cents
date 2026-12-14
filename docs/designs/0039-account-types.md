@@ -18,7 +18,7 @@ The type list prepares the data for future business rules. This issue's scope co
 
 ## Account Types sheet
 
-Add a visible **Account Types** sheet beside **Accounts**. Use `account-types` as its logical tab ID and `type` and `class` as its logical column IDs, with headers `Type` and `Class`. Each type requires a class on the same row. Apply a dropdown to the catalog's `Class` column that accepts `Asset` or `Liability`. Tab Layout is the workbook's registry of sheet names and columns. Use it to locate the catalog and the Accounts fields. [Tab Layout](0005-tab-layout-tab.md)
+Add a visible **Account Types** sheet beside **Accounts**. Use `account-types` as its logical tab ID and `type` and `class` as its logical column IDs, with headers `Type` and `Class`. Set a type's class on the same row using a dropdown that accepts `Asset` or `Liability`. Tab Layout is the workbook's registry of sheet names and columns. Use it to locate the catalog and the Accounts fields. [Tab Layout](0005-tab-layout-tab.md)
 
 Bootstrap, the workbook setup process, seeds the new sheet from its workbook definition in this order.
 
@@ -46,7 +46,7 @@ This follows the workbook's Categories pattern, where a sheet supplies choices f
 
 ## Calculating Class on Accounts
 
-Keep `Accounts.Class` visible as a formula column. Remove its input dropdown. The formula looks up the current row's `Type` in **Account Types** and returns the matching class. A blank Type gives a blank result. A nonblank Type with no matching catalog row or a missing class displays `#N/A` so it is clear there is no classification. Changing an account's Type recalculates that row. Changing a catalog class recalculates every account using that type. [Google Sheets XLOOKUP](https://support.google.com/docs/answer/12405947)
+Keep `Accounts.Class` visible as a formula column. Remove its input dropdown. The formula returns blank when the current row's `Type` is blank. For a nonblank Type it returns the result of looking up that type's `Class` in **Account Types**. Changing an account's Type recalculates that row. Setting or changing a catalog class recalculates every account using that type. [Google Sheets XLOOKUP](https://support.google.com/docs/answer/12405947)
 
 Use one lookup formula per Accounts row, following the CSV Imports pattern. Use the current row position to get the Type and `COLUMN_REF` to resolve the Accounts and catalog columns. Bootstrap installs the formula across the allocated Accounts rows. The class formulas use the same named function setup as CSV Imports and may show `#NAME?` until `COLUMN_REF` is installed. Bootstrap and Add Account can complete before that setup. [CSV Imports definition](../../src/apps-script/server/config/tabs/csv-imports-definition.json) · [Workbook setup](0007-spreadsheet-bootstrap.md)
 
@@ -58,7 +58,7 @@ Bootstrap applies native range-based data validation to the Accounts `Type` body
 
 When Add Account opens, Apps Script returns the nonblank catalog labels as a `string[]` in sheet order. The required dropdown starts with no selection and Save is unavailable until the list loads and the owner selects a type. An empty list or a load failure gives the owner a message to check **Account Types** and reopen the dialog. Display labels as text. Remove the `Class` control and `accountClass` from the creation request and validation. [Apps Script dialog communication](https://developers.google.com/apps-script/guides/html/communication)
 
-The existing creation request carries the selected `type: string`. Before inserting a row or writing any account values, the server reads the current catalog and requires an exact label match with a class of `Asset` or `Liability`. A missing type gets a message to reopen the dialog and choose an available type. A type without an available class gets a message to set its class on **Account Types**. A read failure uses the existing prewrite failure path.
+The existing creation request carries the selected `type: string`. Before inserting a row or writing any account values, the server requires an exact match in the catalog's `Type` column. A missing type gets a message to reopen the dialog and choose an available type. A read failure uses the existing prewrite failure path.
 
 Append after the last row with content outside `Class`. Use the sheet's used rows to bound that search because `getLastRow()` also includes cells containing formulas. Count values and formulas in other columns even when the row has no account name or ID, so a partial account or an unrelated owner entry still takes up its row. Insert a new physical row if the target is beyond the current grid. Keep the existing order. [Apps Script Sheet reference](<https://developers.google.com/apps-script/reference/spreadsheet/sheet#getLastRow()>)
 
@@ -91,7 +91,7 @@ During implementation, verify these cases in addition to focused account creatio
 
 - Fresh setup seeds all thirteen labels as text with their approved classes. Rerunning setup preserves a custom entry such as `HSA` and its class.
 - The Accounts `Type` dropdown and Add Account type selector show the same catalog labels, including a type added after extending the catalog grid. Both preserve `457` and `529` as text. The Accounts `Type` dropdown also works on a row added by Add Account when the grid fills. The Account Types `Class` dropdown offers `Asset` and `Liability`.
-- The Accounts dropdown rejects an unlisted type on direct entry. Add Account rejects a blank or unlisted selection or a selected type with no available class before adding a row. An empty or unavailable catalog gives the owner a clear message.
-- Two accounts of the same type show the same class. Changing their catalog class updates both rows. Changing one account's Type to a type with a different class updates that row. Unused rows show a blank, while an unmatched or unclassified type shows `#N/A`.
+- The Accounts dropdown rejects an unlisted type on direct entry. Add Account rejects a blank or unlisted selection before adding a row. An empty or unavailable catalog gives the owner a clear message.
+- Two accounts of the same type show the same class. Changing their catalog class updates both rows. Changing one account's Type to a type with a different class updates that row. Rows with a blank Type show a blank Class.
 - Adding the first account uses row 2 even when Class formulas extend to the end of the grid. Adding another account preserves a partially entered row or unrelated owner content. A full grid can grow by a row, with the same Type validation and Class formula on that row. Sorting the complete Accounts table keeps each Class tied to its row's Type.
 - Mapping a Plaid account with `type: "depository"` and `subtype: "checking"` writes `depository` alongside the three existing source values. `Type`, `Class`, and neighboring values retain their prior content. A conflicting mapping or noncontiguous source columns block the write, and an identical mapping does no write.

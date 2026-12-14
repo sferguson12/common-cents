@@ -1,13 +1,10 @@
 type AccountSource = "Manual" | "CSV";
-type AccountClass = "Asset" | "Liability";
-
 type ManualAccountInput = {
   name: string;
   accountNumber: string;
   institution: string;
   type: string;
   source: AccountSource;
-  accountClass: AccountClass;
 };
 
 type ManualAccountResult = {
@@ -22,7 +19,6 @@ type AccountInput = {
   institution: string;
   type: string;
   source: AccountSource;
-  accountClass: AccountClass;
 };
 
 const ACCOUNT_TAB_ID = "accounts";
@@ -35,16 +31,12 @@ const ACCOUNT_COLUMN_IDS = [
   "source",
   "type",
   "class",
-  "group",
   "visibility",
-  "sourceConnectionId",
-  "sourceAccountId",
-  "sourceAccountType",
-  "closedDate",
   "dateAdded",
-  "note",
-  "metadata",
 ];
+
+const ACCOUNT_CLASS_FORMULA_R1C1 =
+  '=IF(INDEX(COLUMN_REF("accounts","type"),ROW()-1)="","",XLOOKUP(INDEX(COLUMN_REF("accounts","type"),ROW()-1),COLUMN_REF("account-types","type"),COLUMN_REF("account-types","class")))';
 
 // oxlint-disable-next-line no-unused-vars -- Called from the Add Account dialog.
 function getAccountTypes(): string[] {
@@ -82,19 +74,15 @@ function createManualAccount(data: ManualAccountInput): ManualAccountResult {
     ]);
     const resolved = resolvedTabs[ACCOUNT_TAB_ID];
     const accountTypesTab = resolvedTabs[ACCOUNT_TYPES_TAB_ID];
-    if (!readAccountTypes_(accountTypesTab).includes(input.type)) {
-      throw new Error(
-        "That account type is no longer available. Reopen this dialog and choose an available type.",
-      );
-    }
+    validateAccountType_(accountTypesTab, input.type);
     const targetRow = nextAccountRow_(resolved);
 
     const accountId = Utilities.getUuid();
-    const newRow = createAccountRow_(input, accountId, resolved);
+    const accountValues = createAccountValues_(input, accountId);
 
     prepareAccountTypeCell_(resolved, accountTypesTab, targetRow);
     writeStarted = true;
-    writeAccountRow_(resolved, targetRow, newRow);
+    writeAccountRow_(resolved, targetRow, accountValues);
     SpreadsheetApp.flush();
     return { status: "created", message: "Account added.", id: accountId };
   } catch (error) {
@@ -123,13 +111,9 @@ function validateManualAccountInput_(data: ManualAccountInput): AccountInput {
   if (source !== "Manual" && source !== "CSV") {
     throw new Error("Select Manual or CSV as the account source.");
   }
-  const accountClass = requiredText_(data.accountClass, "Select Asset or Liability.");
-  if (accountClass !== "Asset" && accountClass !== "Liability") {
-    throw new Error("Select Asset or Liability.");
-  }
   const accountNumber = optionalText_(data.accountNumber, "Account number must be text.");
   const institution = optionalText_(data.institution, "Institution must be text.").trim();
-  return { name, accountNumber, institution, type, source, accountClass };
+  return { name, accountNumber, institution, type, source };
 }
 
 function readAccountTypes_(tab: ResolvedTabLayoutTab): string[] {
@@ -137,6 +121,14 @@ function readAccountTypes_(tab: ResolvedTabLayoutTab): string[] {
     const value = row.type;
     return typeof value === "string" && value.trim() !== "" ? [value] : [];
   });
+}
+
+function validateAccountType_(tab: ResolvedTabLayoutTab, type: string): void {
+  if (!readAccountTypes_(tab).includes(type)) {
+    throw new Error(
+      "That account type is no longer available. Reopen this dialog and choose an available type.",
+    );
+  }
 }
 
 function prepareAccountTypeCell_(
@@ -153,43 +145,63 @@ function prepareAccountTypeCell_(
     .getRange(row, accounts.columns.type)
     .setNumberFormat("@")
     .setDataValidation(validation);
+
+  const classCell = accounts.sheet.getRange(row, accounts.columns.class);
+  if (classCell.getFormula() === "" && classCell.getValue() === "") {
+    classCell.setFormulaR1C1(ACCOUNT_CLASS_FORMULA_R1C1);
+  }
 }
 
 function nextAccountRow_(resolved: ResolvedTabLayoutTab): number {
-  const row = Math.max(2, resolved.sheet.getLastRow() + 1);
+  const lastRow = resolved.sheet.getLastRow();
+  const lastColumn = resolved.sheet.getLastColumn();
+  let lastOccupiedRow = 1;
+  if (lastRow >= 2) {
+    const rowCount = lastRow - 1;
+    const range = resolved.sheet.getRange(2, 1, rowCount, lastColumn);
+    const values = range.getValues();
+    const formulas = range.getFormulas();
+    const classColumn = resolved.columns.class - 1;
+    for (let index = 0; index < rowCount; index++) {
+      const hasContentOutsideClass = values[index].some(
+        (value, column) => column !== classColumn && value !== "" && value !== null,
+      );
+      const hasFormulaOutsideClass = formulas[index].some(
+        (formula, column) => column !== classColumn && formula !== "",
+      );
+      if (hasContentOutsideClass || hasFormulaOutsideClass) lastOccupiedRow = index + 2;
+    }
+  }
+  const row = Math.max(2, lastOccupiedRow + 1);
   const rowsToAdd = row - resolved.sheet.getMaxRows();
   if (rowsToAdd > 0) resolved.sheet.insertRowsAfter(resolved.sheet.getMaxRows(), rowsToAdd);
   return row;
 }
 
-function createAccountRow_(
+function createAccountValues_(
   input: AccountInput,
   accountId: string,
-  resolved: ResolvedTabLayoutTab,
-): unknown[] {
-  const values = Array<unknown>(
-    Math.max(resolved.sheet.getLastColumn(), ...Object.values(resolved.columns)),
-  ).fill("");
-  const setValue = (columnId: string, value: unknown): void => {
-    values[resolved.columns[columnId] - 1] = value;
-  };
-  setValue("name", input.name);
-  setValue("accountNumber", input.accountNumber);
-  setValue("accountId", accountId);
-  setValue("institution", input.institution);
-  setValue("source", input.source);
-  setValue("type", input.type);
-  setValue("class", input.accountClass);
-  setValue("visibility", "Show");
-  setValue("dateAdded", spreadsheetDateSerial_());
-  return values;
+): Array<[string, string | number]> {
+  return [
+    ["name", input.name],
+    ["accountNumber", input.accountNumber],
+    ["accountId", accountId],
+    ["institution", input.institution],
+    ["source", input.source],
+    ["type", input.type],
+    ["visibility", "Show"],
+    ["dateAdded", spreadsheetDateSerial_()],
+  ];
 }
 
-function writeAccountRow_(resolved: ResolvedTabLayoutTab, row: number, values: unknown[]): void {
-  for (const column of Object.values(resolved.columns)) {
-    const value = values[column - 1];
+function writeAccountRow_(
+  resolved: ResolvedTabLayoutTab,
+  row: number,
+  values: Array<[string, string | number]>,
+): void {
+  for (const [columnId, value] of values) {
     resolved.sheet
-      .getRange(row, column)
+      .getRange(row, resolved.columns[columnId])
       .setValue(typeof value === "string" ? literalValue_(value) : value);
   }
 }

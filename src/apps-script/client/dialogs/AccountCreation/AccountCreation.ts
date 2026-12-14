@@ -14,7 +14,6 @@ type AccountCreationRunner = GoogleScriptRunner & {
     institution: string;
     type: string;
     source: string;
-    accountClass: string;
   }): void;
 };
 
@@ -87,7 +86,6 @@ form.addEventListener("submit", (event) => {
     institution: (document.getElementById("institution") as HTMLInputElement).value,
     type: typeSelect.value,
     source: (document.getElementById("source") as HTMLSelectElement).value,
-    accountClass: (document.getElementById("accountClass") as HTMLSelectElement).value,
   };
 
   accountCreationRunner

@@ -53,7 +53,7 @@
       {
         "id": "class",
         "header": "Class",
-        "ownership": "input",
+        "ownership": "formula",
         "widthPixels": 100,
         "horizontalAlignment": "left"
       },
@@ -126,6 +126,19 @@
     ],
     "hiddenColumns": ["sourceAccountId", "metadata"]
   },
+  "formulas": [
+    {
+      "id": "accounts-class",
+      "target": {
+        "tabId": "accounts",
+        "columnId": "class",
+        "rows": "allocatedDataRows"
+      },
+      "formula": "=IF(INDEX(COLUMN_REF(\"accounts\",\"type\"),ROW()-1)=\"\",\"\",XLOOKUP(INDEX(COLUMN_REF(\"accounts\",\"type\"),ROW()-1),COLUMN_REF(\"account-types\",\"type\"),COLUMN_REF(\"account-types\",\"class\")))",
+      "notation": "R1C1",
+      "coverage": "allocatedDataRows"
+    }
+  ],
   "validations": [
     {
       "id": "accounts-source-list",
@@ -136,17 +149,6 @@
       },
       "criteria": "list",
       "values": ["Manual", "Plaid", "CSV"],
-      "allowInvalid": false
-    },
-    {
-      "id": "accounts-class-list",
-      "target": {
-        "tabId": "accounts",
-        "columnId": "class",
-        "rows": "allocatedDataRows"
-      },
-      "criteria": "list",
-      "values": ["Asset", "Liability"],
       "allowInvalid": false
     },
     {
