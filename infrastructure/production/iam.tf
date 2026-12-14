@@ -2,12 +2,13 @@ resource "google_project_iam_custom_role" "api_firestore" {
   project     = var.project_id
   role_id     = "commonCentsPlaidApiFirestore"
   title       = "Common Cents Plaid API Firestore access"
-  description = "Read and create Plaid link-session documents for the private API."
+  description = "Read Plaid records and update whole-batch import acknowledgments for the private API."
   permissions = [
     "datastore.databases.get",
     "datastore.entities.create",
     "datastore.entities.get",
     "datastore.entities.list",
+    "datastore.entities.update",
   ]
 
   depends_on = [google_project_service.required]
@@ -306,9 +307,31 @@ resource "google_cloud_tasks_queue_iam_member" "webhook_enqueuer" {
   member   = "serviceAccount:${google_service_account.webhook_runtime.email}"
 }
 
+resource "google_cloud_tasks_queue_iam_member" "webhook_transaction_sync_enqueuer" {
+  project  = var.project_id
+  location = var.region
+  name     = google_cloud_tasks_queue.transaction_sync.name
+  role     = "roles/cloudtasks.enqueuer"
+  member   = "serviceAccount:${google_service_account.webhook_runtime.email}"
+}
+
+resource "google_cloud_tasks_queue_iam_member" "link_task_transaction_sync_enqueuer" {
+  project  = var.project_id
+  location = var.region
+  name     = google_cloud_tasks_queue.transaction_sync.name
+  role     = "roles/cloudtasks.enqueuer"
+  member   = "serviceAccount:${google_service_account.link_task_runtime.email}"
+}
+
 
 resource "google_service_account_iam_member" "webhook_can_use_task_caller" {
   service_account_id = google_service_account.task_caller.name
   role               = "roles/iam.serviceAccountUser"
   member             = "serviceAccount:${google_service_account.webhook_runtime.email}"
+}
+
+resource "google_service_account_iam_member" "link_task_can_use_task_caller" {
+  service_account_id = google_service_account.task_caller.name
+  role               = "roles/iam.serviceAccountUser"
+  member             = "serviceAccount:${google_service_account.link_task_runtime.email}"
 }

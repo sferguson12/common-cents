@@ -1,0 +1,41 @@
+@use "../../shared" as *;
+
+.plaid-transaction-import-content {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+
+  .preview-scroll {
+    max-height: 300px;
+    overflow: auto;
+    border: 1px solid $color-border;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  th,
+  td {
+    padding: 7px 9px;
+    border-bottom: 1px solid $color-border;
+    text-align: left;
+  }
+
+  th {
+    position: sticky;
+    top: 0;
+    background: $color-subtle-surface;
+  }
+
+  td.amount {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .batch-select {
+    max-width: 100%;
+  }
+}

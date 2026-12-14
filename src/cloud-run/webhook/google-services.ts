@@ -5,6 +5,7 @@ import { PlaidClient } from "../shared/plaid-client";
 import { createPlaidApiSecretProvider } from "../shared/secret-manager-plaid-credential";
 import { handleVerifiedLinkEvent } from "./plaid-event-handler";
 import { createCloudTasksLinkCompletionQueue } from "./cloud-tasks-link-completion-queue";
+import { createCloudTasksTransactionSyncEnqueuer } from "../shared/transaction-sync-queue";
 import { createFirestoreLinkEventStore } from "./firestore-link-event-store";
 import { verifyPlaidWebhookSignature } from "./plaid-webhook-verification";
 import { createLinkTokenSecretStore } from "./secret-manager-link-token-store";
@@ -13,6 +14,7 @@ import type { PlaidLinkEvent } from "./webhook";
 export type WebhookRuntime = {
   verifyRequest: (rawBody: Uint8Array, verificationHeader: string) => Promise<boolean>;
   processLinkEvent: (event: PlaidLinkEvent) => Promise<void>;
+  enqueueTransactionSync: (itemId: string) => Promise<void>;
 };
 
 export function createWebhookRuntime(environment: NodeJS.ProcessEnv = process.env): WebhookRuntime {
@@ -41,7 +43,12 @@ export function createWebhookRuntime(environment: NodeJS.ProcessEnv = process.en
     requiredEnvironmentValue(environment, "TASK_CALLER_SERVICE_ACCOUNT"),
     cloudTasks,
   );
-
+  const transactionSyncEnqueuer = createCloudTasksTransactionSyncEnqueuer(
+    requiredEnvironmentValue(environment, "TRANSACTION_SYNC_QUEUE"),
+    requiredEnvironmentValue(environment, "TRANSACTION_SYNC_TASK_URL"),
+    requiredEnvironmentValue(environment, "TASK_CALLER_SERVICE_ACCOUNT"),
+    cloudTasks,
+  );
   return {
     verifyRequest: (rawBody, verificationHeader) =>
       verifyPlaidWebhookSignature(rawBody, verificationHeader, {
@@ -61,6 +68,7 @@ export function createWebhookRuntime(environment: NodeJS.ProcessEnv = process.en
           await completionQueue.enqueue({ sessionRef, plaidSessionId, temporarySecretName });
         },
       }),
+    enqueueTransactionSync: (itemId) => transactionSyncEnqueuer.enqueueUpdate(itemId),
   };
 }
 

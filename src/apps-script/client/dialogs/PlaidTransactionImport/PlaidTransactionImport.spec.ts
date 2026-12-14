@@ -1,0 +1,17 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { resolve } from "node:path";
+
+describe("Plaid transaction import dialog", () => {
+  it("renders preview values as text and leaves unmapped batches disabled", () => {
+    const source = readFileSync(
+      resolve("src/apps-script/client/dialogs/PlaidTransactionImport/PlaidTransactionImport.ts"),
+      "utf8",
+    );
+    expect(source).toContain("cell.textContent = text");
+    expect(source).toContain("!review.mapped || busy");
+    expect(source).toContain("request !== reviewRequest || select.value !== selectedValue || busy");
+    expect(source).toContain("reviewedBatchKey !== batchKey(option)");
+    expect(source).not.toContain("innerHTML");
+  });
+});

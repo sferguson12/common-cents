@@ -4,6 +4,7 @@ import type {
   PrivateApiItemAccount,
   PrivateApiItemStore,
 } from "./link-session-service";
+import { createFirestoreTransactionBatchStore } from "../shared/transaction-batches";
 
 type ItemDocument = {
   itemId: string;
@@ -22,6 +23,7 @@ type AccountDocument = {
 
 export function createFirestorePlaidItemStore(firestore: Firestore): PrivateApiItemStore {
   const items = firestore.collection("items");
+  const transactionBatches = createFirestoreTransactionBatchStore(firestore);
 
   return {
     listItems: async (): Promise<PrivateApiItem[]> => {
@@ -52,5 +54,9 @@ export function createFirestorePlaidItemStore(firestore: Firestore): PrivateApiI
         return result;
       });
     },
+    listTransactionBatches: (itemId) => transactionBatches.listReady(itemId),
+    getStagedTransactionBatch: (itemId, batchId) => transactionBatches.getReady(itemId, batchId),
+    acknowledgeTransactionBatch: (itemId, batchId) =>
+      transactionBatches.acknowledge(itemId, batchId),
   };
 }

@@ -1,0 +1,141 @@
+type PlaidImportOption = {
+  itemId: string;
+  batchId: string;
+  accountId: string;
+  institutionName: string;
+  accountLabel: string;
+  syncedAt: string;
+  mapped: boolean;
+};
+type PlaidImportReview = {
+  accountLabel: string;
+  mapped: boolean;
+  changes: Array<{
+    kind: "added" | "modified";
+    transactionId: string;
+    postedDate: string;
+    plaidAmount: number;
+    name: string;
+    merchantName: string | null;
+  }>;
+  message: string;
+};
+type PlaidImportRunner = GoogleScriptRunner & {
+  getPlaidTransactionImportOptions(): void;
+  getPlaidTransactionBatchReview(itemId: string, batchId: string): void;
+  importPlaidTransactionBatch(itemId: string, batchId: string): void;
+};
+
+const select = document.getElementById("batchSelect") as HTMLSelectElement;
+const statusElement = document.getElementById("status") as HTMLElement;
+const retry = document.getElementById("retryButton") as HTMLButtonElement;
+const section = document.getElementById("review") as HTMLElement;
+const destination = document.getElementById("destination") as HTMLElement;
+const message = document.getElementById("reviewMessage") as HTMLElement;
+const rows = document.getElementById("rows") as HTMLTableSectionElement;
+const closeButton = document.getElementById("closeButton") as HTMLButtonElement;
+const importButton = document.getElementById("importButton") as HTMLButtonElement;
+const runner = google.script.run as PlaidImportRunner;
+let options: PlaidImportOption[] = [];
+let busy = false;
+let reviewRequest = 0;
+let reviewedBatchKey = "";
+
+function batchKey(option: PlaidImportOption): string {
+  return `${option.itemId}:${option.batchId}`;
+}
+
+function loadOptions(): void {
+  statusElement.textContent = "Loading staged transactions…";
+  retry.hidden = true;
+  runner
+    .withSuccessHandler<{ batches: PlaidImportOption[]; message: string }>((result) => {
+      options = result.batches;
+      select.replaceChildren(
+        new Option(options.length ? "Select a batch" : "No waiting batches", ""),
+      );
+      options.forEach((batch, index) =>
+        select.add(
+          new Option(
+            `${batch.institutionName} · ${batch.accountLabel} · ${new Date(batch.syncedAt).toLocaleString()}${batch.mapped ? "" : " · Map account first"}`,
+            String(index),
+          ),
+        ),
+      );
+      select.disabled = !options.length;
+      statusElement.textContent = result.message;
+      if (options.length) {
+        select.value = "0";
+        reviewSelected();
+      }
+    })
+    .withFailureHandler(() => {
+      statusElement.textContent = "Could not load staged transactions.";
+      retry.hidden = false;
+    })
+    .getPlaidTransactionImportOptions();
+}
+
+function reviewSelected(): void {
+  const request = ++reviewRequest;
+  const selectedValue = select.value;
+  const option = options[Number(select.value)];
+  reviewedBatchKey = "";
+  section.hidden = true;
+  importButton.disabled = true;
+  if (!option) return;
+  runner
+    .withSuccessHandler<PlaidImportReview>((review) => {
+      if (request !== reviewRequest || select.value !== selectedValue || busy) return;
+      destination.textContent = review.accountLabel;
+      message.textContent = review.message;
+      rows.replaceChildren();
+      review.changes.forEach((change) => {
+        const row = document.createElement("tr");
+        [
+          change.postedDate,
+          change.merchantName || change.name,
+          String(-change.plaidAmount),
+          change.kind,
+        ].forEach((text) => {
+          const cell = document.createElement("td");
+          cell.textContent = text;
+          row.append(cell);
+        });
+        rows.append(row);
+      });
+      section.hidden = false;
+      importButton.disabled = !review.mapped || busy;
+      reviewedBatchKey = batchKey(option);
+    })
+    .withFailureHandler(() => {
+      if (request !== reviewRequest || select.value !== selectedValue || busy) return;
+      statusElement.textContent = "Could not load this batch. Refresh the list.";
+    })
+    .getPlaidTransactionBatchReview(option.itemId, option.batchId);
+}
+
+select.addEventListener("change", reviewSelected);
+retry.addEventListener("click", loadOptions);
+importButton.addEventListener("click", () => {
+  const option = options[Number(select.value)];
+  if (!option || busy || reviewedBatchKey !== batchKey(option)) return;
+  busy = true;
+  importButton.disabled = true;
+  statusElement.textContent = "Writing transactions and acknowledging the batch…";
+  runner
+    .withSuccessHandler<{ status: "imported" | "failed"; message: string }>((result) => {
+      busy = false;
+      statusElement.textContent = result.message;
+      if (result.status === "imported") loadOptions();
+      else reviewSelected();
+    })
+    .withFailureHandler(() => {
+      busy = false;
+      statusElement.textContent = "The batch could not be imported.";
+      reviewSelected();
+    })
+    .importPlaidTransactionBatch(option.itemId, option.batchId);
+});
+closeButton.addEventListener("click", () => google.script.host.close());
+loadOptions();

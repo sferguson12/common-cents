@@ -13,9 +13,14 @@ export type PlaidLinkEvent =
       events: Array<{ name: string; timestampMs: number | null; errorCode: string | null }>;
     };
 
+export type PlaidTransactionSyncEvent = {
+  itemId: string;
+};
+
 export type WebhookDependencies = {
   verifyRequest: (rawBody: Uint8Array, verificationHeader: string) => Promise<boolean>;
   processLinkEvent: (event: PlaidLinkEvent) => Promise<void>;
+  enqueueTransactionSync: (itemId: string) => Promise<void>;
 };
 
 export type WebhookResponse = {
@@ -43,52 +48,84 @@ export async function handlePlaidWebhookRequest(
     return webhookResponse(400, "Invalid webhook.");
   }
 
-  const event = parseLinkEvent(body);
+  const event = parsePlaidEvent(body);
   if (event === "invalid") return webhookResponse(400, "Invalid webhook.");
   if (event === null) return webhookResponse(200, "Accepted.");
 
   try {
-    await dependencies.processLinkEvent(event);
+    if (event.kind === "transaction_sync") {
+      await dependencies.enqueueTransactionSync(event.itemId);
+    } else {
+      await dependencies.processLinkEvent(event);
+    }
     return webhookResponse(200, "Accepted.");
   } catch {
     return webhookResponse(503, "Webhook processing is temporarily unavailable.");
   }
 }
 
-function parseLinkEvent(body: unknown): PlaidLinkEvent | null | "invalid" {
+type PlaidEvent = PlaidLinkEvent | ({ kind: "transaction_sync" } & PlaidTransactionSyncEvent);
+
+function parsePlaidEvent(body: unknown): PlaidEvent | null | "invalid" {
   if (body === null || typeof body !== "object" || Array.isArray(body)) return "invalid";
   const values = body as Record<string, unknown>;
-  if (values.webhook_type !== "LINK") return null;
+  if (typeof values.webhook_type !== "string") return "invalid";
+
+  switch (values.webhook_type) {
+    case "LINK":
+      return parseLinkEvent(values);
+    case "TRANSACTIONS":
+      return parseTransactionEvent(values);
+    default:
+      return null;
+  }
+}
+
+function parseTransactionEvent(values: Record<string, unknown>): PlaidEvent | null | "invalid" {
+  switch (values.webhook_code) {
+    case "SYNC_UPDATES_AVAILABLE":
+      if (typeof values.item_id !== "string" || values.item_id.length === 0) return "invalid";
+      return { kind: "transaction_sync", itemId: values.item_id };
+    default:
+      return null;
+  }
+}
+
+function parseLinkEvent(values: Record<string, unknown>): PlaidEvent | null | "invalid" {
   if (typeof values.webhook_code !== "string") return "invalid";
-  if (values.webhook_code !== "SESSION_FINISHED" && values.webhook_code !== "EVENTS") return null;
-  if (
-    typeof values.link_token !== "string" ||
-    values.link_token.length === 0 ||
-    typeof values.link_session_id !== "string" ||
-    values.link_session_id.length === 0
-  ) {
-    return "invalid";
+  switch (values.webhook_code) {
+    case "SESSION_FINISHED":
+      return parseSessionFinishedEvent(values);
+    case "EVENTS":
+      return parseLinkEventsEvent(values);
+    default:
+      return null;
   }
+}
 
-  if (values.webhook_code === "SESSION_FINISHED") {
-    if (values.status !== "success" && values.status !== "exited") return "invalid";
-    const publicTokens = values.public_tokens;
-    const token =
-      Array.isArray(publicTokens) &&
-      publicTokens.length === 1 &&
-      typeof publicTokens[0] === "string" &&
-      publicTokens[0].length > 0
-        ? ([publicTokens[0]] as [string])
-        : null;
-    return {
-      kind: "session_finished",
-      linkToken: values.link_token,
-      linkSessionId: values.link_session_id,
-      status: values.status,
-      publicTokens: token,
-    };
-  }
+function parseSessionFinishedEvent(values: Record<string, unknown>): PlaidEvent | "invalid" {
+  const link = parseLinkIdentity(values);
+  if (link === null) return "invalid";
+  if (values.status !== "success" && values.status !== "exited") return "invalid";
+  const publicTokens = values.public_tokens;
+  const token =
+    Array.isArray(publicTokens) &&
+    publicTokens.length === 1 &&
+    typeof publicTokens[0] === "string" &&
+    publicTokens[0].length > 0
+      ? ([publicTokens[0]] as [string])
+      : null;
+  return {
+    kind: "session_finished",
+    ...link,
+    status: values.status,
+    publicTokens: token,
+  };
+}
 
+function parseLinkEventsEvent(values: Record<string, unknown>): PlaidEvent | "invalid" {
+  const link = parseLinkIdentity(values);
+  if (link === null) return "invalid";
   if (!Array.isArray(values.events)) return "invalid";
   const events: Array<{ name: string; timestampMs: number | null; errorCode: string | null }> = [];
   for (const value of values.events) {
@@ -115,10 +152,22 @@ function parseLinkEvent(body: unknown): PlaidLinkEvent | null | "invalid" {
   }
   return {
     kind: "events",
-    linkToken: values.link_token,
-    linkSessionId: values.link_session_id,
+    ...link,
     events,
   };
+}
+
+function parseLinkIdentity(
+  values: Record<string, unknown>,
+): { linkToken: string; linkSessionId: string } | null {
+  if (
+    typeof values.link_token !== "string" ||
+    values.link_token.length === 0 ||
+    typeof values.link_session_id !== "string" ||
+    values.link_session_id.length === 0
+  )
+    return null;
+  return { linkToken: values.link_token, linkSessionId: values.link_session_id };
 }
 
 function webhookResponse(statusCode: WebhookResponse["statusCode"], body: string): WebhookResponse {

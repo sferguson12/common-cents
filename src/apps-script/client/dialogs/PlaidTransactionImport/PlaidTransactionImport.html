@@ -1,0 +1,42 @@
+<!doctype html>
+<html>
+  <head>
+    <base target="_top" />
+    <!-- SHARED_FONT_LINKS -->
+    <!-- PLAID_TRANSACTION_IMPORT_STYLES -->
+  </head>
+  <body class="plaid-transaction-import-dialog">
+    <main class="plaid-transaction-import-content">
+      <div class="field">
+        <label for="batchSelect">Posted transaction batch</label
+        ><select id="batchSelect" disabled>
+          <option>Loading batches…</option>
+        </select>
+      </div>
+      <p id="status" role="status" aria-live="polite">Loading staged transactions…</p>
+      <button id="retryButton" type="button" hidden>Retry</button>
+      <section id="review" hidden>
+        <h2 id="destination"></h2>
+        <p id="reviewMessage"></p>
+        <div class="preview-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Description</th>
+                <th>Amount</th>
+                <th>Change</th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </section>
+      <footer class="actions">
+        <button id="closeButton" type="button">Close</button
+        ><button id="importButton" class="primary" type="button" disabled>Import Batch</button>
+      </footer>
+    </main>
+    <!-- PLAID_TRANSACTION_IMPORT_SCRIPT -->
+  </body>
+</html>

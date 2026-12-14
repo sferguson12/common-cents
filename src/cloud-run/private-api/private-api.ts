@@ -18,6 +18,9 @@ export type PrivateApiResponse = {
 const sessionPath = "/plaid/link-sessions";
 const itemPath = "/plaid/items";
 const itemAccountsPath = "/plaid/items/accounts";
+const transactionBatchesPath = "/plaid/transactions/batches";
+const stagedTransactionsPath = "/plaid/transactions/staged";
+const acknowledgeTransactionsPath = "/plaid/transactions/acknowledge";
 const processingLimitMs = 30 * 60 * 1000;
 
 export async function handlePrivateApiRequest(
@@ -42,6 +45,42 @@ export async function handlePrivateApiRequest(
       return jsonResponse(200, { accounts });
     } catch (error) {
       logFirestoreReadFailure("Item accounts", error);
+      return jsonResponse(503, { error: "service_unavailable" });
+    }
+  }
+
+  if (request.method === "POST" && request.path === transactionBatchesPath) {
+    const itemId = parseIds(request.body, ["itemId"]);
+    if (itemId === null) return jsonResponse(400, { error: "invalid_request" });
+    try {
+      const result = await dependencies.listTransactionBatches(itemId.itemId);
+      if (result === null) return jsonResponse(404, { error: "not_found" });
+      return jsonResponse(200, result);
+    } catch {
+      return jsonResponse(503, { error: "service_unavailable" });
+    }
+  }
+
+  if (request.method === "POST" && request.path === stagedTransactionsPath) {
+    const ids = parseIds(request.body, ["itemId", "batchId"]);
+    if (ids === null) return jsonResponse(400, { error: "invalid_request" });
+    try {
+      const result = await dependencies.getStagedTransactionBatch(ids.itemId, ids.batchId);
+      if (result === null) return jsonResponse(404, { error: "not_found" });
+      return jsonResponse(200, result);
+    } catch {
+      return jsonResponse(503, { error: "service_unavailable" });
+    }
+  }
+
+  if (request.method === "POST" && request.path === acknowledgeTransactionsPath) {
+    const ids = parseIds(request.body, ["itemId", "batchId"]);
+    if (ids === null) return jsonResponse(400, { error: "invalid_request" });
+    try {
+      const result = await dependencies.acknowledgeTransactionBatch(ids.itemId, ids.batchId);
+      if (result === null) return jsonResponse(404, { error: "not_found" });
+      return jsonResponse(200, result);
+    } catch {
       return jsonResponse(503, { error: "service_unavailable" });
     }
   }
@@ -88,6 +127,44 @@ function parseItemAccountsRequest(body: string): string | null {
   if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
   const itemId = (value as Record<string, unknown>).itemId;
   return typeof itemId === "string" && itemId.length > 0 && !itemId.includes("/") ? itemId : null;
+}
+
+function parseIds(body: string, keys: ["itemId"]): { itemId: string } | null;
+function parseIds(
+  body: string,
+  keys: ["itemId", "batchId"],
+): { itemId: string; batchId: string } | null;
+function parseIds(
+  body: string,
+  keys: ["itemId"] | ["itemId", "batchId"],
+): { itemId: string; batchId: string } | { itemId: string } | null {
+  let value: unknown;
+  try {
+    value = JSON.parse(body);
+  } catch {
+    return null;
+  }
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
+  const record = value as Record<string, unknown>;
+  if (
+    Object.keys(record).length !== keys.length ||
+    Object.keys(record).some((key) => !keys.includes(key as never))
+  )
+    return null;
+  if (
+    typeof record.itemId !== "string" ||
+    record.itemId.length === 0 ||
+    record.itemId.includes("/")
+  )
+    return null;
+  if (keys.length === 1) return { itemId: record.itemId };
+  if (
+    typeof record.batchId !== "string" ||
+    record.batchId.length === 0 ||
+    record.batchId.includes("/")
+  )
+    return null;
+  return { itemId: record.itemId, batchId: record.batchId };
 }
 
 function logFirestoreReadFailure(operation: string, error: unknown): void {

@@ -19,12 +19,74 @@ function makeDependencies(overrides: Partial<PrivateApiRuntime> = {}): PrivateAp
     getSession: vi.fn(async () => session),
     listItems: vi.fn(async () => []),
     getItemAccounts: vi.fn(async () => []),
+    listTransactionBatches: vi.fn(async () => ({
+      historyStatus: "complete" as const,
+      syncError: null,
+      batches: [],
+    })),
+    getStagedTransactionBatch: vi.fn(async () => null),
+    acknowledgeTransactionBatch: vi.fn(async () => null),
     now: () => 1_000,
     ...overrides,
   };
 }
 
 describe("private Plaid session API", () => {
+  it("lists ready transaction batches for one Item", async () => {
+    const dependencies = makeDependencies();
+    const response = await handlePrivateApiRequest(
+      {
+        method: "POST",
+        path: "/plaid/transactions/batches",
+        body: JSON.stringify({ itemId: "item-1" }),
+      },
+      dependencies,
+    );
+    expect(response.statusCode).toBe(200);
+    expect(JSON.parse(response.body)).toEqual({
+      historyStatus: "complete",
+      syncError: null,
+      batches: [],
+    });
+  });
+
+  it("loads a staged batch and acknowledges its full import", async () => {
+    const dependencies = makeDependencies({
+      getStagedTransactionBatch: vi.fn(async () => ({
+        batchId: "batch-1",
+        accountId: "account-1",
+        changes: [],
+      })),
+      acknowledgeTransactionBatch: vi.fn(async () => ({
+        status: "imported" as const,
+        importedAt: "2026-12-01T00:00:00.000Z",
+        expiresAt: "2026-12-04T00:00:00.000Z",
+      })),
+    });
+    const staged = await handlePrivateApiRequest(
+      {
+        method: "POST",
+        path: "/plaid/transactions/staged",
+        body: JSON.stringify({ itemId: "item-1", batchId: "batch-1" }),
+      },
+      dependencies,
+    );
+    const acknowledged = await handlePrivateApiRequest(
+      {
+        method: "POST",
+        path: "/plaid/transactions/acknowledge",
+        body: JSON.stringify({ itemId: "item-1", batchId: "batch-1" }),
+      },
+      dependencies,
+    );
+    expect(staged.statusCode).toBe(200);
+    expect(acknowledged.statusCode).toBe(200);
+    expect(JSON.parse(acknowledged.body)).toEqual({
+      status: "imported",
+      importedAt: "2026-12-01T00:00:00.000Z",
+      expiresAt: "2026-12-04T00:00:00.000Z",
+    });
+  });
   it("returns saved Items and account snapshots", async () => {
     const dependencies = makeDependencies({
       listItems: vi.fn(async () => [
