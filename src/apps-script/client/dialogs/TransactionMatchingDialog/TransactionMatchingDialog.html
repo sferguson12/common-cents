@@ -1,0 +1,29 @@
+<!doctype html>
+<html>
+  <head>
+    <base target="_top" />
+    <!-- SHARED_FONT_LINKS -->
+    <!-- TRANSACTION_MATCHING_DIALOG_STYLES -->
+  </head>
+  <body class="transaction-matching-dialog">
+    <main class="transaction-matching">
+      <p id="count" class="field-help">Loading matching date range...</p>
+      <div class="field range-field">
+        <label for="days">Matching Date Range</label>
+        <div class="range-input">
+          <input id="days" type="number" min="0" step="1" required disabled />
+          <span>days before and after today</span>
+        </div>
+      </div>
+      <p id="dateRange" class="field-help" aria-live="polite"></p>
+      <p id="status" role="status" aria-live="polite"></p>
+      <section id="matches" class="matches" aria-label="Potential transaction matches"></section>
+      <div class="actions matching-actions">
+        <button id="closeButton" type="button">Close</button>
+        <button id="searchButton" type="button" class="primary" disabled>Search for Matches</button>
+        <button id="applyButton" type="button" class="primary" disabled>Apply Decisions</button>
+      </div>
+    </main>
+    <!-- TRANSACTION_MATCHING_DIALOG_SCRIPT -->
+  </body>
+</html>

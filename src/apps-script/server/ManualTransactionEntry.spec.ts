@@ -50,6 +50,7 @@ type ManualTransactionInput = {
   note: string;
   tags: string;
   checkNumber: string;
+  flaggedForMatching: boolean;
 };
 
 type EntryOptions = {
@@ -320,6 +321,7 @@ function input(overrides: Partial<ManualTransactionInput> = {}): ManualTransacti
     note: "Market",
     tags: "Food",
     checkNumber: "0007",
+    flaggedForMatching: false,
     ...overrides,
   };
 }
@@ -387,6 +389,28 @@ describe("manual transaction entry", () => {
     expect(getById(app.transactions, 2, "dateAdded")).toBeInstanceOf(Date);
     expect(getById(app.transactions, 2, "hours")).toBe("");
     expect(getById(app.transactions, 2, "metadata")).toBe("");
+  });
+
+  it("stores the checked matching flag in Metadata for each transfer leg", () => {
+    const app = makeEnvironment();
+    setById(app.accounts, 2, "accountId", "checking-id");
+    setById(app.accounts, 2, "name", "Checking");
+    setById(app.accounts, 2, "visibility", "Show");
+    setById(app.accounts, 3, "accountId", "savings-id");
+    setById(app.accounts, 3, "name", "Savings");
+    setById(app.accounts, 3, "visibility", "Show");
+
+    const result = app.save(
+      input({ type: "Transfer", destinationAccountId: "savings-id", flaggedForMatching: true }),
+    );
+
+    expect(result).toMatchObject({ status: "created", inserted: 2 });
+    expect(JSON.parse(String(getById(app.transactions, 2, "metadata")))).toEqual({
+      flaggedForMatching: true,
+    });
+    expect(JSON.parse(String(getById(app.transactions, 3, "metadata")))).toEqual({
+      flaggedForMatching: true,
+    });
   });
 
   it("places a deposit before same-date rows and keeps a transfer pair together", () => {
@@ -602,5 +626,9 @@ describe("manual transaction menu", () => {
     (globals as { onOpen: () => void }).onOpen();
 
     expect(menu.addItem).toHaveBeenCalledWith("Add Transaction…", "showManualTransactionDialog");
+    expect(menu.addItem).toHaveBeenCalledWith(
+      "Match Transactions…",
+      "showTransactionMatchingDialog",
+    );
   });
 });

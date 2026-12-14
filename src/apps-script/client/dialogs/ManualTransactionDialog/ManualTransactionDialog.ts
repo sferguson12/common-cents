@@ -24,6 +24,7 @@ type ManualTransactionPayload = {
   note: string;
   tags: string;
   checkNumber: string;
+  flaggedForMatching: boolean;
 };
 type ManualTransactionRunner = GoogleScriptRunner & {
   getManualTransactionEntryOptions(): void;
@@ -46,6 +47,7 @@ const descriptionInput = document.getElementById("description") as HTMLInputElem
 const noteInput = document.getElementById("note") as HTMLTextAreaElement;
 const tagsInput = document.getElementById("tags") as HTMLInputElement;
 const checkNumberInput = document.getElementById("checkNumber") as HTMLInputElement;
+const flaggedForMatchingSelect = document.getElementById("flaggedForMatching") as HTMLSelectElement;
 const resetButton = document.getElementById("resetButton") as HTMLButtonElement;
 const closeButton = document.getElementById("closeButton") as HTMLButtonElement;
 const transactionRunner = google.script.run as ManualTransactionRunner;
@@ -131,6 +133,7 @@ form.addEventListener("submit", (event) => {
     note: noteInput.value,
     tags: tagsInput.value,
     checkNumber: checkNumberInput.value,
+    flaggedForMatching: flaggedForMatchingSelect.value === "flag",
   };
   if (data.type === "Transfer" && data.accountId === data.destinationAccountId) {
     showMessage("From and To accounts must differ.", true);

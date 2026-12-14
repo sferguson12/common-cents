@@ -49,7 +49,7 @@ describe("Tab Layout resolution", () => {
       { id: "accounts", columns: ["name"] },
     ]);
 
-    expect(resolved.accounts).toMatchObject({
+    expect(resolved.accounts).toEqual({
       sheet: app.configuredSheet,
       columns: { name: 7 },
     });

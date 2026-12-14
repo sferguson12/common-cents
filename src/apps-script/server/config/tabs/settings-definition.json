@@ -41,6 +41,20 @@
         "allowInvalid": false,
         "helpText": "Enter a number or leave this setting blank."
       }
+    },
+    {
+      "name": "Matching Date Range",
+      "description": "Days before and after today to include when searching for transaction matches.",
+      "valueType": "number",
+      "initialValue": 30,
+      "numberFormat": "0",
+      "validation": {
+        "id": "matching-date-range-nonnegative-integer",
+        "criteria": "customFormula",
+        "arguments": ["=AND(ISNUMBER(B2),B2>=0,MOD(B2,1)=0)"],
+        "allowInvalid": false,
+        "helpText": "Enter a whole number of zero or more days."
+      }
     }
   ],
   "validations": [
@@ -73,6 +87,26 @@
         "tabId": "settings",
         "rows": "setting",
         "rowKey": "Hourly Rate",
+        "columnId": "description"
+      },
+      "description": "Common Cents setting descriptions"
+    },
+    {
+      "id": "matching-date-range-name",
+      "target": {
+        "tabId": "settings",
+        "rows": "setting",
+        "rowKey": "Matching Date Range",
+        "columnId": "setting"
+      },
+      "description": "Common Cents setting names"
+    },
+    {
+      "id": "matching-date-range-description",
+      "target": {
+        "tabId": "settings",
+        "rows": "setting",
+        "rowKey": "Matching Date Range",
         "columnId": "description"
       },
       "description": "Common Cents setting descriptions"

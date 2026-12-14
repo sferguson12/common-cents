@@ -86,6 +86,15 @@
         </div>
       </div>
 
+      <div class="field">
+        <label for="flaggedForMatching">Matching</label>
+        <select id="flaggedForMatching" name="flaggedForMatching">
+          <option value="flag" selected>⚑ Flag for matching</option>
+          <option value="dontFlag">⚐ Don't flag for matching</option>
+        </select>
+        <span class="field-help">Review this planned transaction against future imports.</span>
+      </div>
+
       <div class="actions manual-transaction-form__actions">
         <span id="status" role="status" aria-live="polite"></span>
         <button id="resetButton" type="button">Reset</button>

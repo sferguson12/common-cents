@@ -3,6 +3,7 @@ function onOpen(): void {
   SpreadsheetApp.getUi()
     .createMenu("Common Cents")
     .addItem("Add Transaction…", "showManualTransactionDialog")
+    .addItem("Match Transactions…", "showTransactionMatchingDialog")
     .addItem("Import CSV…", "showCsvImportDialog")
     .addItem("Add Account…", "showAccountCreationDialog")
     .addItem("Connect Plaid Institution…", "showPlaidInstitutionConnectionDialog")
