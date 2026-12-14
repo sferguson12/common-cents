@@ -54,7 +54,6 @@ type ManualTransactionRow = {
   statementDate: string;
   transferId: string;
   dateAdded: Date;
-  hours: string;
   metadata: string;
 };
 
@@ -141,7 +140,6 @@ function createManualTransaction(data: ManualTransactionInput): ManualTransactio
           "category",
           "amount",
           "tags",
-          "hours",
           "account",
           "accountNumber",
           "accountId",
@@ -270,7 +268,6 @@ function createManualTransactionRows_(
     dateAdded,
     fullDescription: input.description,
     statementDate: "",
-    hours: "",
     metadata: input.flaggedForMatching ? JSON.stringify({ flaggedForMatching: true }) : "",
     source: "Manual",
     sourceTransactionId: "",

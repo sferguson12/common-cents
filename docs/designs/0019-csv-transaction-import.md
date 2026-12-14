@@ -44,18 +44,18 @@ Return counts and row results marked **New**, **Duplicate**, or **Invalid**, wit
 
 ## Transaction fields
 
-| Transaction field                                                                | Proposed value on import                                                                                        |
-| -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Date, Amount                                                                     | The validated event date and signed numeric dollars.                                                            |
-| Description, Full Description                                                    | The same mapped description text initially. Full Description supplies the comparison text for repeated imports. |
-| Account, Account #, Account ID, Institution                                      | Snapshot the selected account's name, account number as stored, stable ID, and institution.                     |
-| Transaction ID                                                                   | New opaque internal UUID per written row.                                                                       |
-| Source, Source Transaction ID                                                    | `CSV` and the mapped external identifier, or a blank Source Transaction ID when the profile omits that column.  |
-| Month, Week                                                                      | The first day of the event month and the Sunday on or before the event date, stored as dates.                   |
-| Date Added                                                                       | Calendar day at confirmation in the workbook time zone, stored as a date.                                       |
-| Category, Note, Tags, Hours, Check Number, Statement Date, Transfer ID, Metadata | Blank.                                                                                                          |
+| Transaction field                                                         | Proposed value on import                                                                                        |
+| ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Date, Amount                                                              | The validated event date and signed numeric dollars.                                                            |
+| Description, Full Description                                             | The same mapped description text initially. Full Description supplies the comparison text for repeated imports. |
+| Account, Account #, Account ID, Institution                               | Snapshot the selected account's name, account number as stored, stable ID, and institution.                     |
+| Transaction ID                                                            | New opaque internal UUID per written row.                                                                       |
+| Source, Source Transaction ID                                             | `CSV` and the mapped external identifier, or a blank Source Transaction ID when the profile omits that column.  |
+| Month, Week                                                               | The first day of the event month and the Sunday on or before the event date, stored as dates.                   |
+| Date Added                                                                | Calendar day at confirmation in the workbook time zone, stored as a date.                                       |
+| Category, Note, Tags, Check Number, Statement Date, Transfer ID, Metadata | Blank.                                                                                                          |
 
-Carry event dates as calendar values during parsing and use native date cells for all date fields. Writing date serials with the configured number formats avoids using script-local midnight to represent an event day. Read dates for comparison using the workbook time zone if the Spreadsheet service returns date objects. The importer assigns Month and Week when inserting the row. Recalculation after manual date edits and the Hours workflow have separate scope. See [Sheets date values](https://developers.google.com/workspace/sheets/api/guides/formats#about_date_and_time_values), [Spreadsheet time zone](<https://developers.google.com/apps-script/reference/spreadsheet/spreadsheet#getSpreadsheetTimeZone()>), and [Apps Script UUIDs](<https://developers.google.com/apps-script/reference/utilities/utilities#getUuid()>).
+Carry event dates as calendar values during parsing and use native date cells for all date fields. Writing date serials with the configured number formats avoids using script-local midnight to represent an event day. Read dates for comparison using the workbook time zone if the Spreadsheet service returns date objects. The importer assigns Month and Week when inserting the row. See [Sheets date values](https://developers.google.com/workspace/sheets/api/guides/formats#about_date_and_time_values), [Spreadsheet time zone](<https://developers.google.com/apps-script/reference/spreadsheet/spreadsheet#getSpreadsheetTimeZone()>), and [Apps Script UUIDs](<https://developers.google.com/apps-script/reference/utilities/utilities#getUuid()>).
 
 ## Duplicate handling
 

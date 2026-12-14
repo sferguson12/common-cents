@@ -50,14 +50,6 @@
         "horizontalAlignment": "left"
       },
       {
-        "id": "hours",
-        "header": "Hours",
-        "ownership": "input",
-        "widthPixels": 100,
-        "horizontalAlignment": "right",
-        "numberFormat": "0.00"
-      },
-      {
         "id": "account",
         "header": "Account",
         "ownership": "input",
@@ -203,7 +195,7 @@
         "rows": "allocatedDataRows"
       },
       "criteria": "customFormula",
-      "arguments": ["=OR(K2=\"\",COUNTIF($K$2:$K$1001,K2)<=1)"],
+      "arguments": ["=OR(J2=\"\",COUNTIF($J$2:$J$1001,J2)<=1)"],
       "allowInvalid": false
     }
   ]

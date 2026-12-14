@@ -5,7 +5,11 @@ const { serverGlobals } = makeSpreadsheetBootstrapEngineEnvironment();
 const installSettings = serverGlobals.installSettings_ as (
   definition: {
     tabs: Array<{ id: string; columns: Array<{ id: string }> }>;
-    settings: Array<{ name: string; description: string; initialValue?: string }>;
+    settings: Array<{
+      name: string;
+      description: string;
+      initialValue?: string | number | boolean;
+    }>;
   },
   plan: {
     createdTabs: string[];
@@ -44,7 +48,7 @@ describe("bootstrap Settings operation", () => {
         ],
         settings: [
           { name: "Currency", description: "Display currency", initialValue: "USD" },
-          { name: "Hourly Rate", description: "Hourly amount" },
+          { name: "Matching Date Range", description: "Matching window", initialValue: 30 },
         ],
       },
       { createdTabs: ["settings"], sheets: { settings: { getRange } } },
@@ -54,7 +58,7 @@ describe("bootstrap Settings operation", () => {
     expect(getRange).toHaveBeenCalledWith(2, 1, 2, 3);
     expect(setValues).toHaveBeenCalledWith([
       ["Currency", "USD", "Display currency"],
-      ["Hourly Rate", "", "Hourly amount"],
+      ["Matching Date Range", 30, "Matching window"],
     ]);
   });
 });

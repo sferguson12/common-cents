@@ -47,7 +47,6 @@ const CSV_IMPORT_TRANSACTION_FIELDS = [
   "category",
   "amount",
   "tags",
-  "hours",
   "account",
   "accountNumber",
   "accountId",

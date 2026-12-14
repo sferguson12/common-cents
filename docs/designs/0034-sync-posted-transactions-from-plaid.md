@@ -69,7 +69,7 @@ Reuse the CSV importer's placement logic. Group new rows by Date, keep their inp
 
 ### Ledger fields
 
-Use the native posting Date and derive Month and Week from it. Copy the mapped account fields. Set Source to `Plaid`, preserve Plaid's ID in Source Transaction ID, assign a new internal Transaction ID to each row, and set Date Added in the workbook's time zone. Use merchant name or Plaid name for Description, and original description or Plaid name for Full Description. Store check numbers and provider text literally. Leave note, category, tags, hours, statement date, and transfer ID blank.
+Use the native posting Date and derive Month and Week from it. Copy the mapped account fields. Set Source to `Plaid`, preserve Plaid's ID in Source Transaction ID, assign a new internal Transaction ID to each row, and set Date Added in the workbook's time zone. Use merchant name or Plaid name for Description, and original description or Plaid name for Full Description. Store check numbers and provider text literally. Leave note, category, tags, statement date, and transfer ID blank.
 
 For both additions and modifications, negate Plaid's full reported amount for Common Cents' convention of negative debits and positive deposits. If a $20 debit changes to $25, keep the original `-20` row and insert a new `-25` row. A total that sums both versions will show `-45`. Hold a batch that would write an amount in another or unknown currency because the ledger uses USD. [Transactions schema](0001-transactions-tab.md) · [Plaid date and amount fields](https://plaid.com/docs/api/products/transactions/#transactionssync)
 

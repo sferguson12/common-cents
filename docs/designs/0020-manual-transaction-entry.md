@@ -6,7 +6,7 @@
 
 ## Scope and requirements
 
-Add a dialog in the bound Common Cents workbook for recording a withdrawal, deposit, or transfer. Manual entries may be future-dated for planned bills; Plaid and CSV imports supply posted transactions. Save one row for a withdrawal or deposit and two linked rows for a transfer. Keep the ledger newest first and add sheet rows as needed to insert each entry at its date position. The entry workflow ends when the ledger rows are saved. Matching, statement reconciliation, balance updates, transaction editing, and Hours calculation are separate work. [Transactions design](0001-transactions-tab.md) · [Manual matching](0017-match-manual-transactions.md) · [Hours #16](https://github.com/sferguson12/common-cents/issues/16).
+Add a dialog in the bound Common Cents workbook for recording a withdrawal, deposit, or transfer. Manual entries may be future-dated for planned bills; Plaid and CSV imports supply posted transactions. Save one row for a withdrawal or deposit and two linked rows for a transfer. Keep the ledger newest first and add sheet rows as needed to insert each entry at its date position. The entry workflow ends when the ledger rows are saved. Matching, statement reconciliation, balance updates, and transaction editing are separate work. [Transactions design](0001-transactions-tab.md) · [Manual matching](0017-match-manual-transactions.md).
 
 The existing schema defines one event date and one internal Transaction ID per row, `Manual` as the provenance of a new manual entry, and a shared Transfer ID for the two rows of a transfer. Outgoing amounts are negative and incoming amounts are positive for both Asset and Liability accounts. Category is optional and refers to a current category by name where one exists. The account relationship uses the stable Account ID. Managed sheets use logical tab and column IDs, row 1 for headers, and row 2 for the first data row. Initialization creates an initial Transactions allocation, which manual entry may extend as needed. [Transactions design](0001-transactions-tab.md) · [Accounts design](0002-accounts-tab.md) · [Categories design](0003-categories-tab.md) · [Tab Layout](0005-tab-layout-tab.md) · [Transactions definition](../../src/apps-script/server/config/tabs/transactions-definition.json).
 
@@ -34,19 +34,19 @@ Disable repeat submission while saving. After success, show “Transaction added
 
 ## Ledger fields
 
-| Logical column IDs                    | Proposed values                                                                                                                                                      |
-| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `date`, `month`, `week`, `dateAdded`  | Event date, first day of its month, Sunday on or before it, and workbook calendar date at save time. Write `Date` values using the workbook time zone.               |
-| `description`, `fullDescription`      | The same initial description. A transfer uses it on both rows.                                                                                                       |
-| `note`, `tags`                        | Optional text. A transfer shares these values across both rows.                                                                                                      |
-| `checkNumber`                         | Optional text. For a transfer put it on the outgoing row because the check is drawn on that account.                                                                 |
-| `category`                            | The selected current category name or blank. Each transfer row uses its own category selection.                                                                      |
-| `amount`                              | Negative for Withdrawal and the outgoing transfer row. Positive for Deposit and the incoming transfer row. Both transfer sides use the same magnitude.               |
-| `account`, `accountId`, `institution` | Snapshot name, stable ID, and institution for the selected account on each row.                                                                                      |
-| `accountNumber`                       | Snapshot the selected account's account number as stored, whether masked or unmasked.                                                                                |
-| `transactionId`, `transferId`         | A new opaque UUID per transaction row, plus one shared opaque UUID for a transfer pair. A withdrawal or deposit leaves Transfer ID blank.                            |
-| `source`, `sourceTransactionId`       | `Manual` and blank, respectively. The account's source type does not change this transaction's provenance.                                                           |
-| `hours`, `statementDate`, `metadata`  | Hours and Statement Date are blank. Metadata contains `flaggedForMatching: true` when the owner leaves Flag for matching checked; otherwise that property is absent. |
+| Logical column IDs                    | Proposed values                                                                                                                                           |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `date`, `month`, `week`, `dateAdded`  | Event date, first day of its month, Sunday on or before it, and workbook calendar date at save time. Write `Date` values using the workbook time zone.    |
+| `description`, `fullDescription`      | The same initial description. A transfer uses it on both rows.                                                                                            |
+| `note`, `tags`                        | Optional text. A transfer shares these values across both rows.                                                                                           |
+| `checkNumber`                         | Optional text. For a transfer put it on the outgoing row because the check is drawn on that account.                                                      |
+| `category`                            | The selected current category name or blank. Each transfer row uses its own category selection.                                                           |
+| `amount`                              | Negative for Withdrawal and the outgoing transfer row. Positive for Deposit and the incoming transfer row. Both transfer sides use the same magnitude.    |
+| `account`, `accountId`, `institution` | Snapshot name, stable ID, and institution for the selected account on each row.                                                                           |
+| `accountNumber`                       | Snapshot the selected account's account number as stored, whether masked or unmasked.                                                                     |
+| `transactionId`, `transferId`         | A new opaque UUID per transaction row, plus one shared opaque UUID for a transfer pair. A withdrawal or deposit leaves Transfer ID blank.                 |
+| `source`, `sourceTransactionId`       | `Manual` and blank, respectively. The account's source type does not change this transaction's provenance.                                                |
+| `statementDate`, `metadata`           | Statement Date is blank. Metadata contains `flaggedForMatching: true` when the owner leaves Flag for matching checked; otherwise that property is absent. |
 
 For example, a $100 transfer from Checking to Credit Card creates adjacent rows of +$100 for the card payment and -$100 for Checking. The rows have distinct Transaction IDs, the same Transfer ID, and net to zero. Write the incoming row first within its date group. [Transactions design](0001-transactions-tab.md).
 
