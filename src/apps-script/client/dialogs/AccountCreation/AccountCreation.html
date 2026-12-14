@@ -29,7 +29,9 @@
       </div>
       <div class="field">
         <label for="type">Type</label>
-        <input id="type" name="type" required />
+        <select id="type" name="type" required disabled>
+          <option value="">Loading account types…</option>
+        </select>
       </div>
       <div class="field">
         <label for="accountClass">Class</label>
@@ -42,7 +44,7 @@
       <div class="actions">
         <span id="status" role="status" aria-live="polite"></span>
         <button type="button" id="closeButton">Close</button>
-        <button type="submit" class="primary" id="saveButton">Add Account</button>
+        <button type="submit" class="primary" id="saveButton" disabled>Add Account</button>
       </div>
     </form>
     <!-- ACCOUNT_CREATION_SCRIPT -->

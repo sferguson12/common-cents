@@ -33,6 +33,7 @@ type PlaidAccountMappingRunner = GoogleScriptRunner & {
     itemId: string,
     plaidAccountId: string,
     commonCentsAccountId: string,
+    plaidAccountType: string,
   ): void;
 };
 
@@ -255,7 +256,7 @@ function saveMapping(
       saveButton.disabled = false;
       targetSelect.disabled = false;
     })
-    .savePlaidAccountMapping(selectedItemId, account.accountId, commonCentsAccountId);
+    .savePlaidAccountMapping(selectedItemId, account.accountId, commonCentsAccountId, account.type);
 }
 
 function setMappingControlsDisabled(disabled: boolean): void {

@@ -46,6 +46,7 @@
         "id": "type",
         "header": "Type",
         "ownership": "input",
+        "numberFormat": "@",
         "widthPixels": 100,
         "horizontalAlignment": "left"
       },
@@ -88,6 +89,14 @@
         "id": "sourceAccountId",
         "header": "Source Account ID",
         "ownership": "input",
+        "widthPixels": 150,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "sourceAccountType",
+        "header": "Source Account Type",
+        "ownership": "input",
+        "numberFormat": "@",
         "widthPixels": 150,
         "horizontalAlignment": "left"
       },
@@ -138,6 +147,17 @@
       },
       "criteria": "list",
       "values": ["Asset", "Liability"],
+      "allowInvalid": false
+    },
+    {
+      "id": "accounts-type-range",
+      "target": {
+        "tabId": "accounts",
+        "columnId": "type",
+        "rows": "allocatedDataRows"
+      },
+      "criteria": "openRange",
+      "arguments": ["account-types", "type"],
       "allowInvalid": false
     },
     {

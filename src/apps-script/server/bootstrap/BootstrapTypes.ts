@@ -51,7 +51,7 @@ type WorkbookFormulaDefinition = {
 type WorkbookValidationDefinition = {
   id: string;
   target?: WorkbookTarget;
-  criteria: "list" | "range" | "customFormula" | "checkbox";
+  criteria: "list" | "range" | "openRange" | "customFormula" | "checkbox";
   values?: unknown[];
   arguments?: unknown[];
   allowInvalid: boolean;

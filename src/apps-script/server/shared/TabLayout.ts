@@ -22,6 +22,18 @@ function readTabColumns_(tab: ResolvedTabLayoutTab, columnIds: string[]) {
   );
 }
 
+// oxlint-disable-next-line no-unused-vars -- Used by bootstrap validation and account creation.
+function columnNumberToLetters_(columnNumber: number): string {
+  let remaining = columnNumber;
+  let letters = "";
+  while (remaining > 0) {
+    const digit = (remaining - 1) % 26;
+    letters = String.fromCharCode(65 + digit) + letters;
+    remaining = Math.floor((remaining - 1) / 26);
+  }
+  return letters;
+}
+
 // oxlint-disable-next-line no-unused-vars -- Called by Apps Script operations.
 function resolveTabLayout_(
   spreadsheet: GoogleAppsScript.Spreadsheet.Spreadsheet,

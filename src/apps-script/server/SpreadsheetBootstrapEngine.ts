@@ -45,6 +45,11 @@ function runSpreadsheetBootstrap_(
     reportProgress?.("Applying default column visibility…");
     installColumnVisibility_(definition, plan);
 
+    activeTab = "Account Types";
+    activeOperation = "starter account type rows";
+    reportProgress?.("Adding starter account types…");
+    installAccountTypeSeeds_(definition, plan);
+
     activeTab = "Categories";
     activeOperation = "starter category rows";
     reportProgress?.("Adding starter categories…");

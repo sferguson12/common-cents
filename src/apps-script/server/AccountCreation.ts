@@ -26,6 +26,7 @@ type AccountInput = {
 };
 
 const ACCOUNT_TAB_ID = "accounts";
+const ACCOUNT_TYPES_TAB_ID = "account-types";
 const ACCOUNT_COLUMN_IDS = [
   "name",
   "accountNumber",
@@ -38,11 +39,22 @@ const ACCOUNT_COLUMN_IDS = [
   "visibility",
   "sourceConnectionId",
   "sourceAccountId",
+  "sourceAccountType",
   "closedDate",
   "dateAdded",
   "note",
   "metadata",
 ];
+
+// oxlint-disable-next-line no-unused-vars -- Called from the Add Account dialog.
+function getAccountTypes(): string[] {
+  const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+  if (!spreadsheet) throw new Error("The active spreadsheet is unavailable.");
+  const accountTypesTab = resolveTabLayout_(spreadsheet, [
+    { id: ACCOUNT_TYPES_TAB_ID, columns: ["type"] },
+  ])[ACCOUNT_TYPES_TAB_ID];
+  return readAccountTypes_(accountTypesTab);
+}
 
 // oxlint-disable-next-line no-unused-vars -- Called by the spreadsheet menu.
 function showAccountCreationDialog(): void {
@@ -64,14 +76,23 @@ function createManualAccount(data: ManualAccountInput): ManualAccountResult {
   try {
     const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
     if (!spreadsheet) throw new Error("The active spreadsheet is unavailable.");
-    const resolved = resolveTabLayout_(spreadsheet, [
+    const resolvedTabs = resolveTabLayout_(spreadsheet, [
       { id: ACCOUNT_TAB_ID, columns: ACCOUNT_COLUMN_IDS },
-    ])[ACCOUNT_TAB_ID];
+      { id: ACCOUNT_TYPES_TAB_ID, columns: ["type"] },
+    ]);
+    const resolved = resolvedTabs[ACCOUNT_TAB_ID];
+    const accountTypesTab = resolvedTabs[ACCOUNT_TYPES_TAB_ID];
+    if (!readAccountTypes_(accountTypesTab).includes(input.type)) {
+      throw new Error(
+        "That account type is no longer available. Reopen this dialog and choose an available type.",
+      );
+    }
     const targetRow = nextAccountRow_(resolved);
 
     const accountId = Utilities.getUuid();
     const newRow = createAccountRow_(input, accountId, resolved);
 
+    prepareAccountTypeCell_(resolved, accountTypesTab, targetRow);
     writeStarted = true;
     writeAccountRow_(resolved, targetRow, newRow);
     SpreadsheetApp.flush();
@@ -94,7 +115,10 @@ function validateManualAccountInput_(data: ManualAccountInput): AccountInput {
     throw new Error("Enter valid account details.");
   }
   const name = requiredText_(data.name, "Account name is required.");
-  const type = requiredText_(data.type, "Account type is required.");
+  if (typeof data.type !== "string" || data.type.trim() === "") {
+    throw new Error("Account type is required.");
+  }
+  const type = data.type;
   const source = requiredText_(data.source, "Select Manual or CSV as the account source.");
   if (source !== "Manual" && source !== "CSV") {
     throw new Error("Select Manual or CSV as the account source.");
@@ -106,6 +130,29 @@ function validateManualAccountInput_(data: ManualAccountInput): AccountInput {
   const accountNumber = optionalText_(data.accountNumber, "Account number must be text.");
   const institution = optionalText_(data.institution, "Institution must be text.").trim();
   return { name, accountNumber, institution, type, source, accountClass };
+}
+
+function readAccountTypes_(tab: ResolvedTabLayoutTab): string[] {
+  return readTabColumns_(tab, ["type"]).flatMap((row) => {
+    const value = row.type;
+    return typeof value === "string" && value.trim() !== "" ? [value] : [];
+  });
+}
+
+function prepareAccountTypeCell_(
+  accounts: ResolvedTabLayoutTab,
+  accountTypes: ResolvedTabLayoutTab,
+  row: number,
+): void {
+  const catalogColumn = columnNumberToLetters_(accountTypes.columns.type);
+  const validation = SpreadsheetApp.newDataValidation()
+    .requireValueInRange(accountTypes.sheet.getRange(`${catalogColumn}2:${catalogColumn}`), true)
+    .setAllowInvalid(false)
+    .build();
+  accounts.sheet
+    .getRange(row, accounts.columns.type)
+    .setNumberFormat("@")
+    .setDataValidation(validation);
 }
 
 function nextAccountRow_(resolved: ResolvedTabLayoutTab): number {
