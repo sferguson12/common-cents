@@ -7,3 +7,5 @@ Use named constants for HTTP status codes
 Add a later story to do an "all at once" import across institutions
 Don't show unmapped accounts in transaction batch list
 Reorganize the main dropdown menu
+Define other tabs to provision from Tiller
+Define optional tabs to provision
