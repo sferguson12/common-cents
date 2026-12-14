@@ -260,13 +260,10 @@ function readMatchingRows_(tab: ResolvedTabLayoutTab, columnIds: string[]): Matc
         : [],
     ]),
   );
+  const timezone = count ? SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone() : "";
   return Array.from({ length: count }, (_, index) => {
     const values = Object.fromEntries(columnIds.map((id) => [id, columns[id][index]]));
-    return matchingRowFromValues_(
-      values,
-      index + 2,
-      SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone(),
-    );
+    return matchingRowFromValues_(values, index + 2, timezone);
   });
 }
 

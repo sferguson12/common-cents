@@ -140,6 +140,7 @@ function makeEnvironment() {
     "Tab Layout": layout,
   };
   const flushes: number[] = [];
+  let timezoneReads = 0;
   const globals = createContext({
     Date,
     Utilities: {
@@ -150,7 +151,10 @@ function makeEnvironment() {
     SpreadsheetApp: {
       getActiveSpreadsheet: () => ({
         getSheetByName: (name: string) => sheets[name] ?? null,
-        getSpreadsheetTimeZone: () => "UTC",
+        getSpreadsheetTimeZone: () => {
+          timezoneReads += 1;
+          return "UTC";
+        },
       }),
       flush: () => flushes.push(1),
     },
@@ -180,6 +184,7 @@ function makeEnvironment() {
     globals,
     row,
     flushes,
+    timezoneReads: () => timezoneReads,
     failAfterWrites: (count: number) => {
       failWriteNumber = writeNumber + count;
     },
@@ -251,6 +256,7 @@ describe("transaction matching", () => {
 
     expect(getDays()).toBe(30);
     expect(getCount()).toBe(2);
+    expect(app.timezoneReads()).toBe(1);
     const result = search(200);
     expect(result.pairs).toHaveLength(1);
     expect(result.pairs[0]).toMatchObject({
