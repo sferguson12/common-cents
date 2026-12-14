@@ -121,17 +121,20 @@ importButton.addEventListener("click", () => {
   const option = options[Number(select.value)];
   if (!option || busy || reviewedBatchKey !== batchKey(option)) return;
   busy = true;
+  closeButton.disabled = true;
   importButton.disabled = true;
   statusElement.textContent = "Writing transactions and acknowledging the batch…";
   runner
     .withSuccessHandler<{ status: "imported" | "failed"; message: string }>((result) => {
       busy = false;
+      closeButton.disabled = false;
       statusElement.textContent = result.message;
       if (result.status === "imported") loadOptions();
       else reviewSelected();
     })
     .withFailureHandler(() => {
       busy = false;
+      closeButton.disabled = false;
       statusElement.textContent = "The batch could not be imported.";
       reviewSelected();
     })

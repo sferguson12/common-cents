@@ -12,6 +12,8 @@ describe("Plaid transaction import dialog", () => {
     expect(source).toContain("!review.mapped || busy");
     expect(source).toContain("request !== reviewRequest || select.value !== selectedValue || busy");
     expect(source).toContain("reviewedBatchKey !== batchKey(option)");
+    expect(source).toContain("closeButton.disabled = true;");
+    expect(source).toContain("closeButton.disabled = false;");
     expect(source).not.toContain("innerHTML");
   });
 });
