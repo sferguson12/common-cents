@@ -144,4 +144,21 @@ describe("Plaid account mapping Apps Script", () => {
       institution: "Common Cents Bank",
     });
   });
+
+  it("returns Plaid accounts sorted by name, ignoring case and ties by account ID", () => {
+    const { context } = makeContext(
+      [],
+      [
+        { ...plaidAccount, accountId: "account-z", name: "Savings" },
+        { ...plaidAccount, accountId: "account-b", name: "checking" },
+        { ...plaidAccount, accountId: "account-a", name: "Checking" },
+      ],
+    );
+
+    const result = runInContext('getPlaidMappingAccounts("item-1")', context);
+
+    expect(
+      result.accounts.map((account: { name: string; accountId: string }) => account.accountId),
+    ).toEqual(["account-a", "account-b", "account-z"]);
+  });
 });
