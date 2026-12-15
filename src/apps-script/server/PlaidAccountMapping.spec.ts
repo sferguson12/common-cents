@@ -4,12 +4,16 @@ import { transformSync } from "esbuild";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const smokeSource = readFileSync(new URL("./PrivateApiSmokeTest.ts", import.meta.url), "utf8");
+const spreadsheetValuesSource = readFileSync(
+  new URL("./shared/SpreadsheetValues.ts", import.meta.url),
+  "utf8",
+);
 const connectionSource = readFileSync(
   new URL("./PlaidInstitutionConnection.ts", import.meta.url),
   "utf8",
 );
 const mappingSource = readFileSync(new URL("./PlaidAccountMapping.ts", import.meta.url), "utf8");
-const script = [smokeSource, connectionSource, mappingSource]
+const script = [smokeSource, spreadsheetValuesSource, connectionSource, mappingSource]
   .map((source) => transformSync(source, { loader: "ts", target: "es2020" }).code)
   .join("\n");
 
@@ -19,7 +23,10 @@ function makeContext(accountRows: AccountRow[], plaidAccounts = [plaidAccount]) 
   const setValues = vi.fn();
   const getRange = vi.fn(() => ({ setValues }));
   const flush = vi.fn();
-  const accountTab = { sheet: { getRange }, columns: { source: 4 } };
+  const accountTab = {
+    sheet: { getRange },
+    columns: { source: 4, sourceConnectionId: 5, sourceAccountId: 6, sourceAccountType: 7 },
+  };
   const resolveTabLayout = vi.fn(() => ({ accounts: accountTab }));
   const readTabColumns = vi.fn(() => accountRows);
   const fetch = vi.fn(() => ({
@@ -68,19 +75,19 @@ describe("Plaid account mapping Apps Script", () => {
     vi.clearAllMocks();
   });
 
-  it("writes the selected mapping to the three contiguous cells and flushes once", () => {
+  it("writes the selected mapping and Plaid type to four contiguous cells and flushes once", () => {
     const { context, getRange, setValues, flush } = makeContext([
       unmappedAccount("cc-1", "Checking"),
     ]);
 
     const result = runInContext(
-      'savePlaidAccountMapping("item-1", "plaid-account-1", "cc-1")',
+      'savePlaidAccountMapping("item-1", "plaid-account-1", "cc-1", "depository")',
       context,
     );
 
     expect(result.status).toBe("saved");
-    expect(getRange).toHaveBeenCalledWith(2, 4, 1, 3);
-    expect(setValues).toHaveBeenCalledWith([["Plaid", "item-1", "plaid-account-1"]]);
+    expect(getRange).toHaveBeenCalledWith(2, 4, 1, 4);
+    expect(setValues).toHaveBeenCalledWith([["Plaid", "item-1", "plaid-account-1", "depository"]]);
     expect(flush).toHaveBeenCalledOnce();
   });
 
@@ -97,7 +104,7 @@ describe("Plaid account mapping Apps Script", () => {
     ]);
 
     const result = runInContext(
-      'savePlaidAccountMapping("item-1", "plaid-account-1", "cc-target")',
+      'savePlaidAccountMapping("item-1", "plaid-account-1", "cc-target", "depository")',
       context,
     );
 
@@ -113,7 +120,7 @@ describe("Plaid account mapping Apps Script", () => {
     });
 
     const result = runInContext(
-      'savePlaidAccountMapping("item-1", "plaid-account-1", "cc-1")',
+      'savePlaidAccountMapping("item-1", "plaid-account-1", "cc-1", "depository")',
       context,
     );
 

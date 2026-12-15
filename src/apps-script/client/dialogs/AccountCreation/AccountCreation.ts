@@ -40,8 +40,12 @@ function loadAccountTypes(): void {
   showMessage("Loading account types…");
   accountCreationRunner
     .withSuccessHandler<string[]>((types) => {
-      typeSelect.replaceChildren(new Option("Select account type…", ""));
-      for (const type of types) typeSelect.add(new Option(type, type));
+      for (const type of types) {
+        const option = document.createElement("option");
+        option.value = type;
+        option.textContent = type;
+        typeSelect.appendChild(option);
+      }
       accountTypesLoaded = types.length > 0;
       typeSelect.disabled = !accountTypesLoaded;
       if (!accountTypesLoaded) {

@@ -74,6 +74,14 @@ export class FakeRange {
     return this.getFormulas();
   }
 
+  getValue(): Cell {
+    return this.sheet.values[this.row - 1]?.[this.column - 1] ?? "";
+  }
+
+  getFormula(): string {
+    return this.sheet.formulas[this.row - 1]?.[this.column - 1] ?? "";
+  }
+
   setValues(values: Cell[][]): FakeRange {
     values.forEach((row, rowIndex) =>
       row.forEach((value, columnIndex) => {
@@ -109,6 +117,14 @@ export class FakeRange {
 
   setFormulaR1C1(formula: string): FakeRange {
     return this.setFormula(formula);
+  }
+
+  setNumberFormat(_format: string): FakeRange {
+    return this;
+  }
+
+  setDataValidation(_validation: unknown): FakeRange {
+    return this;
   }
 
   clearContent(): FakeRange {
@@ -201,6 +217,7 @@ export type AccountCreationEnvironment = {
   accounts: FakeSheet;
   layout: FakeSheet;
   createAccount: CreateAccount;
+  getAccountTypes: () => string[];
 };
 
 export function makeAccountCreationEnvironment(dependencies: {
@@ -209,6 +226,7 @@ export function makeAccountCreationEnvironment(dependencies: {
   flush: () => void;
 }): AccountCreationEnvironment {
   const accounts = new FakeSheet("Accounts", 6, 16);
+  const accountTypes = new FakeSheet("Account Types", 6, 2);
   const layout = new FakeSheet("Tab Layout", 30, 7);
   accounts.values[0] = physicalOrder
     .map((id) => accountColumns.find((column) => column.id === id)!.header)
@@ -234,6 +252,31 @@ export function makeAccountCreationEnvironment(dependencies: {
       "'Accounts'!A2:A",
     ];
   });
+  const accountTypeColumns = [
+    { id: "type", header: "Type" },
+    { id: "class", header: "Class" },
+  ];
+  accountTypes.values[0] = ["Type", "Class"];
+  [
+    ["Checking", "Asset"],
+    ["Savings", "Asset"],
+    ["Brokerage", "Asset"],
+    ["Other", "Asset"],
+  ].forEach(([type, accountClass], rowIndex) => {
+    accountTypes.values[rowIndex + 1] = [type, accountClass];
+  });
+  accountTypeColumns.forEach((column, index) => {
+    const position = index + 1;
+    layout.values[accountColumns.length + index + 1] = [
+      "account-types",
+      "Account Types",
+      column.id,
+      column.header,
+      position,
+      position === 1 ? "A" : "B",
+      position === 1 ? "'Account Types'!A2:A" : "'Account Types'!B2:B",
+    ];
+  });
 
   const sourceDirectory = new URL("../../", import.meta.url);
   const context = createContext({
@@ -242,10 +285,24 @@ export function makeAccountCreationEnvironment(dependencies: {
     SpreadsheetApp: {
       getActiveSpreadsheet: () => ({
         getSheetByName: (name: string) =>
-          name === "Accounts" ? accounts : name === "Tab Layout" ? layout : null,
+          name === "Accounts"
+            ? accounts
+            : name === "Account Types"
+              ? accountTypes
+              : name === "Tab Layout"
+                ? layout
+                : null,
         getSpreadsheetTimeZone: () => "America/New_York",
       }),
       flush: dependencies.flush,
+      newDataValidation: () => {
+        const builder = {
+          requireValueInRange: () => builder,
+          setAllowInvalid: () => builder,
+          build: () => ({}),
+        };
+        return builder;
+      },
     },
   });
   for (const file of [
@@ -263,6 +320,7 @@ export function makeAccountCreationEnvironment(dependencies: {
     accounts,
     layout,
     createAccount: context.createManualAccount as CreateAccount,
+    getAccountTypes: context.getAccountTypes as () => string[],
   };
 }
 

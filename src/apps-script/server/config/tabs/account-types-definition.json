@@ -25,6 +25,10 @@
       { "key": "Checking", "values": { "type": "Checking", "class": "Asset" } },
       { "key": "Savings", "values": { "type": "Savings", "class": "Asset" } },
       {
+        "key": "Certificate of Deposit",
+        "values": { "type": "Certificate of Deposit", "class": "Asset" }
+      },
+      {
         "key": "Credit Card",
         "values": { "type": "Credit Card", "class": "Liability" }
       },
@@ -37,11 +41,7 @@
       { "key": "Brokerage", "values": { "type": "Brokerage", "class": "Asset" } },
       { "key": "HELOC", "values": { "type": "HELOC", "class": "Liability" } },
       { "key": "Mortgage", "values": { "type": "Mortgage", "class": "Liability" } },
-      { "key": "Asset", "values": { "type": "Asset", "class": "Asset" } },
-      {
-        "key": "Certificate of Deposit",
-        "values": { "type": "Certificate of Deposit", "class": "Asset" }
-      }
+      { "key": "Asset", "values": { "type": "Asset", "class": "Asset" } }
     ]
   },
   "validations": [

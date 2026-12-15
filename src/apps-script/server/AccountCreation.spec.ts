@@ -14,17 +14,22 @@ describe("manual Account creation", () => {
   let formatDate: Mock<(date: Date, timezone: string, format: string) => string>;
   let flush: Mock<() => void>;
   let createAccount: CreateAccount;
+  let getAccountTypes: () => string[];
 
   beforeEach(() => {
     vi.restoreAllMocks();
     uuid = vi.fn(() => "new-account-id");
     formatDate = vi.fn(() => "2026-12-06");
     flush = vi.fn();
-    ({ accounts, layout, createAccount } = makeAccountCreationEnvironment({
+    ({ accounts, layout, createAccount, getAccountTypes } = makeAccountCreationEnvironment({
       uuid,
       formatDate,
       flush,
     }));
+  });
+
+  it("loads type choices from the Account Types tab", () => {
+    expect(getAccountTypes()).toEqual(["Checking", "Savings", "Brokerage", "Other"]);
   });
 
   it("appends a manual account without reordering existing rows", () => {
@@ -35,9 +40,8 @@ describe("manual Account creation", () => {
       name: "  Brokerage  ",
       accountNumber: " full account number ",
       institution: "  ",
-      type: "  Brokerage  ",
+      type: "Brokerage",
       source: "Manual",
-      accountClass: "Asset",
     });
 
     expect(result).toEqual({ status: "created", message: "Account added.", id: "new-account-id" });
@@ -64,7 +68,7 @@ describe("manual Account creation", () => {
     accounts.formulas[1][15] = "=RC[-1]";
     writeAccount(accounts, 3, { name: "Alpha", accountId: "alpha-id" }, "alpha data");
 
-    createAccount({ name: "Middle", type: "Other", source: "Manual", accountClass: "Liability" });
+    createAccount({ name: "Middle", type: "Other", source: "Manual" });
 
     expect(accounts.values[1][physicalOrder.indexOf("name")]).toBe("Zulu");
     expect(accounts.values[2][physicalOrder.indexOf("name")]).toBe("Alpha");
@@ -79,7 +83,7 @@ describe("manual Account creation", () => {
     writeAccount(accounts, 3, { name: "Checking", accountId: "second-id" });
     uuid.mockReturnValue("third-id");
 
-    createAccount({ name: "Checking", type: "Checking", source: "Manual", accountClass: "Asset" });
+    createAccount({ name: "Checking", type: "Checking", source: "Manual" });
 
     const idColumn = physicalOrder.indexOf("accountId");
     expect([2, 3, 4].map((row) => accounts.values[row - 1][idColumn])).toEqual([
@@ -94,7 +98,6 @@ describe("manual Account creation", () => {
       name: "Imported checking",
       type: "Checking",
       source: "CSV",
-      accountClass: "Asset",
     });
 
     expect(result.status).toBe("created");
@@ -110,7 +113,6 @@ describe("manual Account creation", () => {
       accountNumber: '=IMPORTDATA("private")',
       type: "Other",
       source: "Manual",
-      accountClass: "Asset",
     });
 
     const accountNumberColumn = physicalOrder.indexOf("accountNumber");
@@ -126,9 +128,7 @@ describe("manual Account creation", () => {
       writeAccount(accounts, row, { name: `Account ${row}`, accountId: `id-${row}` });
     }
 
-    expect(
-      createAccount({ name: "One more", type: "Other", source: "Manual", accountClass: "Asset" }),
-    ).toMatchObject({
+    expect(createAccount({ name: "One more", type: "Other", source: "Manual" })).toMatchObject({
       status: "created",
       id: "new-account-id",
     });
@@ -136,24 +136,19 @@ describe("manual Account creation", () => {
     expect(accounts.values[6][physicalOrder.indexOf("name")]).toBe("One more");
   });
 
-  it("validates required values and class before writing", () => {
-    expect(
-      createAccount({ name: "  ", type: "Checking", source: "Manual", accountClass: "Asset" }),
-    ).toMatchObject({
+  it("validates required values and account type before writing", () => {
+    expect(createAccount({ name: "  ", type: "Checking", source: "Manual" })).toMatchObject({
       status: "failed",
       message: "Account name is required.",
     });
-    expect(
-      createAccount({ name: "A", type: "Checking", source: "Plaid", accountClass: "Asset" }),
-    ).toMatchObject({
+    expect(createAccount({ name: "A", type: "Checking", source: "Plaid" })).toMatchObject({
       status: "failed",
       message: "Select Manual or CSV as the account source.",
     });
-    expect(
-      createAccount({ name: "A", type: "Checking", source: "Manual", accountClass: "Cash" }),
-    ).toMatchObject({
+    expect(createAccount({ name: "A", type: "Unavailable", source: "Manual" })).toMatchObject({
       status: "failed",
-      message: "Select Asset or Liability.",
+      message:
+        "That account type is no longer available. Reopen this dialog and choose an available type.",
     });
     expect(accounts.writeCount).toBe(0);
   });
@@ -161,9 +156,7 @@ describe("manual Account creation", () => {
   it("does not write when a Tab Layout mapping is missing", () => {
     layout.values[1][2] = "unknown-column";
 
-    expect(
-      createAccount({ name: "A", type: "Checking", source: "Manual", accountClass: "Asset" }),
-    ).toMatchObject({
+    expect(createAccount({ name: "A", type: "Checking", source: "Manual" })).toMatchObject({
       status: "failed",
       message: "A required Tab Layout mapping is missing for accounts.name.",
     });
@@ -173,9 +166,9 @@ describe("manual Account creation", () => {
   it("uses the mapped logical column without validating its physical header", () => {
     accounts.values[0][15] = "Name";
 
-    expect(
-      createAccount({ name: "New", type: "Other", source: "Manual", accountClass: "Asset" }),
-    ).toMatchObject({ status: "created" });
+    expect(createAccount({ name: "New", type: "Other", source: "Manual" })).toMatchObject({
+      status: "created",
+    });
     expect(accounts.values[1][physicalOrder.indexOf("name")]).toBe("New");
   });
 
@@ -186,7 +179,6 @@ describe("manual Account creation", () => {
       name: "A",
       type: "Checking",
       source: "Manual",
-      accountClass: "Asset",
     });
 
     expect(result.status).toBe("created");
@@ -202,7 +194,6 @@ describe("manual Account creation", () => {
       name: "A",
       type: "Checking",
       source: "Manual",
-      accountClass: "Asset",
     });
 
     expect(result.status).toBe("created");

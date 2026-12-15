@@ -1,12 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+type FakeOption = { value: string; textContent: string | null };
 type FakeElement = {
   value: string;
   disabled: boolean;
   textContent: string | null;
   className: string;
   listeners: Record<string, (...args: unknown[]) => void>;
+  options: FakeOption[];
   addEventListener: (type: string, listener: (...args: unknown[]) => void) => void;
+  appendChild: (child: FakeOption) => FakeOption;
 };
 type ScriptCall = {
   success?: (value: unknown) => void;
@@ -22,8 +25,13 @@ function makeElement(value = ""): FakeElement {
     textContent: "",
     className: "",
     listeners: {},
+    options: [],
     addEventListener(type, listener) {
       this.listeners[type] = listener;
+    },
+    appendChild(child) {
+      this.options.push(child);
+      return child;
     },
   };
 }
@@ -45,7 +53,6 @@ describe("AccountCreation dialog", () => {
       institution: makeElement("Local Bank"),
       type: makeElement("Checking"),
       source: makeElement("Manual"),
-      accountClass: makeElement("Asset"),
       saveButton: makeElement(),
       closeButton: makeElement(),
       status: makeElement(),
@@ -69,13 +76,20 @@ describe("AccountCreation dialog", () => {
         calls[calls.length - 1].method = "createManualAccount";
         calls[calls.length - 1].args = [data];
       },
+      getAccountTypes() {
+        calls[calls.length - 1].method = "getAccountTypes";
+      },
     };
     vi.stubGlobal("document", {
       getElementById: (id: string) => (id === "accountForm" ? form : (elements[id] ?? null)),
+      createElement: () => makeElement(),
     });
     vi.stubGlobal("google", { script: { host: { close }, run: runner } });
 
     await import("./AccountCreation");
+    calls[0].success?.(["Checking", "Savings"]);
+    elements.type.value = "Checking";
+    elements.type.listeners.change?.();
   });
 
   afterEach(() => vi.unstubAllGlobals());
@@ -85,28 +99,35 @@ describe("AccountCreation dialog", () => {
     form.listeners.submit?.({ preventDefault: vi.fn() });
   }
 
+  it("loads the available account types into the selection list", () => {
+    expect(elements.type.options.map((option) => [option.value, option.textContent])).toEqual([
+      ["Checking", "Checking"],
+      ["Savings", "Savings"],
+    ]);
+  });
+
   it("submits the free-form account number and resets only after success", () => {
     submit();
 
     expect(elements.saveButton.disabled).toBe(true);
     expect(elements.status.textContent).toBe("Adding account…");
-    expect(calls[0].method).toBe("createManualAccount");
-    expect(calls[0].args).toEqual([
+    expect(calls[0].method).toBe("getAccountTypes");
+    expect(calls[1].method).toBe("createManualAccount");
+    expect(calls[1].args).toEqual([
       {
         name: "Everyday checking",
         accountNumber: "00001234",
         institution: "Local Bank",
         type: "Checking",
         source: "Manual",
-        accountClass: "Asset",
       },
     ]);
 
-    calls[0].success?.({ status: "created", message: "Account added.", id: "account-id" });
+    calls[1].success?.({ status: "created", message: "Account added.", id: "account-id" });
 
     expect(elements.status.textContent).toBe("Account added.");
     expect(form.reset).toHaveBeenCalledOnce();
-    expect(elements.saveButton.disabled).toBe(false);
+    expect(elements.saveButton.disabled).toBe(true);
   });
 
   it("submits CSV as the selected account source", () => {
@@ -114,12 +135,12 @@ describe("AccountCreation dialog", () => {
 
     submit();
 
-    expect(calls[0].args?.[0]).toMatchObject({ source: "CSV" });
+    expect(calls[1].args?.[0]).toMatchObject({ source: "CSV" });
   });
 
   it("retains input and reports prewrite failures", () => {
     submit();
-    calls[0].success?.({ status: "failed", message: "Accounts mapping is incomplete." });
+    calls[1].success?.({ status: "failed", message: "Accounts mapping is incomplete." });
 
     expect(elements.status.textContent).toBe("Accounts mapping is incomplete.");
     expect(elements.status.className).toBe("error");
@@ -134,7 +155,7 @@ describe("AccountCreation dialog", () => {
     expect(elements.closeButton.disabled).toBe(true);
     expect(close).not.toHaveBeenCalled();
 
-    calls[0].failure?.(new Error("transport error"));
+    calls[1].failure?.(new Error("transport error"));
 
     expect(elements.closeButton.disabled).toBe(false);
     expect(elements.status.textContent).toContain("Check the Accounts tab");
@@ -143,7 +164,7 @@ describe("AccountCreation dialog", () => {
 
   it("tells the user to check Accounts after a transport failure", () => {
     submit();
-    calls[0].failure?.(new Error("transport error"));
+    calls[1].failure?.(new Error("transport error"));
 
     expect(elements.status.textContent).toBe(
       "The save may have completed. Check the Accounts tab before submitting again.",
@@ -156,7 +177,7 @@ describe("AccountCreation dialog", () => {
     form.reportValidity.mockReturnValue(false);
     form.listeners.submit?.({ preventDefault: vi.fn() });
 
-    expect(calls).toHaveLength(0);
+    expect(calls.filter((call) => call.method === "createManualAccount")).toHaveLength(0);
     expect(elements.saveButton.disabled).toBe(false);
   });
 });
