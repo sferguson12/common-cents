@@ -4,6 +4,7 @@ Monthly statement reconciliation
 Do an "all at once" import of all pending transactions across institutions for all mapped accounts
 Include "create account" action in the map dialog -- and then support Plaid as a Source instead of just Manual/CSV
 Include "opening balance" on Add Account
+Holdings for investment accounts
 
 Details:
 Set color codes on tabs - daily-use, configuration, do not touch
