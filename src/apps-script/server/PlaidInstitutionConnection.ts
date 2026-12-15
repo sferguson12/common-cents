@@ -14,8 +14,8 @@ const PLAID_CONNECTION_CHECK_ERROR = "Could not check the connection. Try again.
 // oxlint-disable-next-line no-unused-vars -- Called by the spreadsheet menu.
 function showPlaidInstitutionConnectionDialog(): void {
   const dialog = HtmlService.createHtmlOutputFromFile("PlaidInstitutionConnection")
-    .setWidth(500)
-    .setHeight(420);
+    .setWidth(480)
+    .setHeight(300);
   SpreadsheetApp.getUi().showModalDialog(dialog, "Connect Plaid Institution");
 }
 

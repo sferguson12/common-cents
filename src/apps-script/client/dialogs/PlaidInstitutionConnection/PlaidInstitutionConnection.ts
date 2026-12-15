@@ -12,55 +12,79 @@ type PlaidConnectionRunner = GoogleScriptRunner & {
   getPlaidInstitutionConnectionStatus(sessionRef: string): void;
 };
 
-const startButton = document.getElementById("startButton") as HTMLButtonElement;
-const hostedLink = document.getElementById("hostedLink") as HTMLAnchorElement;
+const hostedLinkButton = document.getElementById("hostedLinkButton") as HTMLButtonElement;
 const checkButton = document.getElementById("checkButton") as HTMLButtonElement;
 const newSessionButton = document.getElementById("newSessionButton") as HTMLButtonElement;
+const closeButton = document.getElementById("closeButton") as HTMLButtonElement;
 const doneButton = document.getElementById("doneButton") as HTMLButtonElement;
 const statusElement = document.getElementById("status") as HTMLElement;
 const runner = google.script.run as PlaidConnectionRunner;
 
+let hostedLinkUrl: string | null = null;
 let sessionRef: string | null = null;
 
 function showMessage(message: string, isError = false): void {
   statusElement.textContent = message;
   statusElement.className = isError ? "error" : "success";
+  statusElement.hidden = false;
 }
 
-function resetSession(): void {
+function clearMessage(): void {
+  statusElement.textContent = "";
+  statusElement.className = "";
+  statusElement.hidden = true;
+}
+
+function prepareSession(): void {
+  hostedLinkUrl = null;
   sessionRef = null;
-  hostedLink.removeAttribute("href");
-  hostedLink.hidden = true;
-  checkButton.hidden = true;
+  hostedLinkButton.disabled = true;
+  checkButton.hidden = false;
+  checkButton.disabled = true;
+  checkButton.textContent = "Continue";
   newSessionButton.hidden = true;
   doneButton.hidden = true;
-  startButton.hidden = false;
+  showMessage("Preparing Plaid Hosted Link…");
+
+  runner
+    .withSuccessHandler<PlaidConnectionStart>((result) => {
+      hostedLinkUrl = result.hostedLinkUrl;
+      sessionRef = result.sessionRef;
+      hostedLinkButton.disabled = false;
+      clearMessage();
+    })
+    .withFailureHandler(() => {
+      showMessage("Could not start a connection. Check setup and try again.", true);
+      newSessionButton.textContent = "Try again";
+      newSessionButton.hidden = false;
+    })
+    .startPlaidInstitutionConnection();
 }
 
 function showStatus(result: PlaidConnectionStatus): void {
   switch (result.status) {
     case "waiting_for_link":
-      newSessionButton.hidden = true;
-      showMessage("Plaid has not reported a result yet. Finish Hosted Link, then check again.");
+      showMessage(
+        "Plaid has not reported a finished session yet. If you already finished in the Plaid tab, wait a moment and check again.",
+      );
+      checkButton.textContent = "Check again";
       break;
     case "processing":
-      newSessionButton.hidden = true;
-      showMessage("Connection setup is still in progress. Check status again shortly.");
+      showMessage("Plaid reported success. Common Cents is still saving the connection.");
+      checkButton.textContent = "Check again";
       break;
     case "succeeded":
-      newSessionButton.hidden = true;
       showMessage("The connection is saved.");
       checkButton.hidden = true;
+      newSessionButton.hidden = true;
+      closeButton.hidden = true;
       doneButton.hidden = false;
       break;
     case "cancelled":
       showMessage("The connection was cancelled.");
+      checkButton.textContent = "Check again";
+      newSessionButton.textContent = "Start a new session";
       newSessionButton.hidden = false;
-      break;
-    case "unconfirmed":
-      showMessage(
-        "Common Cents cannot confirm the outcome. You can check again while this session is retained.",
-      );
       break;
     case "failed":
       showMessage(
@@ -74,56 +98,52 @@ function showStatus(result: PlaidConnectionStatus): void {
         true,
       );
       checkButton.hidden = true;
+      newSessionButton.textContent = "Start a new session";
       newSessionButton.hidden = false;
+      break;
+    case "unconfirmed":
+      showMessage("The outcome could not be confirmed. Check again with this session.");
+      checkButton.textContent = "Check again";
       break;
     case "check_error":
       showMessage(result.message, true);
+      checkButton.textContent = "Check again";
       break;
   }
 }
 
-startButton.addEventListener("click", () => {
-  startButton.disabled = true;
-  showMessage("Starting connection…");
-  runner
-    .withSuccessHandler<PlaidConnectionStart>((result) => {
-      sessionRef = result.sessionRef;
-      hostedLink.href = result.hostedLinkUrl;
-      hostedLink.hidden = false;
-      checkButton.hidden = false;
-      startButton.hidden = true;
-      startButton.disabled = false;
-      showMessage("Choose Open Plaid Hosted Link to continue.");
-    })
-    .withFailureHandler(() => {
-      showMessage("Could not start a connection. Check setup and try again.", true);
-      startButton.disabled = false;
-    })
-    .startPlaidInstitutionConnection();
+hostedLinkButton.addEventListener("click", () => {
+  if (hostedLinkUrl === null || hostedLinkButton.disabled) return;
+  hostedLinkButton.disabled = true;
+  window.open(hostedLinkUrl, "_blank", "noopener,noreferrer");
+  checkButton.disabled = false;
 });
 
 checkButton.addEventListener("click", () => {
   if (sessionRef === null) return;
+  const activeSessionRef = sessionRef;
   checkButton.disabled = true;
+  newSessionButton.disabled = true;
   showMessage("Checking connection…");
   runner
     .withSuccessHandler<PlaidConnectionStatus>((result) => {
       checkButton.disabled = false;
+      newSessionButton.disabled = false;
       showStatus(result);
     })
     .withFailureHandler((error) => {
       checkButton.disabled = false;
+      newSessionButton.disabled = false;
       showMessage(error.message || "Could not check the connection. Try again.", true);
+      checkButton.textContent = "Check again";
     })
-    .getPlaidInstitutionConnectionStatus(sessionRef);
+    .getPlaidInstitutionConnectionStatus(activeSessionRef);
 });
 
-newSessionButton.addEventListener("click", () => {
-  resetSession();
-  startButton.disabled = false;
-  showMessage("Start a new connection when you are ready.");
-});
-
+newSessionButton.addEventListener("click", prepareSession);
+closeButton.addEventListener("click", () => google.script.host.close());
 doneButton.addEventListener("click", () => google.script.host.close());
+
+prepareSession();
 
 export {};

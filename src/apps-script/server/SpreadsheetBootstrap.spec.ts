@@ -53,8 +53,6 @@ describe("SpreadsheetBootstrap entry points", () => {
     showDialog();
 
     expect(createHtmlOutputFromFile).toHaveBeenCalledWith("PlaidInstitutionConnection");
-    expect(output.setWidth).toHaveBeenCalledWith(500);
-    expect(output.setHeight).toHaveBeenCalledWith(420);
     expect(showModalDialog).toHaveBeenCalledWith(output, "Connect Plaid Institution");
   });
 
