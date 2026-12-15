@@ -1,6 +1,6 @@
 # Google Cloud architecture
 
-Target topology for the single GCP project `common-cents-517203` in `us-east4`, as defined by [`infrastructure/production`](../infrastructure/production/). This is the intended end state; the infrastructure has not been applied. The deployment folder is named `production`, while this integration uses Plaid Sandbox.
+Architecture for the single GCP project `common-cents-517203` in `us-east4`, as defined by [`infrastructure/production`](../infrastructure/production/). The deployment folder is named `production`, while this integration uses Plaid Sandbox.
 
 ```mermaid
 architecture-beta
