@@ -8,7 +8,7 @@ type Row = Record<string, string | number | Date>;
 
 function makeImportEnvironment(
   existing: Row[] = [],
-  profileOverrides: Partial<Row> = {},
+  profileOverrides: Record<string, unknown> = {},
   options: { failOnWrite?: number } = {},
 ) {
   const accounts = [
@@ -233,7 +233,7 @@ function makeImportEnvironment(
     },
     console,
   });
-  for (const file of ["shared/TransactionRows.ts", "CsvImport.ts"]) {
+  for (const file of ["shared/TextValidation.ts", "shared/TransactionRows.ts", "CsvImport.ts"]) {
     const source = readFileSync(new URL(file, import.meta.url), "utf8");
     const javascript = transformSync(source, { loader: "ts" }).code;
     runInContext(javascript, context);
@@ -320,6 +320,16 @@ describe("CSV import", () => {
     );
 
     expect(preview.rows.map(({ status }) => status)).toEqual(["Duplicate", "New"]);
+  });
+
+  it.each([null, undefined, ""])("treats %s source ID columns as absent", (sourceIdColumn) => {
+    const environment = makeImportEnvironment([], { sourceIdColumn });
+    const preview = environment.previewCsvImport(
+      "Date,Description,Amount\n2026-12-01,Coffee shop,-12.50",
+      "account-1",
+    );
+
+    expect(preview.rows).toMatchObject([{ status: "New", sourceTransactionId: "" }]);
   });
 
   it("inserts date groups newest first and keeps CSV order within each group", () => {

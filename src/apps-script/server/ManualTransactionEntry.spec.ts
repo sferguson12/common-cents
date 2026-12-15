@@ -458,6 +458,26 @@ describe("manual transaction entry", () => {
     expect(app.transactions.values[3][1]).toBe("Owner-managed field");
   });
 
+  it("uses text dates for row placement and skips blank date cells", () => {
+    const app = makeEnvironment();
+    setById(app.accounts, 2, "accountId", "checking-id");
+    setById(app.accounts, 2, "name", "Checking");
+    setById(app.accounts, 2, "visibility", "Show");
+    setById(app.transactions, 2, "date", "2026-10-23");
+    setById(app.transactions, 2, "description", "Later text date");
+    setById(app.transactions, 3, "description", "Blank date");
+    setById(app.transactions, 4, "date", dateValue("2026-10-20"));
+    setById(app.transactions, 4, "description", "Earlier date");
+
+    const result = app.save(input({ type: "Deposit", date: "2026-10-21" }));
+
+    expect(result).toMatchObject({ status: "created", inserted: 1 });
+    expect(getById(app.transactions, 2, "description")).toBe("Later text date");
+    expect(getById(app.transactions, 3, "description")).toBe("Blank date");
+    expect(getById(app.transactions, 4, "transactionId")).toBe("transaction-1");
+    expect(getById(app.transactions, 5, "description")).toBe("Earlier date");
+  });
+
   it("rejects transfer row creation without a destination account", () => {
     const app = makeEnvironment();
     const account = {
@@ -525,10 +545,12 @@ describe("manual transaction entry", () => {
     setById(app.accounts, 2, "visibility", "Show");
 
     expect(app.save(input({ amount: "-5" }))).toMatchObject({ status: "failed", inserted: 0 });
+    expect(app.save(input({ amount: "0" }))).toMatchObject({ status: "failed", inserted: 0 });
     expect(app.save(input({ amount: "not-a-number" }))).toMatchObject({
       status: "failed",
       inserted: 0,
     });
+    expect(app.save(input({ amount: "1e309" }))).toMatchObject({ status: "failed", inserted: 0 });
     expect(
       app.save(input({ type: "Transfer", destinationAccountId: "checking-id" })),
     ).toMatchObject({

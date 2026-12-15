@@ -374,7 +374,7 @@ function matchingDateValue_(value: string | number | boolean | Date, timezone: s
 }
 
 function parseMatchingMetadata_(value: string | number | boolean | Date): MatchingMetadata {
-  if (typeof value !== "string" || value === "") return {};
+  if (!isNonEmptyString_(value)) return {};
   const parsed = JSON.parse(value) as MatchingMetadata;
   return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
 }
@@ -393,7 +393,7 @@ function findMatchingPairs_(rows: MatchingRow[]): MatchingPair[] {
       if (
         manual.transactionId === counterpart.transactionId ||
         manual.accountId !== counterpart.accountId ||
-        !Number.isFinite(manual.amount) ||
+        !isFiniteNumber_(manual.amount) ||
         manual.amount !== counterpart.amount ||
         rejectedIds.includes(counterpart.transactionId)
       )
@@ -435,8 +435,7 @@ function validateMatchingReview_(review: MatchingApplyRequest): {
   for (const row of review.manualRows) {
     if (
       !row ||
-      typeof row.transactionId !== "string" ||
-      row.transactionId === "" ||
+      !isNonEmptyString_(row.transactionId) ||
       !Number.isInteger(row.row) ||
       row.row < 2 ||
       typeof row.metadata !== "string" ||
@@ -454,8 +453,7 @@ function validateMatchingReview_(review: MatchingApplyRequest): {
   for (const row of review.counterpartRows) {
     if (
       !row ||
-      typeof row.transactionId !== "string" ||
-      row.transactionId === "" ||
+      !isNonEmptyString_(row.transactionId) ||
       !Number.isInteger(row.row) ||
       row.row < 2 ||
       typeof row.source !== "string" ||
@@ -475,10 +473,8 @@ function validateMatchingReview_(review: MatchingApplyRequest): {
   for (const offer of review.offers) {
     if (
       !offer ||
-      typeof offer.manualTransactionId !== "string" ||
-      offer.manualTransactionId === "" ||
-      typeof offer.counterpartTransactionId !== "string" ||
-      offer.counterpartTransactionId === "" ||
+      !isNonEmptyString_(offer.manualTransactionId) ||
+      !isNonEmptyString_(offer.counterpartTransactionId) ||
       offer.manualTransactionId === offer.counterpartTransactionId ||
       !manualRows.has(offer.manualTransactionId) ||
       !counterpartRows.has(offer.counterpartTransactionId)
@@ -515,10 +511,8 @@ function validateMatchingDecisions_(
   for (const decision of decisions) {
     if (
       !decision ||
-      typeof decision.manualTransactionId !== "string" ||
-      decision.manualTransactionId === "" ||
-      typeof decision.counterpartTransactionId !== "string" ||
-      decision.counterpartTransactionId === "" ||
+      !isNonEmptyString_(decision.manualTransactionId) ||
+      !isNonEmptyString_(decision.counterpartTransactionId) ||
       !["approve", "reject"].includes(decision.decision)
     ) {
       throw new Error("A transaction decision is invalid.");

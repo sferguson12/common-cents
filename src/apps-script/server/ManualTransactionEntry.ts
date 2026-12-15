@@ -230,7 +230,7 @@ function validateManualTransactionInput_(data: ManualTransactionInput): ManualTr
 
 function parseManualTransactionAmount_(value: string): number {
   const amount = parseFloat(value);
-  if (!Number.isFinite(amount) || amount <= 0) {
+  if (!isFiniteNumber_(amount) || amount <= 0) {
     throw new Error("Enter a positive amount.");
   }
   return amount;
@@ -356,7 +356,7 @@ function manualTransactionCellDate_(value: string | number | Date): Date | null 
     return value;
   }
   const timezone = SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone();
-  if (typeof value === "string" && value !== "") {
+  if (isNonEmptyString_(value)) {
     try {
       return Utilities.parseDate(value, timezone, "yyyy-MM-dd");
     } catch {

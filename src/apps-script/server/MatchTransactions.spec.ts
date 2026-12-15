@@ -183,6 +183,7 @@ function makeEnvironment() {
     },
   });
   for (const file of [
+    "shared/TextValidation.ts",
     "shared/SpreadsheetValues.ts",
     "shared/TabLayout.ts",
     "shared/Settings.ts",
@@ -337,8 +338,102 @@ describe("transaction matching", () => {
     expect(app.transactions.values.map((row) => row[10])).not.toContain("csv-1");
     const retained = app.transactions.values.find((row) => row[10] === "manual-1")!;
     expect(retained[12]).toBe("CSV");
+    expect(retained[14]).toBe("");
+    expect(retained[18]).toBe("0004");
+    expect(retained[20]).toBe("Original merchant details");
     expect(retained[0]).toEqual(new Date("2026-06-10T00:00:00.000Z"));
     expect(JSON.parse(String(retained[22]))).toEqual({ unrelated: "keep" });
+  });
+
+  it("falls back to empty metadata when a stored value is blank", () => {
+    const app = makeEnvironment();
+    app.row(transaction({ metadata: "" }));
+    app.row(transaction({ transactionId: "csv-1", source: "CSV", metadata: "" }));
+
+    const search = app.globals.searchTransactionMatches as (days: number) => SearchResult;
+    expect(search(200).pairs).toEqual([]);
+  });
+
+  it("skips nonfinite matching amounts even when both amounts are equal", () => {
+    const app = makeEnvironment();
+    app.row(transaction({ amount: Infinity }));
+    app.row(
+      transaction({ transactionId: "csv-infinite", source: "CSV", metadata: "", amount: Infinity }),
+    );
+
+    const search = app.globals.searchTransactionMatches as (days: number) => SearchResult;
+    expect(search(200).pairs).toEqual([]);
+  });
+
+  it("rejects empty or nonstring review transaction IDs before writing", () => {
+    const app = makeEnvironment();
+    app.row(transaction());
+    app.row(transaction({ transactionId: "csv-1", source: "CSV", metadata: "" }));
+    const search = app.globals.searchTransactionMatches as (days: number) => SearchResult;
+    const apply = app.globals.applyTransactionMatchDecisions as (review: ApplyRequest) => {
+      status: string;
+    };
+    const result = search(200);
+    const decisions = [
+      {
+        manualTransactionId: "manual-1",
+        counterpartTransactionId: "csv-1",
+        decision: "approve" as const,
+      },
+    ];
+    const invalidReviews: ApplyRequest[] = [];
+    const invalidIds = ["", 42];
+    const corruptReview = (
+      change: (review: ApplyRequest, invalidId: string | number) => void,
+      invalidId: string | number,
+    ) => {
+      const review = makeApplyRequest(result, decisions);
+      change(review, invalidId);
+      invalidReviews.push(review);
+    };
+    for (const invalidId of invalidIds) {
+      corruptReview((review, value) => {
+        review.manualRows[0] = {
+          ...review.manualRows[0],
+          transactionId: value as unknown as string,
+        };
+      }, invalidId);
+      corruptReview((review, value) => {
+        review.counterpartRows[0] = {
+          ...review.counterpartRows[0],
+          transactionId: value as unknown as string,
+        };
+      }, invalidId);
+      corruptReview((review, value) => {
+        review.offers[0] = {
+          ...review.offers[0],
+          manualTransactionId: value as unknown as string,
+        };
+      }, invalidId);
+      corruptReview((review, value) => {
+        review.offers[0] = {
+          ...review.offers[0],
+          counterpartTransactionId: value as unknown as string,
+        };
+      }, invalidId);
+      corruptReview((review, value) => {
+        review.decisions[0] = {
+          ...review.decisions[0],
+          counterpartTransactionId: value as unknown as string,
+        };
+      }, invalidId);
+      corruptReview((review, value) => {
+        review.decisions[0] = {
+          ...review.decisions[0],
+          manualTransactionId: value as unknown as string,
+        };
+      }, invalidId);
+    }
+    const before = JSON.stringify(app.transactions.values);
+
+    for (const review of invalidReviews) expect(apply(review)).toMatchObject({ status: "failed" });
+
+    expect(JSON.stringify(app.transactions.values)).toBe(before);
   });
 
   it("remembers rejected internal transaction IDs and excludes them on later searches", () => {
@@ -375,6 +470,47 @@ describe("transaction matching", () => {
       rejectedTransactionIds: ["csv-blank-external-id"],
     });
     expect(search(200).pairs).toHaveLength(0);
+  });
+
+  it("approves a match when optional counterpart text fields are blank", () => {
+    const app = makeEnvironment();
+    app.row(transaction());
+    app.row(
+      transaction({
+        transactionId: "csv-blank-fields",
+        source: "CSV",
+        sourceTransactionId: "",
+        checkNumber: "",
+        fullDescription: "",
+        metadata: "",
+      }),
+    );
+    const search = app.globals.searchTransactionMatches as (days: number) => SearchResult;
+    const apply = app.globals.applyTransactionMatchDecisions as (review: ApplyRequest) => {
+      status: string;
+    };
+    const result = search(200);
+
+    expect(result.counterpartRows[0]).toMatchObject({
+      sourceTransactionId: "",
+      checkNumber: "",
+      fullDescription: "",
+    });
+    expect(
+      apply(
+        makeApplyRequest(result, [
+          {
+            manualTransactionId: "manual-1",
+            counterpartTransactionId: "csv-blank-fields",
+            decision: "approve",
+          },
+        ]),
+      ),
+    ).toMatchObject({ status: "applied" });
+    const retained = app.transactions.values.find((row) => row[10] === "manual-1")!;
+    expect(retained[14]).toBe("");
+    expect(retained[18]).toBe("");
+    expect(retained[20]).toBe("");
   });
 
   it("batches required field reads per contiguous in-window row range", () => {

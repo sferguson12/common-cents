@@ -12,8 +12,18 @@ const connectionSource = readFileSync(
   new URL("./PlaidInstitutionConnection.ts", import.meta.url),
   "utf8",
 );
+const textValidationSource = readFileSync(
+  new URL("./shared/TextValidation.ts", import.meta.url),
+  "utf8",
+);
 const mappingSource = readFileSync(new URL("./PlaidAccountMapping.ts", import.meta.url), "utf8");
-const script = [smokeSource, spreadsheetValuesSource, connectionSource, mappingSource]
+const script = [
+  smokeSource,
+  spreadsheetValuesSource,
+  textValidationSource,
+  connectionSource,
+  mappingSource,
+]
   .map((source) => transformSync(source, { loader: "ts", target: "es2020" }).code)
   .join("\n");
 
@@ -89,6 +99,48 @@ describe("Plaid account mapping Apps Script", () => {
     expect(getRange).toHaveBeenCalledWith(2, 4, 1, 4);
     expect(setValues).toHaveBeenCalledWith([["Plaid", "item-1", "plaid-account-1", "depository"]]);
     expect(flush).toHaveBeenCalledOnce();
+  });
+
+  it("keeps whitespace-only registered account text in the picker", () => {
+    const { context, setValues, flush } = makeContext([
+      unmappedAccount(" ", " "),
+      unmappedAccount("", "Missing ID"),
+      unmappedAccount("missing-name", ""),
+    ]);
+
+    const result = runInContext('getPlaidMappingAccounts("item-1")', context);
+
+    expect(result.commonCentsAccountCount).toBe(1);
+    expect(result.accountChoices).toEqual([
+      { id: " ", name: " ", institution: "Common Cents Bank" },
+    ]);
+    expect(setValues).not.toHaveBeenCalled();
+    expect(flush).not.toHaveBeenCalled();
+  });
+
+  it("writes a whitespace-only provider type verbatim", () => {
+    const { context, setValues, flush } = makeContext([unmappedAccount("cc-1", "Checking")]);
+    const saveResult = runInContext(
+      'savePlaidAccountMapping("item-1", "plaid-account-1", "cc-1", " ")',
+      context,
+    );
+
+    expect(saveResult.status).toBe("saved");
+    expect(setValues).toHaveBeenCalledWith([["Plaid", "item-1", "plaid-account-1", " "]]);
+    expect(flush).toHaveBeenCalledOnce();
+  });
+
+  it("rejects an empty provider type before writing", () => {
+    const { context, setValues, flush } = makeContext([unmappedAccount("cc-1", "Checking")]);
+
+    const result = runInContext(
+      'savePlaidAccountMapping("item-1", "plaid-account-1", "cc-1", "")',
+      context,
+    );
+
+    expect(result.status).toBe("failed");
+    expect(setValues).not.toHaveBeenCalled();
+    expect(flush).not.toHaveBeenCalled();
   });
 
   it("preserves a Plaid account already mapped to another Common Cents account", () => {
