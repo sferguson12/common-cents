@@ -1,0 +1,122 @@
+{
+  "$schema": "../../schema/tab-definition.schema.json",
+  "tab": {
+    "id": "balance-history",
+    "name": "Balance History",
+    "initialDataRows": 1000,
+    "columns": [
+      {
+        "id": "date",
+        "header": "Date",
+        "ownership": "application",
+        "widthPixels": 100,
+        "horizontalAlignment": "left",
+        "numberFormat": "m/d/yyyy"
+      },
+      {
+        "id": "time",
+        "header": "Time",
+        "ownership": "application",
+        "widthPixels": 100,
+        "horizontalAlignment": "right",
+        "numberFormat": "h:mm AM/PM"
+      },
+      {
+        "id": "account",
+        "header": "Account",
+        "ownership": "application",
+        "numberFormat": "@",
+        "widthPixels": 200,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "accountNumber",
+        "header": "Account #",
+        "ownership": "application",
+        "numberFormat": "@",
+        "widthPixels": 100,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "accountId",
+        "header": "Account ID",
+        "ownership": "application",
+        "numberFormat": "@",
+        "widthPixels": 150,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "balanceId",
+        "header": "Balance ID",
+        "ownership": "application",
+        "numberFormat": "@",
+        "widthPixels": 150,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "institution",
+        "header": "Institution",
+        "ownership": "application",
+        "numberFormat": "@",
+        "widthPixels": 150,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "balance",
+        "header": "Balance",
+        "ownership": "application",
+        "widthPixels": 100,
+        "horizontalAlignment": "right",
+        "numberFormat": "$#,##0.00"
+      },
+      {
+        "id": "month",
+        "header": "Month",
+        "ownership": "application",
+        "widthPixels": 100,
+        "horizontalAlignment": "left",
+        "numberFormat": "m/d/yyyy"
+      },
+      {
+        "id": "week",
+        "header": "Week",
+        "ownership": "application",
+        "widthPixels": 100,
+        "horizontalAlignment": "left",
+        "numberFormat": "m/d/yyyy"
+      },
+      {
+        "id": "type",
+        "header": "Type",
+        "ownership": "application",
+        "numberFormat": "@",
+        "widthPixels": 100,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "class",
+        "header": "Class",
+        "ownership": "application",
+        "numberFormat": "@",
+        "widthPixels": 100,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "accountStatus",
+        "header": "Account Status",
+        "ownership": "application",
+        "numberFormat": "@",
+        "widthPixels": 120,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "dateAdded",
+        "header": "Date Added",
+        "ownership": "application",
+        "widthPixels": 100,
+        "horizontalAlignment": "left",
+        "numberFormat": "m/d/yyyy"
+      }
+    ]
+  }
+}
