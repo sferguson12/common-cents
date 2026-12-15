@@ -49,7 +49,19 @@ const MANUAL_BALANCE_ENTRY_AMOUNT_PATTERN = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/;
 
 // oxlint-disable-next-line no-unused-vars -- Called by the spreadsheet menu.
 function showManualBalanceDialog(): void {
-  showDialogOrInitializationRequired_("ManualBalanceUpdateDialog", "Update Balance", 420, 620);
+  if (!hasSpreadsheetInitializationRecord_()) {
+    showDialogOrInitializationRequired_("ManualBalanceUpdateDialog", "Update Balance", 420, 620);
+    return;
+  }
+  const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+  const template = HtmlService.createTemplateFromFile("ManualBalanceUpdateDialog");
+  template.today = Utilities.formatDate(
+    new Date(),
+    spreadsheet.getSpreadsheetTimeZone(),
+    "yyyy-MM-dd",
+  );
+  const dialog = template.evaluate().setWidth(420).setHeight(620);
+  SpreadsheetApp.getUi().showModalDialog(dialog, "Update Balance");
 }
 
 // oxlint-disable-next-line no-unused-vars -- Called from the manual balance dialog.
@@ -166,7 +178,7 @@ function parseManualBalanceEntryAmount_(balance: string): number {
     throw new Error("Enter a valid balance amount.");
   }
   const amount = Number(balance);
-  if (!Number.isFinite(amount)) throw new Error("Enter a valid balance amount.");
+  if (!isFiniteNumber_(amount)) throw new Error("Enter a valid balance amount.");
   return amount;
 }
 

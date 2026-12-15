@@ -104,8 +104,8 @@ closeButton.addEventListener("click", () => google.script.host.close());
 runner
   .withSuccessHandler<ManualBalanceEntryOptions>((options) => {
     accountOptions = options.accounts;
-    dateInput.value = options.today;
     dateInput.max = options.today;
+    if (dateInput.value > options.today) dateInput.value = options.today;
     for (const account of options.accounts) {
       const option = document.createElement("option");
       option.value = account.accountId;

@@ -98,7 +98,7 @@ describe("ManualBalanceUpdateDialog", () => {
       status: makeElement("status"),
       updateButton: makeElement("updateButton"),
       account: makeElement("account"),
-      date: makeElement("date"),
+      date: makeElement("date", "2026-12-15"),
       balance: makeElement("balance"),
       accountName: makeElement("accountName"),
       accountNumber: makeElement("accountNumber"),
@@ -109,12 +109,15 @@ describe("ManualBalanceUpdateDialog", () => {
     };
     elements.balanceForm.reportValidity = vi.fn(() => true);
     elements.updateButton.disabled = true;
+    elements.date.max = "2026-12-15";
     loadDialog();
   });
 
   it("loads the options and date once, shows account details, and prevents future dates", () => {
     expect(calls[0].method).toBe("getManualBalanceEntryOptions");
     expect(elements.updateButton.disabled).toBe(true);
+    expect(elements.date.value).toBe("2026-12-15");
+    expect(elements.date.max).toBe("2026-12-15");
     calls[0].success?.({
       today: "2026-12-15",
       accounts: [
@@ -143,6 +146,18 @@ describe("ManualBalanceUpdateDialog", () => {
     expect(elements.accountClass.textContent).toBe("Asset");
     expect(elements.accountType.textContent).toBe("Checking");
     expect(elements.updateButton.disabled).toBe(false);
+  });
+
+  it("preserves a valid date selected before account options finish loading", () => {
+    elements.date.value = "2026-12-10";
+
+    calls[0].success?.({
+      today: "2026-12-15",
+      accounts: [],
+    });
+
+    expect(elements.date.value).toBe("2026-12-10");
+    expect(elements.date.max).toBe("2026-12-15");
   });
 
   it("submits the selected account, date, and balance and clears only the balance on success", () => {

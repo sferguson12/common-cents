@@ -40,7 +40,14 @@
       <div class="manual-balance-update-form__inputs">
         <div class="field">
           <label for="date">Date</label>
-          <input id="date" name="date" type="date" required />
+          <input
+            id="date"
+            name="date"
+            type="date"
+            value="<?= today ?>"
+            max="<?= today ?>"
+            required
+          />
         </div>
         <div class="field balance-field">
           <label for="balance">Balance</label>
