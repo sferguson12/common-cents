@@ -7,15 +7,23 @@
   </head>
   <body class="plaid-connection-dialog">
     <main class="plaid-connection-content">
-      <p>Connect an institution through Plaid Hosted Link.</p>
-      <button id="startButton" type="button" class="primary">Start connection</button>
-      <a id="hostedLink" href="#" target="_blank" rel="noopener noreferrer" hidden>
-        Open Plaid Hosted Link
-      </a>
-      <button id="checkButton" type="button" hidden>Check status</button>
-      <button id="newSessionButton" type="button" hidden>Start a new session</button>
-      <button id="doneButton" type="button" class="primary" hidden>Done</button>
-      <p id="status" role="status" aria-live="polite"></p>
+      <section class="dialog-body" aria-label="Plaid connection">
+        <p>Open Plaid Sandbox in a new tab to connect an institution.</p>
+        <button id="hostedLinkButton" type="button" class="primary" disabled>
+          Open Plaid Hosted Link
+        </button>
+        <p>
+          After completing Plaid Hosted Link, return here and select Continue to check the
+          connection.
+        </p>
+        <p id="status" role="status" aria-live="polite" hidden></p>
+        <footer class="actions plaid-connection-actions">
+          <button id="closeButton" type="button">Close</button>
+          <button id="checkButton" type="button" class="primary" disabled>Continue</button>
+          <button id="newSessionButton" type="button" class="primary" hidden>Try again</button>
+          <button id="doneButton" type="button" class="primary" hidden>Done</button>
+        </footer>
+      </section>
     </main>
     <!-- PLAID_INSTITUTION_CONNECTION_SCRIPT -->
   </body>
