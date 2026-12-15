@@ -22,22 +22,22 @@ Add an empty, visible tab named **Balance History** with the logical ID `balance
 
 Use row 1 for the header and column A for the first field. Keep all columns visible. Inherit the workbook's Overpass font, dark teal header with white text, frozen header row, and alternating row colors. The reference provides the column order. The Accounts definition provides widths for account fields and Date Added, and Transactions provides the width for Balance and the convention for date fields. [Accounts definition](../../src/apps-script/server/config/tabs/accounts-definition.json) · [Workbook manifest](../../src/apps-script/server/config/workbook-definition.json)
 
-| Column | Header | Logical ID | Value stored when added | Width (px) |
-| --- | --- | --- | --- | ---: |
-| A | Date | `date` | Calendar date of the balance timestamp in the spreadsheet's time zone. | 100 |
-| B | Time | `time` | Local time of day from the same timestamp. | 100 |
-| C | Account | `account` | Copy `Accounts.Name`. | 200 |
-| D | Account # | `accountNumber` | Copy `Accounts.Account #` as text, keeping leading zeroes or masking. Leave blank if Accounts has no value. | 100 |
-| E | Account ID | `accountId` | Copy `Accounts.Account ID`, the stable ID assigned by Common Cents. | 150 |
-| F | Balance ID | `balanceId` | Generate a fresh UUID, a random identifier stored as text, using the same Apps Script utility used for Account IDs. | 150 |
-| G | Institution | `institution` | Copy `Accounts.Institution` or leave blank if Accounts has no value. | 150 |
-| H | Balance | `balance` | Store the numeric amount supplied by the entry workflow. Preserve its sign and accept zero. | 100 |
-| I | Month | `month` | Store the first day of the calendar month containing Date. | 100 |
-| J | Week | `week` | Store the Sunday on or before Date, even when it falls in a different month or year. | 100 |
-| K | Type | `type` | Copy the current Common Cents `Accounts.Type` label. | 100 |
-| L | Class | `class` | Copy the evaluated `Accounts.Class` value. Accounts looks it up in **Account Types**. | 100 |
-| M | Account Status | `accountStatus` | Store `Active` for an empty Closed Date and `Closed` for a populated Closed Date, regardless of the balance timestamp. | 120 |
-| N | Date Added | `dateAdded` | Calendar date when the row is added, in the spreadsheet's time zone. | 100 |
+| Column | Header         | Logical ID      | Value stored when added                                                                                                | Width (px) |
+| ------ | -------------- | --------------- | ---------------------------------------------------------------------------------------------------------------------- | ---------: |
+| A      | Date           | `date`          | Calendar date of the balance timestamp in the spreadsheet's time zone.                                                 |        100 |
+| B      | Time           | `time`          | Local time of day from the same timestamp.                                                                             |        100 |
+| C      | Account        | `account`       | Copy `Accounts.Name`.                                                                                                  |        200 |
+| D      | Account #      | `accountNumber` | Copy `Accounts.Account #` as text, keeping leading zeroes or masking. Leave blank if Accounts has no value.            |        100 |
+| E      | Account ID     | `accountId`     | Copy `Accounts.Account ID`, the stable ID assigned by Common Cents.                                                    |        150 |
+| F      | Balance ID     | `balanceId`     | Generate a fresh UUID, a random identifier stored as text, using the same Apps Script utility used for Account IDs.    |        150 |
+| G      | Institution    | `institution`   | Copy `Accounts.Institution` or leave blank if Accounts has no value.                                                   |        150 |
+| H      | Balance        | `balance`       | Store the numeric amount supplied by the entry workflow. Preserve its sign and accept zero.                            |        100 |
+| I      | Month          | `month`         | Store the first day of the calendar month containing Date.                                                             |        100 |
+| J      | Week           | `week`          | Store the Sunday on or before Date, even when it falls in a different month or year.                                   |        100 |
+| K      | Type           | `type`          | Copy the current Common Cents `Accounts.Type` label.                                                                   |        100 |
+| L      | Class          | `class`         | Copy the evaluated `Accounts.Class` value. Accounts looks it up in **Account Types**.                                  |        100 |
+| M      | Account Status | `accountStatus` | Store `Active` for an empty Closed Date and `Closed` for a populated Closed Date, regardless of the balance timestamp. |        120 |
+| N      | Date Added     | `dateAdded`     | Calendar date when the row is added, in the spreadsheet's time zone.                                                   |        100 |
 
 Format Date, Month, Week, and Date Added as `m/d/yyyy` and align them left. Store these as whole day numbers in Sheets so they can be sorted or grouped by date. Store Time as a fraction of a day, display it as `h:mm AM/PM`, and align it right. Display Balance using the Transactions amount format, `$#,##0.00`, and align it right. Format text fields as plain text (`@`) and align them left. Mark all fields as `application` in the tab definition because the entry workflows supply their values. The tab starts without seed rows, formulas, or links to other sheets. [Google Sheets date and number formats](https://developers.google.com/workspace/sheets/api/guides/formats) · [Apps Script UUID utility](<https://developers.google.com/apps-script/reference/utilities/utilities#getUuid()>) · [Account Types design](0039-account-types.md)
 
