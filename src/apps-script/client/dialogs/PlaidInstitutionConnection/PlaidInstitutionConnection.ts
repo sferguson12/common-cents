@@ -113,7 +113,8 @@ function showStatus(result: PlaidConnectionStatus): void {
 }
 
 hostedLinkButton.addEventListener("click", () => {
-  if (hostedLinkUrl === null) return;
+  if (hostedLinkUrl === null || hostedLinkButton.disabled) return;
+  hostedLinkButton.disabled = true;
   window.open(hostedLinkUrl, "_blank", "noopener,noreferrer");
   checkButton.disabled = false;
 });

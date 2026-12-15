@@ -100,11 +100,13 @@ describe("PlaidInstitutionConnection dialog", () => {
     expect(elements.status.hidden).toBe(true);
 
     elements.hostedLinkButton.listeners.click?.();
+    expect(elements.hostedLinkButton.disabled).toBe(true);
     expect(elements.checkButton.disabled).toBe(false);
   });
 
-  it("opens only the active Hosted Link directly from the launch button click", () => {
+  it("opens the active Hosted Link once and disables its button", () => {
     prepare(0);
+    elements.hostedLinkButton.listeners.click?.();
     elements.hostedLinkButton.listeners.click?.();
 
     expect(open).toHaveBeenCalledWith(
@@ -112,6 +114,9 @@ describe("PlaidInstitutionConnection dialog", () => {
       "_blank",
       "noopener,noreferrer",
     );
+    expect(open).toHaveBeenCalledOnce();
+    expect(elements.hostedLinkButton.disabled).toBe(true);
+    expect(elements.checkButton.disabled).toBe(false);
     expect(calls).toHaveLength(1);
   });
 
@@ -136,6 +141,7 @@ describe("PlaidInstitutionConnection dialog", () => {
     elements.newSessionButton.listeners.click?.();
     expect(calls).toHaveLength(4);
     expect(calls[3].method).toBe("startPlaidInstitutionConnection");
+    expect(elements.hostedLinkButton.disabled).toBe(true);
     open.mockClear();
     elements.hostedLinkButton.listeners.click?.();
     expect(open).not.toHaveBeenCalled();
