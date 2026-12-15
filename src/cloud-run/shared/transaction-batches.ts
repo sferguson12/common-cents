@@ -1,5 +1,12 @@
 import { createHash } from "node:crypto";
 import { Timestamp, type Firestore } from "@google-cloud/firestore";
+export type SyncedBalance = {
+  accountId: string;
+  currentBalance: number | null;
+  availableBalance: number | null;
+  isoCurrencyCode: string | null;
+  unofficialCurrencyCode: string | null;
+};
 
 export type HistoryStatus = "loading" | "complete" | "unknown";
 export type SyncError = "retryable" | "item_login_required" | null;
@@ -42,6 +49,7 @@ const dayMs = 24 * 60 * 60 * 1000;
 export function createFirestoreTransactionBatchStore(firestore: Firestore) {
   const items = firestore.collection("items");
   const batchCollection = firestore.collection("batches");
+  const balanceCollection = firestore.collection("balanceBatches");
 
   return {
     async loadItem(
@@ -71,6 +79,8 @@ export function createFirestoreTransactionBatchStore(firestore: Firestore) {
       nextCursor: string,
       historyStatus: HistoryStatus,
       accountGroups: AccountChangeGroup[],
+      balances: SyncedBalance[] = [],
+      balanceSyncTime = new Date(),
     ): Promise<void> {
       const itemRef = items.doc(itemId);
       const startingItem = await itemRef.get();
@@ -179,6 +189,12 @@ export function createFirestoreTransactionBatchStore(firestore: Firestore) {
         }
       }
 
+      const syncedAt = Timestamp.fromDate(balanceSyncTime);
+      const balanceSnapshots = balances.map((balance) => ({
+        reference: balanceCollection.doc(),
+        balance,
+      }));
+      const balanceExpiresAt = Timestamp.fromMillis(syncedAt.toMillis() + 90 * dayMs);
       await firestore.runTransaction(async (transaction) => {
         const itemSnapshot = await transaction.get(itemRef);
         if (!itemSnapshot.exists) throw new Error("Item is unavailable.");
@@ -197,6 +213,20 @@ export function createFirestoreTransactionBatchStore(firestore: Firestore) {
             transaction.update(batches[index].batchRef, { status: "ready" });
           }
         });
+        for (const { reference, balance } of balanceSnapshots) {
+          transaction.create(reference, {
+            itemId,
+            accountId: balance.accountId,
+            currentBalance: balance.currentBalance,
+            availableBalance: balance.availableBalance,
+            isoCurrencyCode: balance.isoCurrencyCode,
+            unofficialCurrencyCode: balance.unofficialCurrencyCode,
+            syncedAt,
+            status: "ready",
+            importedAt: null,
+            expiresAt: balanceExpiresAt,
+          });
+        }
         transaction.update(itemRef, {
           transactionsCursor: nextCursor || current,
           transactionsHistoryStatus: historyStatus,

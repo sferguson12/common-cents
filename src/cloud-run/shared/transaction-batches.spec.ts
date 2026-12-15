@@ -25,6 +25,7 @@ type CollectionReference = {
 };
 
 class FirestoreHarness {
+  private generatedId = 0;
   readonly documents = new Map<string, StoredDocument>();
   readonly reads: string[] = [];
   readonly transactionWrites: string[] = [];
@@ -42,6 +43,7 @@ class FirestoreHarness {
         options?: { merge: boolean },
       ) => void;
       update: (reference: DocumentReference, data: StoredDocument) => void;
+      create: (reference: DocumentReference, data: StoredDocument) => void;
     }) => Promise<T>,
   ): Promise<T> {
     return operation({
@@ -57,6 +59,10 @@ class FirestoreHarness {
         this.transactionWrites.push(reference.path);
         this.documents.set(reference.path, { ...this.documents.get(reference.path), ...data });
       },
+      create: (reference, data) => {
+        this.transactionWrites.push(reference.path);
+        this.documents.set(reference.path, data);
+      },
     });
   }
 
@@ -65,7 +71,7 @@ class FirestoreHarness {
     filters: Array<{ field: string; value: unknown }>,
   ): CollectionReference {
     return {
-      doc: (id) => this.documentReference(`${path}/${id}`),
+      doc: (id) => this.documentReference(`${path}/${id ?? `generated-${this.generatedId++}`}`),
       where: (field, _operator, value) =>
         this.collectionReference(path, [...filters, { field, value }]),
       orderBy: () => this.collectionReference(path, filters),
@@ -138,6 +144,44 @@ function storeFor(harness: FirestoreHarness) {
 }
 
 describe("Firestore transaction batch store", () => {
+  it("stages current and available balances in the cursor-advance commit", async () => {
+    const harness = new FirestoreHarness();
+    harness.documents.set("items/item-1", { transactionsCursor: null });
+    await storeFor(harness).stageAndAdvance(
+      "item-1",
+      null,
+      "cursor-1",
+      "complete",
+      [],
+      [
+        {
+          accountId: "account-1",
+          currentBalance: 30,
+          availableBalance: 25,
+          isoCurrencyCode: "USD",
+          unofficialCurrencyCode: null,
+        },
+      ],
+    );
+    const [path, value] = [...harness.documents.entries()].find(([key]) =>
+      key.startsWith("balanceBatches/"),
+    )!;
+    expect(path).toMatch(/^balanceBatches\//);
+    expect(value).toMatchObject({
+      itemId: "item-1",
+      accountId: "account-1",
+      currentBalance: 30,
+      availableBalance: 25,
+      status: "ready",
+    });
+    expect(
+      (value.expiresAt as Timestamp).toMillis() - (value.syncedAt as Timestamp).toMillis(),
+    ).toBe(90 * 24 * 60 * 60 * 1000);
+    expect(
+      (harness.documents.get("items/item-1") as { transactionsCursor: string }).transactionsCursor,
+    ).toBe("cursor-1");
+  });
+
   it("stages each batch in the top-level collection with its Item ID and Item-scoped ID", async () => {
     const harness = new FirestoreHarness();
     harness.documents.set("items/item-1", { transactionsCursor: null });

@@ -44,6 +44,14 @@ resource "google_firestore_field" "transaction_batch_page_expiry" {
   ttl_config {}
 }
 
+resource "google_firestore_field" "balance_batch_expiry" {
+  project    = var.project_id
+  database   = google_firestore_database.default.name
+  collection = "balanceBatches"
+  field      = "expiresAt"
+  ttl_config {}
+}
+
 
 resource "google_secret_manager_secret" "plaid_api" {
   project   = var.project_id

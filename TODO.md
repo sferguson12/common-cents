@@ -5,6 +5,7 @@ Do an "all at once" import of all pending transactions across institutions for a
 Include "create account" action in the map dialog -- and then support Plaid as a Source instead of just Manual/CSV
 Include "opening balance" on Add Account
 Holdings for investment accounts
+Store webhook events in Firebase with a short expiry
 
 Details:
 Set color codes on tabs - daily-use, configuration, do not touch

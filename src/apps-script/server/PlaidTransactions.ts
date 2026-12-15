@@ -394,7 +394,7 @@ function createPlaidTransactionRow_(
 function plaidTransactionApiFetch_(
   method: "GET" | "POST",
   path: string,
-  body?: { itemId: string; batchId?: string },
+  body?: { itemId: string; batchId?: string } | { batchIds: string[] },
 ): GoogleAppsScript.URL_Fetch.HTTPResponse {
   const options: GoogleAppsScript.URL_Fetch.URLFetchRequestOptions = {
     method: method === "GET" ? "get" : "post",
