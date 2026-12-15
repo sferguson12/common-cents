@@ -36,6 +36,10 @@ const rows = document.getElementById("rows") as HTMLTableSectionElement;
 const closeButton = document.getElementById("closeButton") as HTMLButtonElement;
 const importButton = document.getElementById("importButton") as HTMLButtonElement;
 const runner = google.script.run as PlaidImportRunner;
+const amountFormatter = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+});
 let options: PlaidImportOption[] = [];
 let busy = false;
 let reviewRequest = 0;
@@ -93,12 +97,13 @@ function reviewSelected(): void {
       review.changes.forEach((change) => {
         const row = document.createElement("tr");
         [
-          change.postedDate,
-          change.merchantName || change.name,
-          String(-change.plaidAmount),
-          change.kind,
-        ].forEach((text) => {
+          { text: change.postedDate },
+          { text: change.merchantName || change.name },
+          { text: amountFormatter.format(-change.plaidAmount), className: "amount" },
+          { text: change.kind },
+        ].forEach(({ text, className }) => {
           const cell = document.createElement("td");
+          if (className) cell.className = className;
           cell.textContent = text;
           row.append(cell);
         });

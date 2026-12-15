@@ -1,0 +1,60 @@
+{
+  "$schema": "../../schema/tab-definition.schema.json",
+  "tab": {
+    "id": "account-types",
+    "name": "Account Types",
+    "initialDataRows": 50,
+    "columns": [
+      {
+        "id": "type",
+        "header": "Type",
+        "ownership": "input",
+        "numberFormat": "@",
+        "widthPixels": 160,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "class",
+        "header": "Class",
+        "ownership": "input",
+        "widthPixels": 120,
+        "horizontalAlignment": "left"
+      }
+    ],
+    "seedRows": [
+      { "key": "Checking", "values": { "type": "Checking", "class": "Asset" } },
+      { "key": "Savings", "values": { "type": "Savings", "class": "Asset" } },
+      {
+        "key": "Certificate of Deposit",
+        "values": { "type": "Certificate of Deposit", "class": "Asset" }
+      },
+      {
+        "key": "Credit Card",
+        "values": { "type": "Credit Card", "class": "Liability" }
+      },
+      { "key": "IRA", "values": { "type": "IRA", "class": "Asset" } },
+      { "key": "Roth IRA", "values": { "type": "Roth IRA", "class": "Asset" } },
+      { "key": "401(k)", "values": { "type": "401(k)", "class": "Asset" } },
+      { "key": "Roth 401(k)", "values": { "type": "Roth 401(k)", "class": "Asset" } },
+      { "key": "457", "values": { "type": "457", "class": "Asset" } },
+      { "key": "529", "values": { "type": "529", "class": "Asset" } },
+      { "key": "Brokerage", "values": { "type": "Brokerage", "class": "Asset" } },
+      { "key": "HELOC", "values": { "type": "HELOC", "class": "Liability" } },
+      { "key": "Mortgage", "values": { "type": "Mortgage", "class": "Liability" } },
+      { "key": "Asset", "values": { "type": "Asset", "class": "Asset" } }
+    ]
+  },
+  "validations": [
+    {
+      "id": "account-types-class-list",
+      "target": {
+        "tabId": "account-types",
+        "columnId": "class",
+        "rows": "allocatedDataRows"
+      },
+      "criteria": "list",
+      "values": ["Asset", "Liability"],
+      "allowInvalid": false
+    }
+  ]
+}

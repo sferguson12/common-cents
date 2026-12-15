@@ -33,6 +33,7 @@ const PLAID_MAPPING_ACCOUNTS_COLUMNS = [
   "source",
   "sourceConnectionId",
   "sourceAccountId",
+  "sourceAccountType",
 ];
 
 // oxlint-disable-next-line no-unused-vars -- Called by the spreadsheet menu.
@@ -111,7 +112,14 @@ function savePlaidAccountMapping(
   itemId: string,
   plaidAccountId: string,
   commonCentsAccountId: string,
+  plaidAccountType: string,
 ): PlaidMappingSaveResult {
+  if (!isNonemptyString_(plaidAccountType)) {
+    return {
+      status: "failed",
+      message: "The Plaid account type is unavailable. Reopen this dialog.",
+    };
+  }
   let writeStarted = false;
   try {
     const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
@@ -148,10 +156,28 @@ function savePlaidAccountMapping(
       };
     }
 
+    const sourceColumns = [
+      accountsTab.columns.source,
+      accountsTab.columns.sourceConnectionId,
+      accountsTab.columns.sourceAccountId,
+      accountsTab.columns.sourceAccountType,
+    ];
+    if (
+      sourceColumns.some((column, index) => index > 0 && column !== sourceColumns[index - 1] + 1)
+    ) {
+      return {
+        status: "failed",
+        message:
+          "The Accounts source columns are not in the required order. Check setup and try again.",
+      };
+    }
+
     writeStarted = true;
     accountsTab.sheet
-      .getRange(targetIndex + 2, accountsTab.columns.source, 1, 3)
-      .setValues([["Plaid", itemId, plaidAccountId]]);
+      .getRange(targetIndex + 2, accountsTab.columns.source, 1, 4)
+      .setValues([
+        ["Plaid", itemId, plaidAccountId, plaidAccountType].map((value) => literalValue_(value)),
+      ]);
     SpreadsheetApp.flush();
     return { status: "saved", message: "Account mapping saved." };
   } catch {

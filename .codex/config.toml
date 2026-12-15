@@ -1,5 +1,9 @@
 model = "gpt-6-luna"
 model_reasoning_effort = "high"
+developer_instructions = """
+For Common Cents changes, after each complete set of implementation changes,
+run the full test suite, then report the results.
+"""
 
 [features]
 plugins = true

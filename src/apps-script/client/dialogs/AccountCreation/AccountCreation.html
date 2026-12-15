@@ -29,20 +29,14 @@
       </div>
       <div class="field">
         <label for="type">Type</label>
-        <input id="type" name="type" required />
-      </div>
-      <div class="field">
-        <label for="accountClass">Class</label>
-        <select id="accountClass" name="accountClass" required>
-          <option value="">Select class…</option>
-          <option value="Asset">Asset</option>
-          <option value="Liability">Liability</option>
+        <select id="type" name="type" required disabled>
+          <option value="">Select account type…</option>
         </select>
       </div>
       <div class="actions">
         <span id="status" role="status" aria-live="polite"></span>
         <button type="button" id="closeButton">Close</button>
-        <button type="submit" class="primary" id="saveButton">Add Account</button>
+        <button type="submit" class="primary" id="saveButton" disabled>Add Account</button>
       </div>
     </form>
     <!-- ACCOUNT_CREATION_SCRIPT -->

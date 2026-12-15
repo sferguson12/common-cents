@@ -46,13 +46,14 @@
         "id": "type",
         "header": "Type",
         "ownership": "input",
+        "numberFormat": "@",
         "widthPixels": 100,
         "horizontalAlignment": "left"
       },
       {
         "id": "class",
         "header": "Class",
-        "ownership": "input",
+        "ownership": "formula",
         "widthPixels": 100,
         "horizontalAlignment": "left"
       },
@@ -92,6 +93,14 @@
         "horizontalAlignment": "left"
       },
       {
+        "id": "sourceAccountType",
+        "header": "Source Account Type",
+        "ownership": "input",
+        "numberFormat": "@",
+        "widthPixels": 150,
+        "horizontalAlignment": "left"
+      },
+      {
         "id": "closedDate",
         "header": "Closed Date",
         "ownership": "input",
@@ -115,8 +124,21 @@
         "horizontalAlignment": "left"
       }
     ],
-    "hiddenColumns": ["sourceAccountId", "metadata"]
+    "hiddenColumns": ["sourceAccountId", "sourceAccountType", "metadata"]
   },
+  "formulas": [
+    {
+      "id": "accounts-class",
+      "target": {
+        "tabId": "accounts",
+        "columnId": "class",
+        "rows": "allocatedDataRows"
+      },
+      "formula": "=IF(INDEX(COLUMN_REF(\"accounts\",\"type\"),ROW()-1)=\"\",\"\",XLOOKUP(INDEX(COLUMN_REF(\"accounts\",\"type\"),ROW()-1),COLUMN_REF(\"account-types\",\"type\"),COLUMN_REF(\"account-types\",\"class\")))",
+      "notation": "R1C1",
+      "coverage": "allocatedDataRows"
+    }
+  ],
   "validations": [
     {
       "id": "accounts-source-list",
@@ -130,14 +152,14 @@
       "allowInvalid": false
     },
     {
-      "id": "accounts-class-list",
+      "id": "accounts-type-range",
       "target": {
         "tabId": "accounts",
-        "columnId": "class",
+        "columnId": "type",
         "rows": "allocatedDataRows"
       },
-      "criteria": "list",
-      "values": ["Asset", "Liability"],
+      "criteria": "openRange",
+      "arguments": ["account-types", "type"],
       "allowInvalid": false
     },
     {

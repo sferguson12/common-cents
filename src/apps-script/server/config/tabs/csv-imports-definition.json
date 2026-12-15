@@ -86,9 +86,9 @@
   ],
   "validations": [
     {
-      "id": "csv-import-account-range",
+      "id": "csv-import-account-open-range",
       "target": { "tabId": "csv-imports", "columnId": "account", "rows": "allocatedDataRows" },
-      "criteria": "range",
+      "criteria": "openRange",
       "arguments": ["accounts", "name"],
       "allowInvalid": false
     },

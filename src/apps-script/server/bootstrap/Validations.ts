@@ -54,6 +54,13 @@ function buildValidation_(
       ),
       true,
     );
+  } else if (rule.criteria === "openRange") {
+    const [tabId, columnId] = rule.arguments as [string, string];
+    const tab = definition.tabs.find((candidate) => candidate.id === tabId)!;
+    const sheet = sheets[tabId]!;
+    const column = resolveColumnNumber_(tab, sheet, layout, columnId as string);
+    const letter = columnNumberToLetters_(column);
+    builder.requireValueInRange(sheet.getRange(`${letter}2:${letter}`), true);
   } else {
     const formula = String(rule.arguments?.[0] ?? "");
     builder.requireFormulaSatisfied(
