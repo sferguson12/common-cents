@@ -99,11 +99,7 @@ function createManualBalanceEntry(data: ManualBalanceEntryInput): ManualBalanceE
   try {
     const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
     const timezone = spreadsheet.getSpreadsheetTimeZone();
-    const today = Utilities.formatDate(
-      submittedAt,
-      timezone,
-      "yyyy-MM-dd",
-    );
+    const today = Utilities.formatDate(submittedAt, timezone, "yyyy-MM-dd");
     const input = validateManualBalanceEntry_(data, today);
     const result = recordBalanceHistory_(
       {
