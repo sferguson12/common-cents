@@ -8,11 +8,11 @@
 
 Open **Common Cents → Add Account…** and choose a `Type` from the workbook's **Account Types** sheet. The saved row shows the class assigned to that type. To add an option, enter its label and choose `Asset` or `Liability` on the same row in **Account Types**. The type appears in the Accounts sheet dropdown and the next time the dialog opens.
 
-When mapping a Plaid account, the dialog already loads a saved copy of the provider's account details. Saving the mapping copies Plaid's `type` to `Source Account Type`. An Accounts row can show `Checking` as its Common Cents `Type`, `Asset` as its calculated `Class`, and `depository` as its `Source Account Type`.
+When mapping a Plaid account, the dialog already loads a saved copy of the provider's account details. Saving the mapping copies Plaid's `type` to the hidden `Source Account Type` column. An Accounts row can display `Checking` as its Common Cents `Type` and `Asset` as its calculated `Class` while storing `depository` in the hidden column.
 
 ## Requirements and scope
 
-Issue #39 requires a constrained and extensible Common Cents type list, a Type dropdown in Add Account, and a new Accounts column after `Source Account ID` that retains the Plaid account type. The owner has confirmed that all accounts of a type share one class, approved the initial classes below, and asked to remove Class from Add Account. This revision proposes the formula and write behavior. On approval it supersedes the free-text `Type` and per-account `Class` decisions in the Accounts and Add Account designs and retains the extended Plaid mapping write. [Accounts](0002-accounts-tab.md) · [Add Account](0018-manual-account-creation.md) · [Plaid account mapping](0032-discover-and-map-plaid-accounts.md)
+Issue #39 requires a constrained and extensible Common Cents type list, a Type dropdown in Add Account, and a new Accounts column after `Source Account ID` that retains the Plaid account type. The owner has confirmed that all accounts of a type share one class, approved the initial classes below including Certificate of Deposit as an asset, and asked to remove Class from Add Account. The owner also specified that the new provider column is hidden. This revision proposes the formula and write behavior. On approval it supersedes the free-text `Type` and per-account `Class` decisions in the Accounts and Add Account designs and retains the extended Plaid mapping write. [Accounts](0002-accounts-tab.md) · [Add Account](0018-manual-account-creation.md) · [Plaid account mapping](0032-discover-and-map-plaid-accounts.md)
 
 The type list prepares the data for future business rules. This issue's scope covers classification and mapping. Rules based on the classification, account type renames or removals managed by the application, and conversion of earlier test workbooks are outside its scope.
 
@@ -22,21 +22,22 @@ Add a visible **Account Types** sheet beside **Accounts**. Use `account-types` a
 
 Bootstrap, the workbook setup process, seeds the new sheet from its workbook definition in this order.
 
-| Type        | Class     |
-| ----------- | --------- |
-| Checking    | Asset     |
-| Savings     | Asset     |
-| Credit Card | Liability |
-| IRA         | Asset     |
-| Roth IRA    | Asset     |
-| 401(k)      | Asset     |
-| Roth 401(k) | Asset     |
-| 457         | Asset     |
-| 529         | Asset     |
-| Brokerage   | Asset     |
-| HELOC       | Liability |
-| Mortgage    | Liability |
-| Asset       | Asset     |
+| Type                   | Class     |
+| ---------------------- | --------- |
+| Checking               | Asset     |
+| Savings                | Asset     |
+| Certificate of Deposit | Asset     |
+| Credit Card            | Liability |
+| IRA                    | Asset     |
+| Roth IRA               | Asset     |
+| 401(k)                 | Asset     |
+| Roth 401(k)            | Asset     |
+| 457                    | Asset     |
+| 529                    | Asset     |
+| Brokerage              | Asset     |
+| HELOC                  | Liability |
+| Mortgage               | Liability |
+| Asset                  | Asset     |
 
 Repeated setup preserves the sheet's contents. Set the catalog and Accounts `Type` columns to plain text, including setting the catalog format before seeding. Seed and save `457` and `529` as strings. [Workbook setup](0007-spreadsheet-bootstrap.md) · [Google Sheets formats](https://developers.google.com/workspace/sheets/api/guides/formats)
 
@@ -66,7 +67,7 @@ Account creation writes only the mapped `name`, `accountNumber`, `accountId`, `i
 
 ## Saving a Plaid mapping
 
-The Accounts definition adds one visible text column, `sourceAccountType`. The table shows the order of the four adjacent source columns.
+The Accounts definition adds `sourceAccountType` as a hidden text column. It has a Tab Layout mapping and remains part of the four adjacent source columns written when saving a Plaid mapping. The table shows their order.
 
 | Header               | Logical column ID    | Value for a Plaid mapping                                  |
 | -------------------- | -------------------- | ---------------------------------------------------------- |
@@ -89,9 +90,9 @@ Review the per-row lookup and row setup before implementing this revision. The p
 
 During implementation, verify these cases in addition to focused account creation and mapping tests:
 
-- Fresh setup seeds all thirteen labels as text with their approved classes. Rerunning setup preserves a custom entry such as `HSA` and its class.
+- Fresh setup seeds all fourteen labels as text with their approved classes, including Certificate of Deposit as `Asset`. Rerunning setup preserves a custom entry such as `HSA` and its class.
 - The Accounts `Type` dropdown and Add Account type selector show the same catalog labels, including a type added after extending the catalog grid. Both preserve `457` and `529` as text. The Accounts `Type` dropdown also works on a row added by Add Account when the grid fills. The Account Types `Class` dropdown offers `Asset` and `Liability`.
 - The Accounts dropdown rejects an unlisted type on direct entry. Add Account rejects a blank or unlisted selection before adding a row. An empty or unavailable catalog gives the owner a clear message.
 - Two accounts of the same type show the same class. Changing their catalog class updates both rows. Changing one account's Type to a type with a different class updates that row. Rows with a blank Type show a blank Class.
 - Adding the first account uses row 2 even when Class formulas extend to the end of the grid. Adding another account preserves a partially entered row or unrelated owner content. A full grid can grow by a row, with the same Type validation and Class formula on that row. Sorting the complete Accounts table keeps each Class tied to its row's Type.
-- Mapping a Plaid account with `type: "depository"` and `subtype: "checking"` writes `depository` alongside the three existing source values. `Type`, `Class`, and neighboring values retain their prior content. A conflicting mapping or noncontiguous source columns block the write, and an identical mapping does no write.
+- Workbook setup hides `Source Account Type`, with its mapping in Tab Layout and its position immediately after `Source Account ID`. Mapping a Plaid account with `type: "depository"` and `subtype: "checking"` writes `depository` to the hidden column alongside the three existing source values. `Type`, `Class`, and neighboring values retain their prior content. A conflicting mapping or noncontiguous source columns block the write, and an identical mapping does no write.

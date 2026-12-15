@@ -124,7 +124,7 @@
         "horizontalAlignment": "left"
       }
     ],
-    "hiddenColumns": ["sourceAccountId", "metadata"]
+    "hiddenColumns": ["sourceAccountId", "sourceAccountType", "metadata"]
   },
   "formulas": [
     {
