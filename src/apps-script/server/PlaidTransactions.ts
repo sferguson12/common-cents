@@ -162,9 +162,9 @@ function importPlaidTransactionBatch(
   let writesStarted = false;
   try {
     if (
-      !isNonemptyString_(itemId) ||
+      !isNonEmptyString_(itemId) ||
       itemId.includes("/") ||
-      !isNonemptyString_(batchId) ||
+      !isNonEmptyString_(batchId) ||
       batchId.includes("/")
     )
       throw new Error("Select a staged batch.");
@@ -194,7 +194,7 @@ function importPlaidTransactionBatch(
         throw new Error(
           "This batch contains a transaction that is not in USD and cannot be imported.",
         );
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(change.postedDate) || !Number.isFinite(change.plaidAmount))
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(change.postedDate) || !isFiniteNumber_(change.plaidAmount))
         throw new Error("This batch contains a transaction with invalid date or amount data.");
     }
     const prepared = changes.map((change) => ({
@@ -291,8 +291,8 @@ function readPlaidAccountMappings_(): Array<{
     .filter(
       (row) =>
         row.source === "Plaid" &&
-        isNonemptyString_(row.sourceConnectionId) &&
-        isNonemptyString_(row.sourceAccountId),
+        isNonEmptyString_(row.sourceConnectionId) &&
+        isNonEmptyString_(row.sourceAccountId),
     )
     .map((row) => ({
       itemId: String(row.sourceConnectionId),

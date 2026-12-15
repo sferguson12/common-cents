@@ -284,8 +284,7 @@ function readCsvImportProfile_(tab: ResolvedTabLayoutTab, accountId: string): Cs
   const values = tab.sheet.getRange(index + 2, 1, 1, tab.sheet.getLastColumn()).getValues()[0];
   const get = (id: string): unknown => values[tab.columns[id] - 1];
   const rawSourceIdColumn = get("sourceIdColumn");
-  const sourceIdColumn: number | "" =
-    rawSourceIdColumn === "" || rawSourceIdColumn == null ? "" : Number(rawSourceIdColumn);
+  const sourceIdColumn: number | "" = isBlank_(rawSourceIdColumn) ? "" : Number(rawSourceIdColumn);
   const profile: CsvImportProfile = {
     accountId,
     hasHeader: get("hasHeader") as boolean,

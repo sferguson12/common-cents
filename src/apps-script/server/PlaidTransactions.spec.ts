@@ -64,6 +64,7 @@ const changes = [
 function loadPlaidFunctions(globals: Record<string, unknown>) {
   const context = createContext(globals);
   for (const file of [
+    "shared/TextValidation.ts",
     "shared/SpreadsheetValues.ts",
     "shared/TabLayout.ts",
     "shared/TransactionRows.ts",
@@ -76,7 +77,17 @@ function loadPlaidFunctions(globals: Record<string, unknown>) {
   return context;
 }
 
-function createMappedSheetEnvironment() {
+function createMappedSheetEnvironment(
+  accountValues = [
+    "mapped-account",
+    "Checking",
+    "Bank",
+    "Plaid",
+    "item-id",
+    "plaid-account-id",
+    "1234",
+  ],
+) {
   const accountsFields = [
     "accountId",
     "name",
@@ -85,15 +96,6 @@ function createMappedSheetEnvironment() {
     "sourceConnectionId",
     "sourceAccountId",
     "accountNumber",
-  ];
-  const accountValues = [
-    "mapped-account",
-    "Checking",
-    "Bank",
-    "Plaid",
-    "item-id",
-    "plaid-account-id",
-    "1234",
   ];
   const existingMetadata = JSON.stringify({
     plaidChangeKind: "added",
@@ -192,7 +194,10 @@ function createMappedSheetEnvironment() {
 
 function testGlobals(
   spreadsheet: ReturnType<typeof createMappedSheetEnvironment>["spreadsheet"],
-  fetch: (url: string) => { getResponseCode: () => number; getContentText: () => string },
+  fetch: (
+    url: string,
+    options: { method?: string; payload?: string },
+  ) => { getResponseCode: () => number; getContentText: () => string },
   nextUuid: () => string,
 ) {
   return {
@@ -210,7 +215,6 @@ function testGlobals(
     plaidPrivateApiOrigin_: () => "https://private-api.test",
     ScriptApp: { getIdentityToken: () => "test-token" },
     UrlFetchApp: { fetch },
-    isNonemptyString_: (value: unknown) => typeof value === "string" && value.length > 0,
   };
 }
 
@@ -296,5 +300,142 @@ describe("Plaid transaction batch import", () => {
     expect(fixture.transactions.values[3][transactionColumns.metadata - 1]).toBe(
       fixture.existingMetadata,
     );
+  });
+
+  it.each([
+    ["item/id", "batch-id"],
+    ["item-id", "batch/id"],
+  ])("rejects slash-containing batch lookup IDs before requesting %s / %s", (itemId, batchId) => {
+    const fixture = createMappedSheetEnvironment();
+    const requests: string[] = [];
+    const context = loadPlaidFunctions(
+      testGlobals(
+        fixture.spreadsheet,
+        (url) => {
+          requests.push(url);
+          return { getResponseCode: () => 200, getContentText: () => "{}" };
+        },
+        () => "new-id",
+      ),
+    );
+    const before = JSON.stringify(fixture.transactions.values);
+
+    const result = context.importPlaidTransactionBatch(itemId, batchId) as { status: string };
+
+    expect(result.status).toBe("failed");
+    expect(requests).toEqual([]);
+    expect(JSON.stringify(fixture.transactions.values)).toBe(before);
+  });
+
+  it("sends whitespace-only item IDs to lookup and leaves the sheet untouched when missing", () => {
+    const fixture = createMappedSheetEnvironment();
+    const requests: Array<{ url: string; payload?: string }> = [];
+    const context = loadPlaidFunctions(
+      testGlobals(
+        fixture.spreadsheet,
+        (url, options) => {
+          requests.push({ url, payload: options.payload });
+          return { getResponseCode: () => 404, getContentText: () => "{}" };
+        },
+        () => "new-id",
+      ),
+    );
+    const before = JSON.stringify(fixture.transactions.values);
+
+    const result = context.importPlaidTransactionBatch(" ", "batch-id") as {
+      status: string;
+    };
+
+    expect(result.status).toBe("failed");
+    expect(requests).toEqual([
+      {
+        url: "https://private-api.test/plaid/transactions/staged",
+        payload: '{"itemId":" ","batchId":"batch-id"}',
+      },
+    ]);
+    expect(JSON.stringify(fixture.transactions.values)).toBe(before);
+  });
+
+  it("matches whitespace-only saved provider IDs exactly before import", () => {
+    const fixture = createMappedSheetEnvironment([
+      "mapped-account",
+      "Checking",
+      "Bank",
+      "Plaid",
+      " ",
+      " ",
+      "1234",
+    ]);
+    let stagedAccountId = " ";
+    const requests: string[] = [];
+    const context = loadPlaidFunctions(
+      testGlobals(
+        fixture.spreadsheet,
+        (url) => {
+          requests.push(url);
+          return {
+            getResponseCode: () => 200,
+            getContentText: () =>
+              JSON.stringify({ accountId: stagedAccountId, batchId: "batch-id", changes }),
+          };
+        },
+        () => "new-id",
+      ),
+    );
+    const review = context.getPlaidTransactionBatchReview as (
+      itemId: string,
+      batchId: string,
+    ) => { mapped: boolean };
+    const importBatch = context.importPlaidTransactionBatch as (
+      itemId: string,
+      batchId: string,
+    ) => { status: string };
+
+    expect(review(" ", "batch-id").mapped).toBe(true);
+    expect(review("other-item", "batch-id").mapped).toBe(false);
+    stagedAccountId = "plaid-account-id";
+    expect(review(" ", "batch-id").mapped).toBe(false);
+    const before = JSON.stringify(fixture.transactions.values);
+
+    expect(importBatch(" ", "batch-id").status).toBe("failed");
+    expect(JSON.stringify(fixture.transactions.values)).toBe(before);
+    expect(requests).toEqual([
+      "https://private-api.test/plaid/transactions/staged",
+      "https://private-api.test/plaid/transactions/staged",
+      "https://private-api.test/plaid/transactions/staged",
+      "https://private-api.test/plaid/transactions/staged",
+    ]);
+  });
+
+  it("rejects numeric-string amounts before sheet writes or acknowledgment", () => {
+    const fixture = createMappedSheetEnvironment();
+    const stagedBatch = {
+      accountId: "plaid-account-id",
+      batchId: "batch-id",
+      changes: [{ ...changes[0], plaidAmount: "25" }],
+    };
+    const requests: string[] = [];
+    const context = loadPlaidFunctions(
+      testGlobals(
+        fixture.spreadsheet,
+        (url) => {
+          requests.push(url);
+          return {
+            getResponseCode: () => 200,
+            getContentText: () => JSON.stringify(stagedBatch),
+          };
+        },
+        () => "new-id",
+      ),
+    );
+    const before = JSON.stringify(fixture.transactions.values);
+
+    const result = context.importPlaidTransactionBatch("item-id", "batch-id") as {
+      status: string;
+    };
+
+    expect(result.status).toBe("failed");
+    expect(JSON.stringify(fixture.transactions.values)).toBe(before);
+    expect(requests).toEqual(["https://private-api.test/plaid/transactions/staged"]);
   });
 });

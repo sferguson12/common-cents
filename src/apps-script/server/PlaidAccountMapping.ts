@@ -69,7 +69,7 @@ function getPlaidMappingAccounts(itemId: string): PlaidMappingAccountsResult {
   ]).accounts;
   const accountRows = readTabColumns_(accountsTab, PLAID_MAPPING_ACCOUNTS_COLUMNS);
   const registeredAccounts = accountRows.filter(
-    (row) => isNonemptyString_(row.accountId) && isNonemptyString_(row.name),
+    (row) => isNonEmptyString_(row.accountId) && isNonEmptyString_(row.name),
   );
   const accountChoices = registeredAccounts
     .filter((row) => isBlank_(row.sourceConnectionId) && isBlank_(row.sourceAccountId))
@@ -114,7 +114,7 @@ function savePlaidAccountMapping(
   commonCentsAccountId: string,
   plaidAccountType: string,
 ): PlaidMappingSaveResult {
-  if (!isNonemptyString_(plaidAccountType)) {
+  if (!isNonEmptyString_(plaidAccountType)) {
     return {
       status: "failed",
       message: "The Plaid account type is unavailable. Reopen this dialog.",
@@ -210,12 +210,4 @@ function plaidMappingApiFetch_(
     options.payload = JSON.stringify(body);
   }
   return UrlFetchApp.fetch(`${plaidPrivateApiOrigin_()}${path}`, options);
-}
-
-function isNonemptyString_(value: unknown): value is string {
-  return typeof value === "string" && value.trim().length > 0;
-}
-
-function isBlank_(value: unknown): boolean {
-  return value === null || value === undefined || value === "";
 }
