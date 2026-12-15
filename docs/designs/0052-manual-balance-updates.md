@@ -12,7 +12,7 @@ The owner opens **Common Cents → Update Balance…** in Google Sheets and sele
 
 - Offer accounts with Visibility `Show` and Source `Manual` or `CSV`, ordered by account name. Closed accounts are eligible under the same criteria. Selecting an account fills the read-only Account, Account #, Institution, Class, and Type fields. Only account selection, Date, and Balance accept input.
 - Allow today's date and earlier dates for manual balances. Use the workbook's time zone to determine today.
-- Store the entered date in the Balance History Date field, which is column A in the default sheet. Store midnight (`12:00 AM`) in Time and the current date at submission in Date Added.
+- Store the entered date in the Balance History Date field, which is column A in the default sheet. Store midnight (`12:00 AM`) in Time and the current date at submission in Date Added. Left align the Time column.
 - Insert a new entry into history that is already sorted newest to oldest by Date. Apply the project's dialog styling to the layout shown in the issue. [Issue #52 and supplied example](https://github.com/sferguson12/common-cents/issues/52)
 - Use `Account Name (Account Number) - Institution` for the Update Balance account selector. Omit the parentheses and their contents when Account # is blank. Omit the ` - Institution` suffix when Institution is blank.
 - Formatted account labels are unique. No two accounts share the same Name, Account #, and Institution.
@@ -23,7 +23,7 @@ Use the same Apps Script modal and initialization prompt as **Add Transaction…
 
 Load the eligible accounts, their display fields, and today's date in the workbook's time zone when the dialog opens. Use that date as the date picker's initial value and maximum selectable date. Include Accounts rows with Visibility `Show` and Source `Manual` or `CSV`. Closed Date determines the Account Status recorded in history. Sort by Name and use the stable Account ID as the selector value. Show missing account details as blank in the read-only detail block. [HTML date input limits](<https://html.spec.whatwg.org/multipage/input.html#date-state-(type=date)>)
 
-Disable submission while loading or saving. If the list is empty, show that there are no visible Manual or CSV accounts and leave the action disabled. If loading fails, show the error and let the owner close the dialog. Selection updates the detail block immediately from the loaded options. After a successful save, keep the dialog open, show “Balance recorded,” keep the account and date, and clear Balance. Closing before submitting leaves the workbook untouched.
+Disable submission while loading or saving. If the list is empty, show that there are no visible Manual or CSV accounts and leave the action disabled. If loading fails, show the error and let the owner close the dialog. Selection updates the detail block immediately from the loaded options. After a successful save, keep the dialog open and show “Balance recorded.” Clear the selected account, its detail block, and Balance. Reset Date and its maximum selectable value to today's date in the workbook's time zone. Closing before submitting leaves the workbook untouched.
 
 ### Account selector label
 
@@ -35,7 +35,9 @@ The dialog uses `google.script.run`, the Apps Script interface for calling serve
 
 The submit call accepts `{ accountId: string, date: string, balance: string }`. Capture the submission time when Apps Script starts handling the call and derive today's calendar date in the workbook's time zone. Validate a selected ID, a real calendar date, and a complete, finite decimal balance. Reject impossible dates such as February 30 and dates later than the workbook's current date before writing to Balance History. Use the same submission day for Date Added. Accept positive, negative, and zero dollar amounts and preserve the entered sign for every account class. A blank amount or a value such as `12abc` is an input error. Look up the ID in Accounts, apply the same Visibility and Source criteria as the selector, and take the account details from that row.
 
-Use the existing Balance History result shape. `created` returns a message and the new Balance ID. `failed` returns a message when input validation, account lookup, or other preparation fails before insertion. Keep the entered values visible so the owner can correct them. If Sheets reports an error once insertion starts, return `uncertain` and ask the owner to check Balance History for a completed or incomplete row before resubmitting. Use the same guidance when the browser receives a call failure with no save result. The dialog never retries a write automatically.
+Use the existing Balance History result for the write. On success, the submit call returns `{ status: "created", message: string, id: string, today: string }`. `id` is the new Balance ID and `today` is the `YYYY-MM-DD` calendar date at completion in the workbook's time zone. Set the date picker's value and maximum to `today`, including when the workbook day has changed since the dialog opened.
+
+`failed` returns a message when input validation, account lookup, or other preparation fails before insertion. Keep the entered values visible so the owner can correct them. If Sheets reports an error once insertion starts, return `uncertain` and ask the owner to check Balance History for a completed or incomplete row before resubmitting. Use the same guidance when the browser receives a call failure with no save result. The dialog never retries a write automatically.
 
 ## Balance History write
 
@@ -51,7 +53,7 @@ Extend the existing Balance History writer's `manual` input to take the validate
 | Account Status                                           | `Active` if the account's Closed Date is blank, otherwise `Closed`.                                                                                  |
 | Balance and Balance ID                                   | The parsed numeric balance and a fresh generated ID.                                                                                                 |
 
-For example, a balance entered for December 10 and submitted on December 15 has Date `12/10`, Time `12:00 AM`, and Date Added `12/15`. Its position is determined by December 10. Date and Time use numeric spreadsheet values, with the existing cell formats controlling their display. [Spreadsheet time zone](<https://developers.google.com/apps-script/reference/spreadsheet/spreadsheet#getSpreadsheetTimeZone()>) · [Sheets date and time values](https://developers.google.com/workspace/sheets/api/guides/formats#about_date_and_time_values)
+For example, a balance entered for December 10 and submitted on December 15 has Date `12/10`, Time `12:00 AM`, and Date Added `12/15`. Its position is determined by December 10. Date and Time use numeric spreadsheet values. Keep the `h:mm AM/PM` format and set Time to left alignment in the tab definition. New rows inherit that alignment. This updates the Time presentation specified in the original Balance History design. [Balance History design](0047-balance-history-tab.md) · [Balance History tab definition](../../src/apps-script/server/config/tabs/balance-history-definition.json) · [Spreadsheet time zone](<https://developers.google.com/apps-script/reference/spreadsheet/spreadsheet#getSpreadsheetTimeZone()>) · [Sheets date and time values](https://developers.google.com/workspace/sheets/api/guides/formats#about_date_and_time_values)
 
 ### Placement and write boundary
 
@@ -63,7 +65,7 @@ Use **Tab Layout**, the workbook's mapping of field names to actual columns, for
 
 - **Reuse the history writer.** Update Balance is the writer's first application caller. Limit changes to the behavior required for manual entry and evaluate refactoring when Plaid balance history is addressed.
 - **Load the display fields with the options.** One read supplies the five display fields for each eligible account, so selection changes update the details immediately. The submit lookup supplies the values written to history.
-- **Use the dialog defaults above.** Open **Common Cents → Update Balance…** with no account selected, Date set to today in the workbook's time zone, and Balance blank. After a successful save, leave the dialog open, keep the account and date, and clear Balance.
+- **Restore the dialog defaults after a successful save.** Open **Common Cents → Update Balance…** with no account selected, Date set to today in the workbook's time zone, and Balance blank. A successful save leaves the dialog open and restores those defaults.
 
 ## Data ownership
 
@@ -73,8 +75,9 @@ Account details and balances stay in the owner's workbook and its Apps Script di
 
 - Verify menu access, initialization guidance, name sorting, and selection of visible Manual and CSV accounts, including accounts with a Closed Date. Confirm hidden and Plaid accounts are excluded, and that varying or blank account details render correctly when selection changes. Save a balance for an eligible closed account and verify the row has Account Status `Closed`.
 - Verify the Update Balance selector label with and without Account # and Institution, including a leading-zero or masked Account #. Confirm selecting the label submits the corresponding Account ID.
-- Verify the initial selections and blank Balance, then confirm a successful save retains the account and date and clears Balance. Verify selection changes display the loaded details without another server call.
+- Verify the initial selections and blank Balance, then save a balance for an earlier date. Confirm the dialog remains open, shows success, clears the selected account, details, and Balance, and resets Date to today in the workbook's time zone. Verify selection changes display the loaded details without another server call.
 - Verify that the picker allows today and earlier dates and disables later dates. Submit tomorrow's date directly to Apps Script and confirm it rejects the request without inserting a row. Exercise both boundaries with a browser time zone different from the workbook's time zone.
-- Open the dialog before midnight in the workbook's time zone and submit after midnight. Verify the selected date determines Date, Month, Week, and placement, while Date Added uses the new day and Time is numeric midnight.
+- Open the dialog before midnight in the workbook's time zone and submit after midnight. Verify the selected date determines Date, Month, Week, and placement, while Date Added uses the day of submission and Time is numeric midnight. Verify the dialog resets Date and the picker's maximum to the new day.
 - Save in an empty history, above the newest date, between dates, after the oldest date, and on a date that already has both a midnight and a later entry. Confirm one new row per successful submission, preserved order and owner cells, and correct placement through Tab Layout mappings.
+- Verify that the Balance History setup applies left alignment to the Time column and that a newly inserted row displays `12:00 AM` left aligned.
 - Verify signed and zero balances, missing fields, invalid dates and amounts, and an account whose Source no longer qualifies at submission. Confirm that preparation failures leave history untouched and a Sheets write failure reports uncertainty without retrying. Verify existing Plaid retrieval-time ordering in the shared writer.

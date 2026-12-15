@@ -1,0 +1,67 @@
+@use "shared";
+
+.manual-balance-update-dialog {
+  height: 100%;
+  padding: 1rem;
+
+  .manual-balance-update-form {
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+    gap: 1rem;
+  }
+
+  .manual-balance-update-details {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.65rem;
+    margin: 0;
+
+    > div {
+      display: grid;
+      grid-template-columns: minmax(7rem, 1fr) minmax(0, 1fr);
+      gap: 0.75rem;
+    }
+
+    dt {
+      font-weight: 600;
+    }
+
+    dd {
+      margin: 0;
+      overflow: hidden;
+      color: shared.$color-muted-text;
+      text-align: right;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  .manual-balance-update-form__inputs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+    margin-top: 0.5rem;
+  }
+
+  .manual-balance-update-form__actions {
+    gap: 0.5rem;
+    margin-top: auto;
+    padding-top: 0.5rem;
+
+    #status {
+      flex: 1;
+      font-size: 0.85rem;
+    }
+  }
+
+  @media (max-width: 420px) {
+    .manual-balance-update-form__inputs {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .manual-balance-update-form__actions {
+      flex-wrap: wrap;
+    }
+  }
+}

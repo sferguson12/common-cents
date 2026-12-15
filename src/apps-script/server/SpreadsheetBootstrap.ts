@@ -2,6 +2,7 @@
 function onOpen(): void {
   SpreadsheetApp.getUi()
     .createMenu("Common Cents")
+    .addItem("Update Balance…", "showManualBalanceDialog")
     .addItem("Add Transaction…", "showManualTransactionDialog")
     .addItem("Match Transactions…", "showTransactionMatchingDialog")
     .addItem("Import CSV…", "showCsvImportDialog")

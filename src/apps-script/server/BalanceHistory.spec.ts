@@ -37,7 +37,7 @@ type TestRange = {
 
 type BalanceResult = { status: "created" | "failed" | "uncertain"; message: string; id?: string };
 type BalanceInput =
-  | { kind: "manual"; accountId: string; balance: number }
+  | { kind: "manual"; accountId: string; balance: number; date: string }
   | { kind: "plaid"; accountId: string; balance: number; retrievedAt: Date };
 
 const balanceColumns = [
@@ -64,6 +64,8 @@ const accountColumns = [
   "type",
   "class",
   "closedDate",
+  "source",
+  "visibility",
 ];
 
 function makeSheet(name: string, rows: number, columns: number): TestSheet {
@@ -177,8 +179,8 @@ function makeEnvironment() {
     "Checking",
     "Asset",
     "",
-    "",
-    "",
+    "Manual",
+    "Show",
   ];
   accounts.values[2] = [
     "Closed Card",
@@ -188,8 +190,8 @@ function makeEnvironment() {
     "Credit",
     "Liability",
     46000,
-    "",
-    "",
+    "CSV",
+    "Show",
   ];
   history.values[0] = [...balanceColumns, "Owner note", "Extra"];
   const sheets: Record<string, TestSheet> = {
@@ -255,6 +257,10 @@ describe("Balance History", () => {
       definition.tab.columns.map((column: { widthPixels: number }) => column.widthPixels),
     ).toEqual([100, 100, 200, 100, 150, 150, 150, 100, 100, 100, 100, 100, 120, 100]);
     expect(
+      definition.tab.columns.find((column: { id: string }) => column.id === "time")
+        ?.horizontalAlignment,
+    ).toBe("left");
+    expect(
       definition.tab.columns
         .filter((column: { id: string }) =>
           [
@@ -285,7 +291,12 @@ describe("Balance History", () => {
       balance: 0,
       retrievedAt: new Date("2026-11-30T23:58:00.000Z"),
     });
-    const newer = record({ kind: "manual", accountId: "account-2", balance: -42.5 });
+    const newer = record({
+      kind: "manual",
+      accountId: "account-2",
+      balance: -42.5,
+      date: "2026-12-01",
+    });
 
     expect(older.status).toBe("created");
     expect(newer.status).toBe("created");
@@ -295,7 +306,7 @@ describe("Balance History", () => {
     expect(valueAt(history, 2, "accountStatus")).toBe("Closed");
     expect(valueAt(history, 2, "balance")).toBe(-42.5);
     expect(valueAt(history, 2, "date")).toBe(46357);
-    expect(valueAt(history, 2, "time")).toBeCloseTo((1 * 3600 + 2 * 60 + 3) / 86400);
+    expect(valueAt(history, 2, "time")).toBe(0);
     expect(valueAt(history, 2, "dateAdded")).toBe(46357);
     expect(valueAt(history, 2, "month")).toBe(46357);
     expect(valueAt(history, 2, "week")).toBe(46355);
@@ -356,7 +367,7 @@ describe("Balance History", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-12-02T10:00:00.000Z"));
     const { history, record } = makeEnvironment();
-    record({ kind: "manual", accountId: "account-1", balance: 80 });
+    record({ kind: "manual", accountId: "account-1", balance: 80, date: "2026-12-02" });
     record({
       kind: "plaid",
       accountId: "account-1",
@@ -371,13 +382,91 @@ describe("Balance History", () => {
     vi.useRealTimers();
   });
 
+  it("uses the entered manual date, midnight time, and submission date", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-15T16:20:00.000Z"));
+    const { history, record } = makeEnvironment();
+
+    const result = record({
+      kind: "manual",
+      accountId: "account-1",
+      balance: 123.45,
+      date: "2026-12-10",
+    });
+
+    expect(result.status).toBe("created");
+    expect(valueAt(history, 2, "date")).toBe(46366);
+    expect(valueAt(history, 2, "time")).toBe(0);
+    expect(valueAt(history, 2, "dateAdded")).toBe(46371);
+    expect(valueAt(history, 2, "month")).toBe(46357);
+    expect(valueAt(history, 2, "week")).toBe(46362);
+    vi.useRealTimers();
+  });
+
+  it("inserts a manual entry according to its entered date", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-15T16:20:00.000Z"));
+    const { history, record } = makeEnvironment();
+    record({
+      kind: "plaid",
+      accountId: "account-1",
+      balance: 110,
+      retrievedAt: new Date("2026-12-11T12:00:00.000Z"),
+    });
+    record({
+      kind: "plaid",
+      accountId: "account-1",
+      balance: 90,
+      retrievedAt: new Date("2026-12-09T12:00:00.000Z"),
+    });
+
+    record({
+      kind: "manual",
+      accountId: "account-1",
+      balance: 100,
+      date: "2026-12-10",
+    });
+
+    expect(history.insertBeforeCalls).toEqual([2, 3, 3]);
+    expect(valueAt(history, 2, "balance")).toBe(110);
+    expect(valueAt(history, 3, "balance")).toBe(100);
+    expect(valueAt(history, 3, "date")).toBe(46366);
+    expect(valueAt(history, 3, "time")).toBe(0);
+    expect(valueAt(history, 3, "dateAdded")).toBe(46371);
+    expect(valueAt(history, 4, "balance")).toBe(90);
+    vi.useRealTimers();
+  });
+
+  it("does not record a manual balance for a hidden or Plaid account", () => {
+    const { accounts, history, record, uuid } = makeEnvironment();
+    accounts.values[1][7] = "Plaid";
+
+    expect(
+      record({ kind: "manual", accountId: "account-1", balance: 10, date: "2026-12-01" }),
+    ).toMatchObject({ status: "failed", message: expect.stringContaining("Manual or CSV") });
+    accounts.values[1][7] = "Manual";
+    accounts.values[1][8] = "Hide";
+    expect(
+      record({ kind: "manual", accountId: "account-1", balance: 10, date: "2026-12-01" }),
+    ).toMatchObject({ status: "failed", message: expect.stringContaining("visible") });
+    expect(history.insertBeforeCalls).toEqual([]);
+    expect(uuid).not.toHaveBeenCalled();
+  });
+
   it("does not insert a row for an unknown account or unusable amount", () => {
     const { history, record, uuid } = makeEnvironment();
 
-    expect(record({ kind: "manual", accountId: "missing", balance: 10 }).status).toBe("failed");
-    expect(record({ kind: "manual", accountId: "account-1", balance: Number.NaN }).status).toBe(
-      "failed",
-    );
+    expect(
+      record({ kind: "manual", accountId: "missing", balance: 10, date: "2026-12-01" }).status,
+    ).toBe("failed");
+    expect(
+      record({
+        kind: "manual",
+        accountId: "account-1",
+        balance: Number.NaN,
+        date: "2026-12-01",
+      }).status,
+    ).toBe("failed");
     expect(history.insertBeforeCalls).toEqual([]);
     expect(history.rowCount).toBe(4);
     expect(uuid).not.toHaveBeenCalled();
@@ -389,7 +478,9 @@ describe("Balance History", () => {
       throw new Error("Sheets write failed");
     };
 
-    expect(record({ kind: "manual", accountId: "account-1", balance: 10 })).toMatchObject({
+    expect(
+      record({ kind: "manual", accountId: "account-1", balance: 10, date: "2026-12-01" }),
+    ).toMatchObject({
       status: "uncertain",
       message: expect.stringContaining("may have completed"),
     });

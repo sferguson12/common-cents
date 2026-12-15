@@ -18,7 +18,7 @@
         "header": "Time",
         "ownership": "application",
         "widthPixels": 100,
-        "horizontalAlignment": "right",
+        "horizontalAlignment": "left",
         "numberFormat": "h:mm AM/PM"
       },
       {

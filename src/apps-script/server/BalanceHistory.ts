@@ -2,6 +2,7 @@ type ManualBalanceHistoryInput = {
   kind: "manual";
   accountId: string;
   balance: number;
+  date: string;
 };
 
 type PlaidBalanceHistoryInput = {
@@ -23,6 +24,8 @@ type BalanceHistoryAccount = {
   type: string;
   class: string;
   closedDate: string | number | Date;
+  source: string;
+  visibility: string;
 };
 type BalanceHistoryTimestamp = { date: number; time: number };
 
@@ -51,12 +54,17 @@ const BALANCE_HISTORY_ACCOUNT_COLUMNS = [
   "type",
   "class",
   "closedDate",
+  "source",
+  "visibility",
 ];
 const BALANCE_HISTORY_DAY_MILLISECONDS = 86_400_000;
 const BALANCE_HISTORY_SHEETS_EPOCH = Date.UTC(1899, 11, 30);
 
 // oxlint-disable-next-line no-unused-vars -- Called by manual and Plaid balance workflows.
-function recordBalanceHistory_(input: BalanceHistoryInput): BalanceHistoryResult {
+function recordBalanceHistory_(
+  input: BalanceHistoryInput,
+  submittedAt?: Date,
+): BalanceHistoryResult {
   let writeStarted = false;
   try {
     validateBalanceHistoryInput_(input);
@@ -68,11 +76,15 @@ function recordBalanceHistory_(input: BalanceHistoryInput): BalanceHistoryResult
     ]);
     const account = findBalanceHistoryAccount_(tabs.accounts, input.accountId);
     if (!account) throw new Error("The selected account could not be found.");
+    if (input.kind === "manual") validateManualBalanceAccount_(account);
 
-    const recordedAt = new Date();
+    const recordedAt = submittedAt ?? new Date();
     const balanceAt = input.kind === "plaid" ? input.retrievedAt : recordedAt;
     const timezone = spreadsheet.getSpreadsheetTimeZone();
-    const balanceTimestamp = balanceHistoryTimestamp_(balanceAt, timezone);
+    const balanceTimestamp =
+      input.kind === "plaid"
+        ? balanceHistoryTimestamp_(balanceAt, timezone)
+        : balanceHistoryManualTimestamp_(input.date);
     const addedTimestamp = balanceHistoryTimestamp_(recordedAt, timezone);
     const values = createBalanceHistoryValues_(input, account, balanceTimestamp, addedTimestamp);
     const insertionRow = findBalanceHistoryInsertionRow_(
@@ -136,6 +148,29 @@ function findBalanceHistoryAccount_(
     type: balanceHistoryText_(row.type),
     class: balanceHistoryText_(row.class),
     closedDate: row.closedDate as string | number | Date,
+    source: balanceHistoryText_(row.source),
+    visibility: balanceHistoryText_(row.visibility),
+  };
+}
+
+function validateManualBalanceAccount_(account: BalanceHistoryAccount): void {
+  if (account.source !== "Manual" && account.source !== "CSV") {
+    throw new Error("Select an account with a Manual or CSV source.");
+  }
+  if (account.visibility !== "Show") {
+    throw new Error("The selected account is not visible.");
+  }
+}
+
+function balanceHistoryManualTimestamp_(date: string): BalanceHistoryTimestamp {
+  const [year, month, day] = date.split("-").map(Number);
+  const calendarDate = new Date(0);
+  calendarDate.setUTCHours(0, 0, 0, 0);
+  calendarDate.setUTCFullYear(year, month - 1, day);
+  return {
+    date:
+      (calendarDate.getTime() - BALANCE_HISTORY_SHEETS_EPOCH) / BALANCE_HISTORY_DAY_MILLISECONDS,
+    time: 0,
   };
 }
 
