@@ -28,10 +28,8 @@ describe("workbook definition reports", () => {
           id: "balances",
           name: "Balances",
           rows: 100,
-          columns: 12,
-          internalSheets: [
-            { id: "balances-calc", name: "Calc - Balances", rows: 1000, columns: 12 },
-          ],
+          columns: 9,
+          internalSheets: [{ id: "calc-balances", name: "Calc:Balances", rows: 1000, columns: 14 }],
         },
       ],
       settings: [],

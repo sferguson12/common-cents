@@ -25,7 +25,7 @@ function sumFlaggedBalanceTransactions_(rows: BalanceAdjustmentInput[][]): Array
 }
 
 // Apps Script custom functions must be globally callable from a spreadsheet cell.
-// oxlint-disable-next-line no-unused-vars -- Called by a formula in Calc - Balances.
+// oxlint-disable-next-line no-unused-vars -- Called by a formula in Calc:Balances.
 function BALANCE_ADJUSTMENTS(rows: BalanceAdjustmentInput[][]): Array<[string, number]> {
   return sumFlaggedBalanceTransactions_(rows);
 }

@@ -1,17 +1,5 @@
 Balances:
 
-- Green bar needs white text
-- Gridlines should be disabled
-- Blank row between Assetts/Liabilities and groups
-- Grouping is not working
-- No header freezing
-- Delete unused columns
-- Use our colors and font
-- Use colon-delimiters in calc sheet names
-- Have sheet id mirror sheet name (calc-balances, not balances-calc)
-- Calc sheets should still use the correct font and header formatting
-- Subtotals in bold
-
 Large:
 Balance history and current account balance support with projected balances
 Monthly statement reconciliation
@@ -22,6 +10,7 @@ Holdings for investment accounts
 Store webhook events in Firebase with a short expiry
 
 Details:
+Vertical padding in all header rows
 Confirm CD defines as an Asset class on the Account Types table on bootstrap
 Set color codes on tabs - daily-use, configuration, do not touch
 Can we store all durable auth tokens in one secret to save cost?

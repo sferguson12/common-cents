@@ -26,7 +26,10 @@ const ensureTab = serverGlobals.ensureTab_ as (
     createdTabs: string[];
     fresh: boolean;
   },
-  spreadsheet: { insertSheet: (name: string) => ReturnType<typeof makeSheet> },
+  spreadsheet: {
+    getSheetByName: (name: string) => ReturnType<typeof makeSheet> | null;
+    insertSheet: (name: string) => ReturnType<typeof makeSheet>;
+  },
 ) => ReturnType<typeof makeSheet>;
 const ensureReportSheets = serverGlobals.ensureReportSheets_ as (
   report: {
@@ -40,7 +43,10 @@ const ensureReportSheets = serverGlobals.ensureReportSheets_ as (
     sheets: Record<string, ReturnType<typeof makeSheet> | null>;
     createdTabs: string[];
   },
-  spreadsheet: { insertSheet: (name: string) => ReturnType<typeof makeSheet> },
+  spreadsheet: {
+    getSheetByName: (name: string) => ReturnType<typeof makeSheet> | null;
+    insertSheet: (name: string) => ReturnType<typeof makeSheet>;
+  },
 ) => void;
 
 function makeSheet(initialRows: number, columns: number) {
@@ -67,8 +73,9 @@ describe("bootstrap Tabs operation", () => {
   it("creates report and hidden calculation sheet without table columns or mappings", () => {
     const report = makeSheet(1, 1);
     const calculation = makeSheet(1, 1);
-    const plan = { sheets: { balances: null, "balances-calc": null }, createdTabs: [] };
+    const plan = { sheets: { balances: null, "calc-balances": null }, createdTabs: [] };
     const spreadsheet = {
+      getSheetByName: vi.fn(() => null),
       insertSheet: vi.fn((name: string) => (name === "Balances" ? report : calculation)),
     };
 
@@ -77,24 +84,66 @@ describe("bootstrap Tabs operation", () => {
         id: "balances",
         name: "Balances",
         rows: 100,
-        columns: 12,
-        internalSheets: [{ id: "balances-calc", name: "Calc - Balances", rows: 1000, columns: 12 }],
+        columns: 9,
+        internalSheets: [{ id: "calc-balances", name: "Calc:Balances", rows: 1000, columns: 14 }],
       },
       plan,
       spreadsheet,
     );
 
-    expect(spreadsheet.insertSheet.mock.calls).toEqual([["Balances"], ["Calc - Balances"]]);
-    expect(plan.createdTabs).toEqual(["balances", "balances-calc"]);
+    expect(spreadsheet.insertSheet.mock.calls).toEqual([["Balances"], ["Calc:Balances"]]);
+    expect(plan.createdTabs).toEqual(["balances", "calc-balances"]);
     expect(plan.sheets.balances).toBe(report);
-    expect(plan.sheets["balances-calc"]).toBe(calculation);
+    expect(plan.sheets["calc-balances"]).toBe(calculation);
     expect(calculation.hideSheet).toHaveBeenCalledOnce();
+  });
+
+  it("removes report columns beyond the configured layout", () => {
+    const report = makeSheet(110, 12);
+    const plan = { sheets: { balances: report }, createdTabs: [] };
+
+    ensureReportSheets(
+      { id: "balances", name: "Balances", rows: 110, columns: 9, internalSheets: [] },
+      plan,
+      { getSheetByName: vi.fn(() => null), insertSheet: vi.fn() },
+    );
+
+    expect(report.deleteColumns).toHaveBeenCalledWith(10, 3);
+  });
+
+  it("reuses named report sheets when bootstrap state has been cleared", () => {
+    const report = makeSheet(110, 9);
+    const calculation = makeSheet(1000, 14);
+    const plan = { sheets: { balances: null, "calc-balances": null }, createdTabs: [] };
+    const spreadsheet = {
+      getSheetByName: vi.fn((name: string) =>
+        name === "Balances" ? report : name === "Calc:Balances" ? calculation : null,
+      ),
+      insertSheet: vi.fn(),
+    };
+
+    ensureReportSheets(
+      {
+        id: "balances",
+        name: "Balances",
+        rows: 110,
+        columns: 9,
+        internalSheets: [{ id: "calc-balances", name: "Calc:Balances", rows: 1000, columns: 14 }],
+      },
+      plan,
+      spreadsheet,
+    );
+
+    expect(spreadsheet.getSheetByName.mock.calls).toEqual([["Balances"], ["Calc:Balances"]]);
+    expect(spreadsheet.insertSheet).not.toHaveBeenCalled();
+    expect(plan.createdTabs).toEqual([]);
+    expect(plan.sheets).toEqual({ balances: report, "calc-balances": calculation });
   });
 
   it("uses the configured initial row count when creating a tab", () => {
     const sheet = makeSheet(1000, 1);
     const plan = { sheets: { accounts: null }, createdTabs: [], fresh: false };
-    const spreadsheet = { insertSheet: vi.fn(() => sheet) };
+    const spreadsheet = { getSheetByName: vi.fn(() => null), insertSheet: vi.fn(() => sheet) };
 
     ensureTab(
       {
@@ -111,6 +160,31 @@ describe("bootstrap Tabs operation", () => {
     expect(sheet.getMaxRows()).toBe(51);
   });
 
+  it("reuses a named table sheet when bootstrap state has been cleared", () => {
+    const sheet = makeSheet(51, 1);
+    const plan = { sheets: { accounts: null }, createdTabs: [], fresh: true };
+    const spreadsheet = {
+      getSheetByName: vi.fn((name: string) => (name === "Accounts" ? sheet : null)),
+      insertSheet: vi.fn(),
+    };
+
+    const result = ensureTab(
+      {
+        id: "accounts",
+        name: "Accounts",
+        initialDataRows: 50,
+        columns: [{ id: "name", header: "Name" }],
+      },
+      plan,
+      spreadsheet,
+    );
+
+    expect(result).toBe(sheet);
+    expect(spreadsheet.getSheetByName).toHaveBeenCalledWith("Accounts");
+    expect(spreadsheet.insertSheet).not.toHaveBeenCalled();
+    expect(plan.createdTabs).toEqual([]);
+  });
+
   it("does not resize an existing tab to its configured initial row count", () => {
     const sheet = makeSheet(20, 1);
     const plan = { sheets: { accounts: sheet }, createdTabs: [], fresh: false };
@@ -123,7 +197,7 @@ describe("bootstrap Tabs operation", () => {
         columns: [{ id: "name", header: "Name" }],
       },
       plan,
-      { insertSheet: vi.fn() },
+      { getSheetByName: vi.fn(() => null), insertSheet: vi.fn() },
     );
 
     expect(sheet.getMaxRows()).toBe(20);

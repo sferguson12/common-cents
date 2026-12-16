@@ -21,11 +21,14 @@ function ensureTab_(
 ): GoogleAppsScript.Spreadsheet.Sheet {
   let sheet = plan.sheets[tab.id];
   if (!sheet) {
-    sheet = spreadsheet.insertSheet(tab.name);
-    const extraColumns = sheet.getMaxColumns() - tab.columns.length;
-    if (extraColumns > 0) sheet.deleteColumns(tab.columns.length + 1, extraColumns);
+    sheet = spreadsheet.getSheetByName(tab.name);
+    if (!sheet) {
+      sheet = spreadsheet.insertSheet(tab.name);
+      const extraColumns = sheet.getMaxColumns() - tab.columns.length;
+      if (extraColumns > 0) sheet.deleteColumns(tab.columns.length + 1, extraColumns);
+      plan.createdTabs.push(tab.id);
+    }
     plan.sheets[tab.id] = sheet;
-    plan.createdTabs.push(tab.id);
   }
 
   if (plan.createdTabs.includes(tab.id)) {
@@ -62,13 +65,17 @@ function ensureReportSheets_(
   ]) {
     let sheet = plan.sheets[internal.id];
     if (!sheet) {
-      sheet = spreadsheet.insertSheet(internal.name);
+      sheet = spreadsheet.getSheetByName(internal.name);
+      if (!sheet) {
+        sheet = spreadsheet.insertSheet(internal.name);
+        plan.createdTabs.push(internal.id);
+        ensureInitialGrid_(sheet, internal.rows, internal.columns);
+      }
       plan.sheets[internal.id] = sheet;
-      plan.createdTabs.push(internal.id);
-      ensureInitialGrid_(sheet, internal.rows, internal.columns);
-    } else {
-      ensureGrid_(sheet, sheet.getMaxRows(), internal.columns);
     }
+    ensureGrid_(sheet, sheet.getMaxRows(), internal.columns);
+    const extraColumns = sheet.getMaxColumns() - internal.columns;
+    if (extraColumns > 0) sheet.deleteColumns(internal.columns + 1, extraColumns);
     if (internal.hidden) sheet.hideSheet();
   }
 }

@@ -14,7 +14,7 @@ The split keeps the report's presentation and calculations separate from the sou
 
 ## Where report definitions live
 
-Table definitions live in `src/apps-script/server/config/tabs/`. Report definitions live in `src/apps-script/server/config/reports/`, one JSON file per report. For example, `balances-definition.json` declares the **Balances** report and its **Calc - Balances** internal sheet.
+Table definitions live in `src/apps-script/server/config/tabs/`. Report definitions live in `src/apps-script/server/config/reports/`, one JSON file per report. For example, `balances-definition.json` declares the **Balances** report and its **Calc:Balances** internal sheet, with the ID `calc-balances`.
 
 `src/apps-script/server/config/workbook-definition.json` is the manifest. It lists report definition IDs in `reportDefinitions` and gives the visible report its position in `tabOrder`. The build script validates the manifest and definitions, then assembles them into the workbook definition embedded in Apps Script. The workbook schema defines reports separately from tables.
 
@@ -26,21 +26,25 @@ The report JSON is intentionally small. It does not contain formulas, cell styli
 
 `ensureReportSheets_` creates the visible report and its declared internal sheets. It gives the internal sheets their configured grid size and hides them. Unlike table setup, this step does not create headers or column mappings in **Tab Layout**.
 
+When bootstrap state is empty, setup looks for each configured sheet by its configured name before inserting it. Existing sheets are reused, and only missing sheets are created. This allows the owner to clear bootstrap state, remove selected report sheets, and initialize again without trying to duplicate the other managed tabs. A report's formulas and presentation are installed when its visible sheet is created.
+
 Report-specific setup is kept in its own bootstrap function. For Balances, `installBalancesReport_` writes the helper headings and formulas, the report's headings and formulas, number formats, conditional formatting, and column widths. The grouped panel formulas produce both group subtotal rows and account rows.
 
 ## Balances as the example
 
-The visible **Balances** sheet contains the Net Worth row and separate Assets and Liabilities panels. Its report formulas read the calculation sheet through ordinary references because those helper ranges have a fixed layout.
+The visible **Balances** sheet contains the Net Worth row and separate Assets and Liabilities panels. Its report formulas read the calculation sheet through ordinary references because those helper ranges have a fixed layout. The Net Worth values sit at the far right of the green bar. The panels use columns A:D and F:I, leaving E as the center gap. Each group heading includes its subtotal; account rows stay together, with a spacer after each group. The visible sheet uses the workbook font and color scheme, hides gridlines, leaves blank rows between major headings and group sections, and has no frozen rows or columns beyond the report layout.
 
-The hidden **Calc - Balances** sheet currently contains three calculation areas:
+The hidden **Calc:Balances** sheet currently contains three calculation areas:
 
-| Range | Purpose |
-| --- | --- |
-| A:G | One row per shown account with balance history: account identity, class, group, last balance date, current balance, and projected balance |
-| J:L | Transaction rows used to calculate flagged amounts |
-| M:N | Flagged transaction totals by account ID |
+| Range | Purpose                                                                                                                                   |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| A:G   | One row per shown account with balance history: account identity, class, group, last balance date, current balance, and projected balance |
+| J:L   | Transaction rows used to calculate flagged amounts                                                                                        |
+| M:N   | Flagged transaction totals by account ID                                                                                                  |
 
 The calculation formulas use `COLUMN_REF` to read logical columns from **Accounts**, **Balance History**, and **Transactions**. This lets them follow the existing **Tab Layout** mappings when source columns move. Report formulas then use the fixed helper ranges to calculate class totals and display rows by group.
+
+The helper retains the actual balance-history date. The visible report turns it into a relative age: **today**, **1 day ago**, or **N days ago**. This keeps the source date available for calculations and inspection while making the report easier to scan.
 
 The Apps Script function `BALANCE_ADJUSTMENTS` is callable from a Sheets formula. It receives the helper's Account ID, Amount, and Metadata cells, parses transaction metadata, and totals amounts whose `flaggedForMatching` property is the boolean `true`. Passing the cells as formula inputs lets Sheets recalculate the result when those inputs change. The function itself does not read the spreadsheet or call external services.
 
@@ -52,7 +56,7 @@ Follow the existing split between workbook configuration and report behavior:
 2. Add the ID to `reportDefinitions` in the workbook manifest and place it once in `tabOrder`.
 3. Add a feature-specific bootstrap function that writes the report layout, formulas, formats, and any helper-sheet formulas. Register that function in `SpreadsheetBootstrapEngine.ts`.
 4. If a Sheets formula needs Apps Script logic, put that callable runtime function in a separate server TypeScript file. Keep formula construction and sheet installation in the report bootstrap file.
-5. Give calculation sheets names that identify their report: `Calc - <Report>`; if a report needs multiple helpers, use `Calc - <Report> - <purpose>`. They are declared as internal sheets, hidden, and omitted from **Tab Layout**.
+5. Give calculation sheets IDs and names that identify their report: `calc-<report>` and `Calc:<Report>`; if a report needs multiple helpers, add a short purpose after the colon, such as `Calc:<Report>:<purpose>`. They are declared as internal sheets, hidden, and omitted from **Tab Layout**.
 6. Add colocated tests for report formula construction and bootstrap behavior. Run `npm test` after implementation changes.
 
 There is no generic report-layout engine. Each report owns its specific formulas and presentation while sharing workbook setup, sheet creation, logical source-column lookup, and other existing utilities where they fit.
