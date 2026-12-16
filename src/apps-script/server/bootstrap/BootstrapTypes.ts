@@ -16,6 +16,19 @@ type WorkbookTabDefinition = {
   seedRows?: Array<{ key: string; values: Record<string, string | number | boolean | null> }>;
   presentation?: Partial<WorkbookPresentation>;
 };
+type WorkbookReportDefinition = {
+  id: string;
+  name: string;
+  rows: number;
+  columns: number;
+  internalSheets: WorkbookInternalSheetDefinition[];
+};
+type WorkbookInternalSheetDefinition = {
+  id: string;
+  name: string;
+  rows: number;
+  columns: number;
+};
 type WorkbookPresentation = {
   fontFamily: string;
   fontSize: number;
@@ -69,6 +82,7 @@ type WorkbookDefinition = {
   presentation: WorkbookPresentation;
   tabOrder: string[];
   tabs: WorkbookTabDefinition[];
+  reports?: WorkbookReportDefinition[];
   settings: WorkbookSettingDefinition[];
   formulas?: WorkbookFormulaDefinition[];
   validations?: WorkbookValidationDefinition[];

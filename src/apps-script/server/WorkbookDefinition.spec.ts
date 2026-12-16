@@ -1,0 +1,43 @@
+import { readFileSync } from "node:fs";
+import Ajv from "ajv";
+import { describe, expect, it } from "vitest";
+
+const schema = JSON.parse(
+  readFileSync(new URL("./schema/workbook-definition.schema.json", import.meta.url), "utf8"),
+);
+
+describe("workbook definition reports", () => {
+  it("accepts a report with an internal helper sheet and no Tab Layout columns", () => {
+    const definition = {
+      formatVersion: 1,
+      revision: "report-1",
+      presentation: {
+        fontFamily: "Overpass",
+        fontSize: 10,
+        textColor: "#1F2937",
+        headerBackground: "#164E63",
+        headerTextColor: "#FFFFFF",
+        rowColors: ["#FFFFFF", "#F1F5F9"],
+        frozenHeaderRows: 0,
+        bandedRows: false,
+      },
+      tabOrder: ["balances", "balance-history"],
+      tabs: [{ id: "balance-history", name: "Balance History", initialDataRows: 10, columns: [] }],
+      reports: [
+        {
+          id: "balances",
+          name: "Balances",
+          rows: 100,
+          columns: 12,
+          internalSheets: [
+            { id: "balances-calc", name: "Calc - Balances", rows: 1000, columns: 12 },
+          ],
+        },
+      ],
+      settings: [],
+    };
+
+    const validate = new Ajv({ allErrors: true, strict: false }).compile(schema);
+    expect(validate(definition), JSON.stringify(validate.errors)).toBe(true);
+  });
+});

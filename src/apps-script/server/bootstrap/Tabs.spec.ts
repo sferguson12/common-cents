@@ -28,6 +28,20 @@ const ensureTab = serverGlobals.ensureTab_ as (
   },
   spreadsheet: { insertSheet: (name: string) => ReturnType<typeof makeSheet> },
 ) => ReturnType<typeof makeSheet>;
+const ensureReportSheets = serverGlobals.ensureReportSheets_ as (
+  report: {
+    id: string;
+    name: string;
+    rows: number;
+    columns: number;
+    internalSheets: Array<{ id: string; name: string; rows: number; columns: number }>;
+  },
+  plan: {
+    sheets: Record<string, ReturnType<typeof makeSheet> | null>;
+    createdTabs: string[];
+  },
+  spreadsheet: { insertSheet: (name: string) => ReturnType<typeof makeSheet> },
+) => void;
 
 function makeSheet(initialRows: number, columns: number) {
   let rows = initialRows;
@@ -45,10 +59,38 @@ function makeSheet(initialRows: number, columns: number) {
     insertColumnsAfter: vi.fn(),
     deleteColumns: vi.fn(),
     getRange: () => headerRange,
+    hideSheet: vi.fn(),
   };
 }
 
 describe("bootstrap Tabs operation", () => {
+  it("creates report and hidden calculation sheet without table columns or mappings", () => {
+    const report = makeSheet(1, 1);
+    const calculation = makeSheet(1, 1);
+    const plan = { sheets: { balances: null, "balances-calc": null }, createdTabs: [] };
+    const spreadsheet = {
+      insertSheet: vi.fn((name: string) => (name === "Balances" ? report : calculation)),
+    };
+
+    ensureReportSheets(
+      {
+        id: "balances",
+        name: "Balances",
+        rows: 100,
+        columns: 12,
+        internalSheets: [{ id: "balances-calc", name: "Calc - Balances", rows: 1000, columns: 12 }],
+      },
+      plan,
+      spreadsheet,
+    );
+
+    expect(spreadsheet.insertSheet.mock.calls).toEqual([["Balances"], ["Calc - Balances"]]);
+    expect(plan.createdTabs).toEqual(["balances", "balances-calc"]);
+    expect(plan.sheets.balances).toBe(report);
+    expect(plan.sheets["balances-calc"]).toBe(calculation);
+    expect(calculation.hideSheet).toHaveBeenCalledOnce();
+  });
+
   it("uses the configured initial row count when creating a tab", () => {
     const sheet = makeSheet(1000, 1);
     const plan = { sheets: { accounts: null }, createdTabs: [], fresh: false };

@@ -29,6 +29,12 @@
         "$ref": "#/$defs/tab"
       }
     },
+    "reports": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/report"
+      }
+    },
     "settings": {
       "type": "array",
       "items": {
@@ -177,6 +183,32 @@
         "presentation": {
           "$ref": "#/$defs/presentationOverride"
         }
+      }
+    },
+    "report": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "rows", "columns", "internalSheets"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "name": { "type": "string", "minLength": 1 },
+        "rows": { "type": "integer", "minimum": 1 },
+        "columns": { "type": "integer", "minimum": 1 },
+        "internalSheets": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/internalSheet" }
+        }
+      }
+    },
+    "internalSheet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "rows", "columns"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "name": { "type": "string", "minLength": 1 },
+        "rows": { "type": "integer", "minimum": 1 },
+        "columns": { "type": "integer", "minimum": 1 }
       }
     },
     "presentationOverride": {

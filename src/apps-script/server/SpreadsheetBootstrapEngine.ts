@@ -30,6 +30,11 @@ function runSpreadsheetBootstrap_(
       const sheet = ensureTab_(tab, plan, spreadsheet);
       ensureTabColumns_(tab, sheet, plan);
     }
+    for (const report of definition.reports ?? []) {
+      activeTab = report.name;
+      activeOperation = "report and calculation sheets";
+      ensureReportSheets_(report, plan, spreadsheet);
+    }
 
     activeTab = "Settings";
     activeOperation = "setting definitions";
@@ -59,6 +64,7 @@ function runSpreadsheetBootstrap_(
     activeOperation = "formula installation";
     reportProgress?.("Installing workbook formulas…");
     installFormulas_(definition, plan);
+    installBalancesReport_(definition, plan);
 
     activeOperation = "validation installation";
     reportProgress?.("Applying validation rules…");
@@ -84,7 +90,7 @@ function runSpreadsheetBootstrap_(
     activeOperation = "completion record";
     reportProgress?.("Recording setup completion…");
     plan.record.tabs = Object.fromEntries(
-      definition.tabs.map((tab) => [tab.id, { sheetId: plan.sheets[tab.id]!.getSheetId() }]),
+      Object.entries(plan.sheets).map(([id, sheet]) => [id, { sheetId: sheet!.getSheetId() }]),
     );
     plan.record.revision = definition.revision;
     saveColumnSchemaHashes_(definition, plan);
@@ -95,7 +101,10 @@ function runSpreadsheetBootstrap_(
       message: plan.fresh
         ? "Spreadsheet initialization completed."
         : "Spreadsheet update completed.",
-      tabs: definition.tabs.map((tab) => tab.name),
+      tabs: [
+        ...definition.tabs.map((tab) => tab.name),
+        ...(definition.reports ?? []).map((report) => report.name),
+      ],
     };
   } catch (error) {
     const detail = error instanceof Error ? error.message : "operation failed";

@@ -1,0 +1,191 @@
+const BALANCES_CALC_HEADERS = [
+  "Account ID",
+  "Account",
+  "Class",
+  "Group",
+  "Updated",
+  "Current Balance",
+  "Projected Balance",
+];
+
+// oxlint-disable-next-line no-unused-vars -- Called during initial report installation.
+function installBalancesReport_(definition: WorkbookDefinition, plan: WorkbookPlan): void {
+  const report = definition.reports?.find((item) => item.id === "balances");
+  if (!report || !plan.createdTabs.includes(report.id)) return;
+  const reportSheet = plan.sheets[report.id]!;
+  const calculationSheet = plan.sheets[report.internalSheets[0].id]!;
+  calculationSheet
+    .getRange(1, 1, 1, BALANCES_CALC_HEADERS.length)
+    .setValues([BALANCES_CALC_HEADERS]);
+  calculationSheet.getRange(1, 10, 1, 3).setValues([["Account ID", "Amount", "Metadata"]]);
+  calculationSheet.getRange(1, 13, 1, 2).setValues([["Account ID", "Flagged Amount"]]);
+
+  const accounts = 'COLUMN_REF("accounts","accountId")';
+  const names = 'COLUMN_REF("accounts","name")';
+  const classes = 'COLUMN_REF("accounts","class")';
+  const groups = 'COLUMN_REF("accounts","group")';
+  const visibility = 'COLUMN_REF("accounts","visibility")';
+  const accountSources = 'COLUMN_REF("accounts","source")';
+  const historyIds = 'COLUMN_REF("balance-history","accountId")';
+  const historyDates = 'COLUMN_REF("balance-history","date")';
+  const historyBalances = 'COLUMN_REF("balance-history","balance")';
+  const transactions = 'COLUMN_REF("transactions","accountId")';
+  const transactionSources = 'COLUMN_REF("transactions","source")';
+  const amounts = 'COLUMN_REF("transactions","amount")';
+  const metadata = 'COLUMN_REF("transactions","metadata")';
+  calculationSheet
+    .getRange("J2")
+    .setFormula(
+      balancesTransactionRowsFormula_(
+        transactions,
+        amounts,
+        metadata,
+        transactionSources,
+        accounts,
+        accountSources,
+        visibility,
+      ),
+    );
+  calculationSheet.getRange("M2").setFormula(balancesTransactionAdjustmentFormula_());
+  calculationSheet
+    .getRange("A2")
+    .setFormula(
+      balancesAccountCalculationFormula_(
+        accounts,
+        names,
+        classes,
+        groups,
+        visibility,
+        accountSources,
+        historyIds,
+        historyDates,
+        historyBalances,
+      ),
+    );
+
+  const data = "'Calc - Balances'!A2:G";
+  const write = (cell: string, value: string) => reportSheet.getRange(cell).setValue(value);
+  write("A1", "NET WORTH");
+  write("B1", "Current Balance");
+  write("D1", "Projected Balance");
+  reportSheet.getRange("C1").setFormula("=C3-H3");
+  reportSheet.getRange("E1").setFormula("=D3-I3");
+  write("A3", "ASSETS");
+  write("F3", "LIABILITIES");
+  reportSheet
+    .getRange("C3")
+    .setFormula("=SUMIF('Calc - Balances'!C2:C,\"Asset\",'Calc - Balances'!F2:F)");
+  reportSheet
+    .getRange("D3")
+    .setFormula("=SUMIF('Calc - Balances'!C2:C,\"Asset\",'Calc - Balances'!G2:G)");
+  reportSheet
+    .getRange("H3")
+    .setFormula("=SUMIF('Calc - Balances'!C2:C,\"Liability\",'Calc - Balances'!F2:F)");
+  reportSheet
+    .getRange("I3")
+    .setFormula("=SUMIF('Calc - Balances'!C2:C,\"Liability\",'Calc - Balances'!G2:G)");
+  reportSheet
+    .getRange("A4:D4")
+    .setValues([["Account", "Updated", "Current Balance", "Projected Balance"]]);
+  reportSheet
+    .getRange("F4:I4")
+    .setValues([["Account", "Updated", "Current Balance", "Projected Balance"]]);
+  reportSheet.getRange("A5").setFormula(groupedBalancePanelFormula_(data, "Asset"));
+  reportSheet.getRange("F5").setFormula(groupedBalancePanelFormula_(data, "Liability"));
+  reportSheet.getRange("C1:E1").setNumberFormat("$#,##0.00;-$#,##0.00");
+  reportSheet.getRange("C3:D3").setNumberFormat("$#,##0.00;-$#,##0.00");
+  reportSheet.getRange("H3:I3").setNumberFormat("$#,##0.00;-$#,##0.00");
+  reportSheet.getRange("C5:D").setNumberFormat("$#,##0.00;-$#,##0.00");
+  reportSheet.getRange("H5:I").setNumberFormat("$#,##0.00;-$#,##0.00");
+  reportSheet.getRange("B5:B").setNumberFormat("yyyy-mm-dd");
+  reportSheet.getRange("G5:G").setNumberFormat("yyyy-mm-dd");
+  reportSheet.setColumnWidths(1, 9, 140);
+  reportSheet.setFrozenRows(4);
+  reportSheet.getRange("A1:I1").setBackground("#65C466").setFontWeight("bold");
+  reportSheet
+    .getRange("A3:I3")
+    .setBackground("#58677C")
+    .setFontColor("#FFFFFF")
+    .setFontWeight("bold");
+  reportSheet
+    .getRange("A4:D4")
+    .setBackground("#1681FF")
+    .setFontColor("#FFFFFF")
+    .setFontWeight("bold");
+  reportSheet
+    .getRange("F4:I4")
+    .setBackground("#1681FF")
+    .setFontColor("#FFFFFF")
+    .setFontWeight("bold");
+  const groupRule = SpreadsheetApp.newConditionalFormatRule()
+    .whenFormulaSatisfied('=AND($A5<>"",$B5="")')
+    .setBackground("#1681FF")
+    .setFontColor("#FFFFFF")
+    .setRanges([reportSheet.getRange(5, 1, reportSheet.getMaxRows() - 4, 4)])
+    .build();
+  const liabilityGroupRule = SpreadsheetApp.newConditionalFormatRule()
+    .whenFormulaSatisfied('=AND($F5<>"",$G5="")')
+    .setBackground("#1681FF")
+    .setFontColor("#FFFFFF")
+    .setRanges([reportSheet.getRange(5, 6, reportSheet.getMaxRows() - 4, 4)])
+    .build();
+  reportSheet.setConditionalFormatRules([groupRule, liabilityGroupRule]);
+}
+
+function groupedBalancePanelFormula_(data: string, className: "Asset" | "Liability"): string {
+  return (
+    `=IF(SUMPRODUCT(--ISERROR(${data}))>0,NA(),IF(COUNTIF(CHOOSECOLS(${data},3),"${className}")=0,"",LET(all,${data},rows,FILTER(CHOOSECOLS(all,2,5,6,7,4),CHOOSECOLS(all,3)="${className}"),` +
+    `groups,SORT(UNIQUE(CHOOSECOLS(rows,5))),` +
+    `groupRows,HSTACK(groups,IF(groups<>"","",""),` +
+    `MAP(groups,LAMBDA(g,SUM(FILTER(CHOOSECOLS(rows,3),CHOOSECOLS(rows,5)=g)))),` +
+    `MAP(groups,LAMBDA(g,SUM(FILTER(CHOOSECOLS(rows,4),CHOOSECOLS(rows,5)=g)))),groups,IF(groups<>"",0,0)),` +
+    `accountRows,HSTACK(CHOOSECOLS(rows,1,2,3,4),CHOOSECOLS(rows,5),IF(CHOOSECOLS(rows,5)<>"",1,1)),` +
+    `CHOOSECOLS(SORT(VSTACK(groupRows,accountRows),5,TRUE,6,TRUE,1,TRUE),1,2,3,4))))`
+  );
+}
+
+function balancesTransactionRowsFormula_(
+  transactions: string,
+  amounts: string,
+  metadata: string,
+  transactionSources: string,
+  accounts: string,
+  accountSources: string,
+  visibility: string,
+): string {
+  return (
+    `=LET(plaidIds,FILTER(VSTACK(${accounts},""),VSTACK((${accountSources}="Plaid")*(${visibility}="Show"),TRUE)),` +
+    `FILTER(VSTACK({${transactions},${amounts},${metadata}},{"","",""}),` +
+    `VSTACK((${transactionSources}="Manual")*ISNUMBER(MATCH(${transactions},plaidIds,0)),TRUE)))`
+  );
+}
+
+function balancesTransactionAdjustmentFormula_(): string {
+  return "=BALANCE_ADJUSTMENTS(J2:L)";
+}
+
+function balancesAccountCalculationFormula_(
+  accounts: string,
+  names: string,
+  classes: string,
+  groups: string,
+  visibility: string,
+  accountSources: string,
+  historyIds: string,
+  historyDates: string,
+  historyBalances: string,
+): string {
+  return (
+    `=LET(eligible,(${accounts}<>"")*(${visibility}="Show")*(COUNTIF(${historyIds},${accounts})>0),` +
+    `ids,FILTER(VSTACK(${accounts},""),VSTACK(eligible,SUM(eligible)=0)),` +
+    `n,MAP(ids,LAMBDA(id,IF(id="","",XLOOKUP(id,${accounts},${names})))),` +
+    `c,MAP(ids,LAMBDA(id,IF(id="","",XLOOKUP(id,${accounts},${classes})))),` +
+    `g,MAP(ids,LAMBDA(id,IF(id="","",IF(XLOOKUP(id,${accounts},${groups})="","Ungrouped",XLOOKUP(id,${accounts},${groups}))))),` +
+    `d,MAP(ids,LAMBDA(id,IF(id="","",XLOOKUP(id,${historyIds},${historyDates})))),` +
+    `b,MAP(ids,LAMBDA(id,IF(id="","",XLOOKUP(id,${historyIds},${historyBalances})))),` +
+    `s,MAP(ids,LAMBDA(id,IF(id="","",XLOOKUP(id,${accounts},${accountSources})))),` +
+    `a,MAP(ids,LAMBDA(id,IF(id="",0,XLOOKUP(id,$M$2:$M,$N$2:$N,0)))),` +
+    `p,MAP(ids,c,b,a,s,LAMBDA(id,cl,current,adjustment,source,IF(source="Plaid",IF(cl="Liability",current-adjustment,current+adjustment),current))),` +
+    `SORT(HSTACK(ids,n,c,g,d,b,p),2,TRUE))`
+  );
+}

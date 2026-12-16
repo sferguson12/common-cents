@@ -49,6 +49,29 @@ function ensureTab_(
   }
   return sheet;
 }
+
+// oxlint-disable-next-line no-unused-vars -- Called by SpreadsheetBootstrapEngine for report dependencies.
+function ensureReportSheets_(
+  report: WorkbookReportDefinition,
+  plan: WorkbookPlan,
+  spreadsheet: GoogleAppsScript.Spreadsheet.Spreadsheet,
+): void {
+  for (const internal of [
+    { id: report.id, name: report.name, rows: report.rows, columns: report.columns, hidden: false },
+    ...report.internalSheets.map((sheet) => ({ ...sheet, hidden: true })),
+  ]) {
+    let sheet = plan.sheets[internal.id];
+    if (!sheet) {
+      sheet = spreadsheet.insertSheet(internal.name);
+      plan.sheets[internal.id] = sheet;
+      plan.createdTabs.push(internal.id);
+      ensureInitialGrid_(sheet, internal.rows, internal.columns);
+    } else {
+      ensureGrid_(sheet, sheet.getMaxRows(), internal.columns);
+    }
+    if (internal.hidden) sheet.hideSheet();
+  }
+}
 // oxlint-disable-next-line no-unused-vars -- Called by SpreadsheetBootstrapEngine in the Apps Script global runtime.
 function ensureTabColumns_(
   tab: WorkbookTabDefinition,

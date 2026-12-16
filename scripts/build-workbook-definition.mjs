@@ -7,6 +7,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const configDirectory = resolve(projectRoot, "src/apps-script/server/config");
 const tabDefinitionsDirectory = resolve(configDirectory, "tabs");
+const reportDefinitionsDirectory = resolve(configDirectory, "reports");
 const schemaDirectory = resolve(projectRoot, "src/apps-script/server/schema");
 const manifestPath = resolve(configDirectory, "workbook-definition.json");
 const manifestSchemaPath = resolve(schemaDirectory, "workbook-manifest.schema.json");
@@ -69,21 +70,13 @@ export async function buildWorkbookDefinition() {
   ajv.addSchema(definitionSchema, "workbook-definition.schema.json");
   validateValue(manifest, manifestSchema, "workbook manifest", ajv);
   const definitionIds = new Set(manifest.tabDefinitions);
-  if (
-    manifest.tabOrder.length !== definitionIds.size ||
-    manifest.tabOrder.some((tabId) => !definitionIds.has(tabId))
-  ) {
-    throw new Error(
-      "The workbook manifest tabOrder must contain every tab definition exactly once.",
-    );
-  }
-
   const assembled = {
     formatVersion: manifest.formatVersion,
     revision: manifest.revision,
     presentation: manifest.presentation,
     tabOrder: manifest.tabOrder,
     tabs: [],
+    reports: [],
     settings: [],
     formulas: [],
     validations: [],
@@ -99,6 +92,24 @@ export async function buildWorkbookDefinition() {
   const unlistedTabFiles = sourceTabFiles.filter((file) => !configuredTabFiles.has(file));
   if (unlistedTabFiles.length > 0) {
     throw new Error(`Unlisted tab definition files: ${unlistedTabFiles.join(", ")}.`);
+  }
+
+  const reportIds = new Set(manifest.reportDefinitions ?? []);
+  if (
+    manifest.tabOrder.length !== definitionIds.size + reportIds.size ||
+    manifest.tabOrder.some((id) => !definitionIds.has(id) && !reportIds.has(id))
+  ) {
+    throw new Error(
+      "The workbook manifest tabOrder must contain every table and report exactly once.",
+    );
+  }
+  const configuredReportFiles = new Set([...reportIds].map((id) => `${id}-definition.json`));
+  const sourceReportFiles = (await readdir(reportDefinitionsDirectory)).filter((file) =>
+    file.endsWith("-definition.json"),
+  );
+  const unlistedReportFiles = sourceReportFiles.filter((file) => !configuredReportFiles.has(file));
+  if (unlistedReportFiles.length > 0) {
+    throw new Error(`Unlisted report definition files: ${unlistedReportFiles.join(", ")}.`);
   }
 
   for (const tabId of manifest.tabDefinitions) {
@@ -117,6 +128,15 @@ export async function buildWorkbookDefinition() {
     for (const key of ["settings", "formulas", "validations", "warnings"]) {
       assembled[key].push(...(tabDefinition[key] ?? []));
     }
+  }
+
+  for (const reportId of manifest.reportDefinitions ?? []) {
+    const path = resolve(reportDefinitionsDirectory, `${reportId}-definition.json`);
+    const report = await readJson(path, `${reportId}-definition.json`);
+    if (report.id !== reportId) {
+      throw new Error(`${reportId}-definition.json declares report ID ${report.id}.`);
+    }
+    assembled.reports.push(report);
   }
 
   const source = `${JSON.stringify(assembled, null, 2)}\n`;
