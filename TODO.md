@@ -8,6 +8,7 @@ Holdings for investment accounts
 Store webhook events in Firebase with a short expiry
 
 Details:
+Confirm CD defines as an Asset class on the Account Types table on bootstrap
 Set color codes on tabs - daily-use, configuration, do not touch
 Can we store all durable auth tokens in one secret to save cost?
 Alternate light/dark gray rows? Default light gray background?
