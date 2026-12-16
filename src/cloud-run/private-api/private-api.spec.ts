@@ -89,12 +89,30 @@ describe("private Plaid session API", () => {
   });
 
   it("returns 500 for an unexpected acknowledgment error and 503 for a temporary storage error", async () => {
-    const unexpected = await handlePrivateApiRequest({
-      method: "POST", path: "/plaid/balances/acknowledge", body: JSON.stringify({ batchIds: ["b1"] }),
-    }, makeDependencies({ acknowledgeBalanceBatches: vi.fn(async () => { throw new Error("unexpected"); }) }));
-    const temporary = await handlePrivateApiRequest({
-      method: "POST", path: "/plaid/balances/acknowledge", body: JSON.stringify({ batchIds: ["b1"] }),
-    }, makeDependencies({ acknowledgeBalanceBatches: vi.fn(async () => { throw Object.assign(new Error("temporary"), { code: 14 }); }) }));
+    const unexpected = await handlePrivateApiRequest(
+      {
+        method: "POST",
+        path: "/plaid/balances/acknowledge",
+        body: JSON.stringify({ batchIds: ["b1"] }),
+      },
+      makeDependencies({
+        acknowledgeBalanceBatches: vi.fn(async () => {
+          throw new Error("unexpected");
+        }),
+      }),
+    );
+    const temporary = await handlePrivateApiRequest(
+      {
+        method: "POST",
+        path: "/plaid/balances/acknowledge",
+        body: JSON.stringify({ batchIds: ["b1"] }),
+      },
+      makeDependencies({
+        acknowledgeBalanceBatches: vi.fn(async () => {
+          throw Object.assign(new Error("temporary"), { code: 14 });
+        }),
+      }),
+    );
     expect(unexpected.statusCode).toBe(500);
     expect(temporary.statusCode).toBe(503);
   });

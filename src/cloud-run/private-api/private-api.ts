@@ -44,7 +44,8 @@ export async function handlePrivateApiRequest(
     } catch (error) {
       if (error instanceof Error && error.name === "BalanceAcknowledgmentIntegrityError")
         return jsonResponse(409, { error: "balance_acknowledgment_integrity_error" });
-      if (isTemporaryStorageError(error)) return jsonResponse(503, { error: "service_unavailable" });
+      if (isTemporaryStorageError(error))
+        return jsonResponse(503, { error: "service_unavailable" });
       return jsonResponse(500, { error: "internal_error" });
     }
   }
@@ -141,9 +142,16 @@ export async function handlePrivateApiRequest(
 function isTemporaryStorageError(error: unknown): boolean {
   if (typeof error !== "object" || error === null || !("code" in error)) return false;
   const code = error.code;
-  return code === 4 || code === 8 || code === 10 || code === 14 ||
-    code === "deadline-exceeded" || code === "resource-exhausted" ||
-    code === "aborted" || code === "unavailable";
+  return (
+    code === 4 ||
+    code === 8 ||
+    code === 10 ||
+    code === 14 ||
+    code === "deadline-exceeded" ||
+    code === "resource-exhausted" ||
+    code === "aborted" ||
+    code === "unavailable"
+  );
 }
 
 function parseBalanceBatchIds(body: string): string[] | null {
