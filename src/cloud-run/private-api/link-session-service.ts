@@ -21,6 +21,18 @@ export type PrivateApiRuntime = {
     itemId: string,
     batchId: string,
   ) => Promise<{ status: "imported"; importedAt: string; expiresAt: string } | null>;
+  listBalanceBatches: () => Promise<{
+    batches: Array<{
+      batchId: string;
+      itemId: string;
+      accountId: string;
+      syncedAt: string;
+      balance: number;
+      isoCurrencyCode: string | null;
+      unofficialCurrencyCode: string | null;
+    }>;
+  }>;
+  acknowledgeBalanceBatches: (batchIds: string[]) => Promise<{ status: "imported" }>;
   now: () => number;
 };
 
@@ -56,6 +68,8 @@ export type PrivateApiItemStore = {
   listTransactionBatches: PrivateApiRuntime["listTransactionBatches"];
   getStagedTransactionBatch: PrivateApiRuntime["getStagedTransactionBatch"];
   acknowledgeTransactionBatch: PrivateApiRuntime["acknowledgeTransactionBatch"];
+  listBalanceBatches: PrivateApiRuntime["listBalanceBatches"];
+  acknowledgeBalanceBatches: PrivateApiRuntime["acknowledgeBalanceBatches"];
 };
 
 export type PrivateApiRuntimeOptions = {
@@ -86,6 +100,8 @@ export function createPrivateApiRuntime(options: PrivateApiRuntimeOptions): Priv
     listTransactionBatches: options.items.listTransactionBatches,
     getStagedTransactionBatch: options.items.getStagedTransactionBatch,
     acknowledgeTransactionBatch: options.items.acknowledgeTransactionBatch,
+    listBalanceBatches: options.items.listBalanceBatches,
+    acknowledgeBalanceBatches: options.items.acknowledgeBalanceBatches,
     now: options.now,
   };
 }

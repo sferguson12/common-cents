@@ -40,19 +40,38 @@ function makeEnvironment(rows: AccountRow[]) {
       id: "balance-id",
     }),
   );
+  const isFiniteNumber = vi.fn(
+    (value: unknown) => typeof value === "number" && Number.isFinite(value),
+  );
   const formatDate = vi.fn((_date: Date, timezone: string, pattern: string) => {
     expect(timezone).toBe("America/New_York");
     expect(pattern).toBe("yyyy-MM-dd");
     return "2026-12-15";
   });
   const spreadsheet = { getSpreadsheetTimeZone: () => "America/New_York" };
+  const htmlOutput = {
+    setWidth: vi.fn().mockReturnThis(),
+    setHeight: vi.fn().mockReturnThis(),
+  };
+  const template = { today: "", evaluate: vi.fn(() => htmlOutput) };
+  const createTemplateFromFile = vi.fn(() => template);
+  const showModalDialog = vi.fn();
+  const showDialogOrInitializationRequired = vi.fn();
+  const hasSpreadsheetInitializationRecord = vi.fn(() => true);
   const context = createContext({
     Date,
-    SpreadsheetApp: { getActiveSpreadsheet: () => spreadsheet },
+    SpreadsheetApp: {
+      getActiveSpreadsheet: () => spreadsheet,
+      getUi: () => ({ showModalDialog }),
+    },
+    HtmlService: { createTemplateFromFile },
     Utilities: { formatDate },
     readTabColumns_: readTabColumns,
     resolveTabLayout_: resolveTabLayout,
     recordBalanceHistory_: recordBalanceHistory,
+    isFiniteNumber_: isFiniteNumber,
+    showDialogOrInitializationRequired_: showDialogOrInitializationRequired,
+    hasSpreadsheetInitializationRecord_: hasSpreadsheetInitializationRecord,
   });
   const sourceFile = new URL("./ManualBalanceEntry.ts", import.meta.url);
   const source = existsSync(sourceFile) ? readFileSync(sourceFile, "utf8") : "";
@@ -64,7 +83,14 @@ function makeEnvironment(rows: AccountRow[]) {
     readTabColumns,
     resolveTabLayout,
     recordBalanceHistory,
+    isFiniteNumber,
     formatDate,
+    template,
+    htmlOutput,
+    createTemplateFromFile,
+    showModalDialog,
+    showDialogOrInitializationRequired,
+    hasSpreadsheetInitializationRecord,
   };
 }
 
@@ -138,6 +164,37 @@ const accountRows: AccountRow[] = [
 ];
 
 describe("ManualBalanceEntry", () => {
+  it("sets the workbook-local date and maximum before showing the dialog", () => {
+    const {
+      context,
+      template,
+      htmlOutput,
+      createTemplateFromFile,
+      showModalDialog,
+      showDialogOrInitializationRequired,
+    } = makeEnvironment(accountRows);
+    const showDialog = context.showManualBalanceDialog as () => void;
+
+    showDialog();
+
+    expect(createTemplateFromFile).toHaveBeenCalledWith("ManualBalanceUpdateDialog");
+    expect(template.today).toBe("2026-12-15");
+    expect(htmlOutput.setWidth).toHaveBeenCalledWith(420);
+    expect(htmlOutput.setHeight).toHaveBeenCalledWith(620);
+    expect(showModalDialog).toHaveBeenCalledWith(htmlOutput, "Update Balance");
+    expect(showDialogOrInitializationRequired).not.toHaveBeenCalled();
+    const dialogHtml = readFileSync(
+      new URL(
+        "../client/dialogs/ManualBalanceUpdateDialog/ManualBalanceUpdateDialog.html",
+        import.meta.url,
+      ),
+      "utf8",
+    );
+    expect(dialogHtml).toContain('id="date"');
+    expect(dialogHtml).toContain('value="<?= today ?>"');
+    expect(dialogHtml).toContain('max="<?= today ?>"');
+  });
+
   it("loads visible Manual and CSV accounts ordered by name with their display fields", () => {
     const { context, readTabColumns, resolveTabLayout, formatDate } = makeEnvironment(accountRows);
     const getOptions = context.getManualBalanceEntryOptions as () => AccountOptions;
@@ -181,7 +238,8 @@ describe("ManualBalanceEntry", () => {
   });
 
   it("passes the selected account, entered date, and signed balance to the history writer", () => {
-    const { context, recordBalanceHistory, formatDate } = makeEnvironment(accountRows);
+    const { context, recordBalanceHistory, formatDate, isFiniteNumber } =
+      makeEnvironment(accountRows);
     const createEntry = context.createManualBalanceEntry as (data: {
       accountId: string;
       date: string;
@@ -205,6 +263,7 @@ describe("ManualBalanceEntry", () => {
       },
       expect.any(Date),
     );
+    expect(isFiniteNumber).toHaveBeenCalledWith(-42.5);
     const submittedAt = recordBalanceHistory.mock.calls[0][1];
     expect(formatDate).toHaveBeenCalledWith(submittedAt, "America/New_York", "yyyy-MM-dd");
     expect(formatDate).toHaveBeenCalledTimes(2);

@@ -50,6 +50,13 @@ export type PlaidTransactionSyncPage = {
   nextCursor: string;
   hasMore: boolean;
   historyStatus: "loading" | "complete" | "unknown";
+  balances: Array<{
+    accountId: string;
+    currentBalance: number | null;
+    availableBalance: number | null;
+    isoCurrencyCode: string | null;
+    unofficialCurrencyCode: string | null;
+  }>;
 };
 
 export class PlaidClient {
@@ -158,6 +165,13 @@ export class PlaidClient {
               status === Plaid.TransactionsUpdateStatus.InitialUpdateComplete
             ? "loading"
             : "unknown",
+      balances: response.accounts.map((account) => ({
+        accountId: account.account_id,
+        currentBalance: account.balances.current,
+        availableBalance: account.balances.available,
+        isoCurrencyCode: account.balances.iso_currency_code,
+        unofficialCurrencyCode: account.balances.unofficial_currency_code,
+      })),
     };
   }
 }

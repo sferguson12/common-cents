@@ -26,12 +26,97 @@ function makeDependencies(overrides: Partial<PrivateApiRuntime> = {}): PrivateAp
     })),
     getStagedTransactionBatch: vi.fn(async () => null),
     acknowledgeTransactionBatch: vi.fn(async () => null),
+    listBalanceBatches: vi.fn(async () => ({ batches: [] })),
+    acknowledgeBalanceBatches: vi.fn(async () => ({ status: "imported" as const })),
     now: () => 1_000,
     ...overrides,
   };
 }
 
 describe("private Plaid session API", () => {
+  it("lists all staged balances and acknowledges the exact imported set", async () => {
+    const dependencies = makeDependencies({
+      listBalanceBatches: vi.fn(async () => ({
+        batches: [
+          {
+            batchId: "b1",
+            itemId: "i1",
+            accountId: "a1",
+            syncedAt: "2026-12-01T00:00:00.000Z",
+            balance: 25,
+            isoCurrencyCode: "USD",
+            unofficialCurrencyCode: null,
+          },
+        ],
+      })),
+    });
+    const listed = await handlePrivateApiRequest(
+      { method: "GET", path: "/plaid/balances/batches", body: "" },
+      dependencies,
+    );
+    const acknowledged = await handlePrivateApiRequest(
+      {
+        method: "POST",
+        path: "/plaid/balances/acknowledge",
+        body: JSON.stringify({ batchIds: ["b1"] }),
+      },
+      dependencies,
+    );
+    expect(listed.statusCode).toBe(200);
+    expect(JSON.parse(listed.body).batches).toHaveLength(1);
+    expect(acknowledged.statusCode).toBe(200);
+    expect(dependencies.acknowledgeBalanceBatches).toHaveBeenCalledWith(["b1"]);
+  });
+
+  it("returns 409 integrity error for an acknowledgment with missing state", async () => {
+    const dependencies = makeDependencies({
+      acknowledgeBalanceBatches: vi.fn(async () => {
+        throw Object.assign(new Error("integrity"), {
+          name: "BalanceAcknowledgmentIntegrityError",
+        });
+      }),
+    });
+    const response = await handlePrivateApiRequest(
+      {
+        method: "POST",
+        path: "/plaid/balances/acknowledge",
+        body: JSON.stringify({ batchIds: ["b1"] }),
+      },
+      dependencies,
+    );
+    expect(response.statusCode).toBe(409);
+    expect(JSON.parse(response.body)).toEqual({ error: "balance_acknowledgment_integrity_error" });
+  });
+
+  it("returns 500 for an unexpected acknowledgment error and 503 for a temporary storage error", async () => {
+    const unexpected = await handlePrivateApiRequest(
+      {
+        method: "POST",
+        path: "/plaid/balances/acknowledge",
+        body: JSON.stringify({ batchIds: ["b1"] }),
+      },
+      makeDependencies({
+        acknowledgeBalanceBatches: vi.fn(async () => {
+          throw new Error("unexpected");
+        }),
+      }),
+    );
+    const temporary = await handlePrivateApiRequest(
+      {
+        method: "POST",
+        path: "/plaid/balances/acknowledge",
+        body: JSON.stringify({ batchIds: ["b1"] }),
+      },
+      makeDependencies({
+        acknowledgeBalanceBatches: vi.fn(async () => {
+          throw Object.assign(new Error("temporary"), { code: 14 });
+        }),
+      }),
+    );
+    expect(unexpected.statusCode).toBe(500);
+    expect(temporary.statusCode).toBe(503);
+  });
+
   it("lists ready transaction batches for one Item", async () => {
     const dependencies = makeDependencies();
     const response = await handlePrivateApiRequest(

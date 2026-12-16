@@ -36,6 +36,7 @@ describe("SpreadsheetBootstrap entry points", () => {
 
     expect(createMenu).toHaveBeenCalledWith("Common Cents");
     expect(menu.addItem).toHaveBeenCalledWith("Update Balance…", "showManualBalanceDialog");
+    expect(menu.addItem).toHaveBeenCalledWith("Import Plaid Balances", "importPlaidBalances");
     expect(menu.addItem).toHaveBeenCalledWith("Add Account…", "showAccountCreationDialog");
     expect(menu.addItem).toHaveBeenCalledWith(
       "Connect Plaid Institution…",

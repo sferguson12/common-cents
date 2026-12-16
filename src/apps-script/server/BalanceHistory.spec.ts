@@ -145,7 +145,7 @@ function makeSheet(name: string, rows: number, columns: number): TestSheet {
   return sheet;
 }
 
-function makeEnvironment() {
+function makeEnvironment(timezone = "UTC") {
   const accounts = makeSheet("Accounts", 10, 9);
   const history = makeSheet("Balance History", 4, 16);
   const layout = makeSheet("Tab Layout", 40, 7);
@@ -201,14 +201,25 @@ function makeEnvironment() {
   };
   const uuid = vi.fn(() => "balance-id");
   const formatDate = (date: Date, _timezone: string, pattern: string): string => {
-    const iso = date.toISOString();
-    if (pattern === "yyyy-MM-dd") return iso.slice(0, 10);
-    if (pattern === "HH:mm:ss.SSS") return iso.slice(11, 23);
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: timezone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hourCycle: "h23",
+    }).formatToParts(date);
+    const part = (type: string) => parts.find((value) => value.type === type)?.value ?? "00";
+    if (pattern === "yyyy-MM-dd") return `${part("year")}-${part("month")}-${part("day")}`;
+    if (pattern === "HH:mm:ss.SSS")
+      return `${part("hour")}:${part("minute")}:${part("second")}.${String(date.getUTCMilliseconds()).padStart(3, "0")}`;
     throw new Error(`Unexpected format: ${pattern}`);
   };
   const spreadsheet = {
     getSheetByName: (name: string) => sheets[name] ?? null,
-    getSpreadsheetTimeZone: () => "UTC",
+    getSpreadsheetTimeZone: () => timezone,
   };
   const context = createContext({
     Date,
@@ -226,6 +237,10 @@ function makeEnvironment() {
     accounts,
     history,
     record: context.recordBalanceHistory_ as (input: BalanceInput) => BalanceResult,
+    recordBatch: context.recordPlaidBalanceHistoryBatch_ as (
+      entries: Array<{ accountId: string; balance: number; retrievedAt: Date }>,
+      submittedAt: Date,
+    ) => BalanceResult,
     uuid,
   };
 }
@@ -235,6 +250,37 @@ function valueAt(sheet: TestSheet, row: number, id: string): Cell {
 }
 
 describe("Balance History", () => {
+  it("inserts a sorted Plaid balance batch while preserving existing adjacent cells", () => {
+    const { history, recordBatch } = makeEnvironment();
+    history.values[1][14] = "owner data";
+    const result = recordBatch(
+      [
+        { accountId: "account-1", balance: 10, retrievedAt: new Date("2026-12-01T09:00:00.000Z") },
+        { accountId: "account-1", balance: 20, retrievedAt: new Date("2026-12-02T09:00:00.000Z") },
+      ],
+      new Date("2026-12-03T12:00:00.000Z"),
+    );
+    expect(result.status).toBe("created");
+    expect(valueAt(history, 2, "balance")).toBe(20);
+    expect(valueAt(history, 3, "balance")).toBe(10);
+    expect(valueAt(history, 2, "dateAdded")).toBe(46359);
+    expect(history.values[3][14]).toBe("owner data");
+  });
+
+  it("orders repeated local times by UTC sync time during a daylight saving fallback", () => {
+    const { history, recordBatch } = makeEnvironment("America/New_York");
+    recordBatch(
+      [
+        { accountId: "account-1", balance: 45, retrievedAt: new Date("2026-11-01T05:45:00.000Z") },
+        { accountId: "account-1", balance: 30, retrievedAt: new Date("2026-11-01T06:30:00.000Z") },
+      ],
+      new Date("2026-11-02T12:00:00.000Z"),
+    );
+    expect(valueAt(history, 2, "balance")).toBe(45);
+    expect(valueAt(history, 3, "balance")).toBe(30);
+    expect(valueAt(history, 2, "time")).toBeGreaterThan(valueAt(history, 3, "time") as number);
+  });
+
   afterEach(() => vi.useRealTimers());
 
   it("defines the visible 14-column tab without Plaid source fields", () => {

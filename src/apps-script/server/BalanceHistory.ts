@@ -320,3 +320,143 @@ function writeBalanceHistoryRow_(
       .setValue(typeof value === "string" ? literalValue_(value) : value);
   }
 }
+
+// oxlint-disable-next-line no-unused-vars -- Called by the Plaid balance import workflow.
+function recordPlaidBalanceHistoryBatch_(
+  entries: Array<{ accountId: string; balance: number; retrievedAt: Date }>,
+  submittedAt: Date,
+): BalanceHistoryResult {
+  let writesStarted = false;
+  try {
+    const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+    if (!spreadsheet) throw new Error("The active spreadsheet is unavailable.");
+    const tabs = resolveTabLayout_(spreadsheet, [
+      { id: "accounts", columns: BALANCE_HISTORY_ACCOUNT_COLUMNS },
+      { id: BALANCE_HISTORY_TAB_ID, columns: BALANCE_HISTORY_COLUMNS },
+    ]);
+    const accountRows = readTabColumns_(
+      tabs.accounts,
+      BALANCE_HISTORY_ACCOUNT_COLUMNS,
+    ) as BalanceHistoryAccount[];
+    const prepared = entries
+      .map((entry) => {
+        validateBalanceHistoryInput_({ kind: "plaid", ...entry });
+        const account = accountRows.find((row) => row.accountId === entry.accountId);
+        if (!account) throw new Error("The selected account could not be found.");
+        const normalized: BalanceHistoryAccount = {
+          name: balanceHistoryText_(account.name),
+          accountNumber: balanceHistoryText_(account.accountNumber),
+          accountId: balanceHistoryText_(account.accountId),
+          institution: balanceHistoryText_(account.institution),
+          type: balanceHistoryText_(account.type),
+          class: balanceHistoryText_(account.class),
+          closedDate: account.closedDate,
+          source: balanceHistoryText_(account.source),
+          visibility: balanceHistoryText_(account.visibility),
+        };
+        const timestamp = balanceHistoryTimestamp_(
+          entry.retrievedAt,
+          spreadsheet.getSpreadsheetTimeZone(),
+        );
+        return {
+          entry,
+          timestamp,
+          values: createBalanceHistoryValues_(
+            { kind: "plaid", ...entry },
+            normalized,
+            timestamp,
+            balanceHistoryTimestamp_(submittedAt, spreadsheet.getSpreadsheetTimeZone()),
+          ),
+        };
+      })
+      .sort(
+        (left, right) =>
+          right.timestamp.date - left.timestamp.date ||
+          right.timestamp.time - left.timestamp.time ||
+          right.entry.retrievedAt.getTime() - left.entry.retrievedAt.getTime(),
+      );
+    const tab = tabs[BALANCE_HISTORY_TAB_ID];
+    const count = Math.max(0, tab.sheet.getLastRow() - 1);
+    const dates = count ? tab.sheet.getRange(2, tab.columns.date, count, 1).getValues() : [];
+    const times = count ? tab.sheet.getRange(2, tab.columns.time, count, 1).getValues() : [];
+    const existing: Array<{ row: number; date: number; time: number }> = [];
+    for (let index = 0; index < count; index += 1) {
+      const date = balanceHistoryStoredDate_(dates[index][0], spreadsheet.getSpreadsheetTimeZone());
+      const time = balanceHistoryStoredTime_(times[index][0], spreadsheet.getSpreadsheetTimeZone());
+      if (date !== null && time !== null) existing.push({ row: index + 2, date, time });
+    }
+    const groups = new Map<number, typeof prepared>();
+    for (const item of prepared) {
+      let target = existing.length ? existing[existing.length - 1].row + 1 : 2;
+      const row = existing.find(
+        (value) =>
+          value.date < item.timestamp.date ||
+          (value.date === item.timestamp.date && value.time <= item.timestamp.time),
+      );
+      if (row) target = row.row;
+      groups.set(target, [...(groups.get(target) ?? []), item]);
+    }
+    for (const [target, group] of [...groups.entries()].sort((left, right) => right[0] - left[0])) {
+      const maxRows = tab.sheet.getMaxRows();
+      const insertionRow = Math.min(target, maxRows + 1);
+      if (insertionRow > maxRows) tab.sheet.insertRowsAfter(maxRows, group.length);
+      else tab.sheet.insertRowsBefore(insertionRow, group.length);
+      writesStarted = true;
+      const sourceRow = insertionRow > maxRows ? maxRows : insertionRow + group.length;
+      for (let offset = 0; offset < group.length; offset += 1) {
+        for (const column of Object.values(tab.columns))
+          tab.sheet
+            .getRange(sourceRow, column)
+            .copyFormatToRange(
+              tab.sheet,
+              column,
+              column,
+              insertionRow + offset,
+              insertionRow + offset,
+            );
+      }
+      writeBalanceHistoryGroup_(
+        tab,
+        insertionRow,
+        group.map((item) => item.values),
+      );
+    }
+    return { status: "created", message: "Balances recorded.", id: String(prepared.length) };
+  } catch (error) {
+    return {
+      status: writesStarted ? "uncertain" : "failed",
+      message: error instanceof Error ? error.message : "Balances could not be recorded.",
+    };
+  }
+}
+
+function writeBalanceHistoryGroup_(
+  tab: ResolvedTabLayoutTab,
+  startRow: number,
+  rows: Array<Record<string, string | number>>,
+): void {
+  let group: string[] = [];
+  let startColumn = 0;
+  let previousColumn = 0;
+  const flush = () => {
+    if (!group.length) return;
+    const values = rows.map((row) =>
+      group.map((id) => {
+        const value = row[id];
+        return typeof value === "string" ? literalValue_(value) : value;
+      }),
+    );
+    tab.sheet.getRange(startRow, startColumn, rows.length, group.length).setValues(values);
+  };
+  for (const id of BALANCE_HISTORY_COLUMNS) {
+    const column = tab.columns[id];
+    if (group.length && column !== previousColumn + 1) {
+      flush();
+      group = [];
+    }
+    if (!group.length) startColumn = column;
+    group.push(id);
+    previousColumn = column;
+  }
+  flush();
+}

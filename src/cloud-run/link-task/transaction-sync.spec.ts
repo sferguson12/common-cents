@@ -12,6 +12,7 @@ function dependencies(
       nextCursor: "cursor-1",
       hasMore: false,
       historyStatus: "complete" as const,
+      balances: [],
     })),
     stageAndAdvance: vi.fn(async () => undefined),
     recordSyncError: vi.fn(async () => undefined),
@@ -32,6 +33,15 @@ describe("transaction sync task", () => {
         nextCursor: "page-1",
         hasMore: true,
         historyStatus: "loading" as const,
+        balances: [
+          {
+            accountId: "a",
+            currentBalance: 100,
+            availableBalance: 80,
+            isoCurrencyCode: "USD",
+            unofficialCurrencyCode: null,
+          },
+        ],
       })
       .mockResolvedValueOnce({
         added: [],
@@ -39,6 +49,15 @@ describe("transaction sync task", () => {
         nextCursor: "page-2",
         hasMore: false,
         historyStatus: "complete" as const,
+        balances: [
+          {
+            accountId: "b",
+            currentBalance: 50,
+            availableBalance: null,
+            isoCurrencyCode: "USD",
+            unofficialCurrencyCode: null,
+          },
+        ],
       });
     const deps = dependencies({ fetchPage });
 
@@ -47,16 +66,39 @@ describe("transaction sync task", () => {
     expect(response.statusCode).toBe(204);
     expect(fetchPage).toHaveBeenNthCalledWith(1, "token", null);
     expect(fetchPage).toHaveBeenNthCalledWith(2, "token", "page-1");
-    expect(deps.stageAndAdvance).toHaveBeenCalledWith("item-1", null, "page-2", "complete", [
-      {
-        accountId: "a",
-        changes: [{ kind: "added", transaction: { accountId: "a", pending: false, id: "x" } }],
-      },
-      {
-        accountId: "b",
-        changes: [{ kind: "modified", transaction: { accountId: "b", pending: false, id: "y" } }],
-      },
-    ]);
+    expect(deps.stageAndAdvance).toHaveBeenCalledWith(
+      "item-1",
+      null,
+      "page-2",
+      "complete",
+      [
+        {
+          accountId: "a",
+          changes: [{ kind: "added", transaction: { accountId: "a", pending: false, id: "x" } }],
+        },
+        {
+          accountId: "b",
+          changes: [{ kind: "modified", transaction: { accountId: "b", pending: false, id: "y" } }],
+        },
+      ],
+      [
+        {
+          accountId: "a",
+          currentBalance: 100,
+          availableBalance: 80,
+          isoCurrencyCode: "USD",
+          unofficialCurrencyCode: null,
+        },
+        {
+          accountId: "b",
+          currentBalance: 50,
+          availableBalance: null,
+          isoCurrencyCode: "USD",
+          unofficialCurrencyCode: null,
+        },
+      ],
+      expect.any(Date),
+    );
   });
 
   it("does not stage or advance the cursor when fetching fails", async () => {

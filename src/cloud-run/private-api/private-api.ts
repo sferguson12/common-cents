@@ -10,7 +10,7 @@ export type PrivateApiRequest = {
 };
 
 export type PrivateApiResponse = {
-  statusCode: 200 | 400 | 404 | 503;
+  statusCode: 200 | 400 | 404 | 409 | 500 | 503;
   headers: Record<string, string>;
   body: string;
 };
@@ -21,12 +21,34 @@ const itemAccountsPath = "/plaid/items/accounts";
 const transactionBatchesPath = "/plaid/transactions/batches";
 const stagedTransactionsPath = "/plaid/transactions/staged";
 const acknowledgeTransactionsPath = "/plaid/transactions/acknowledge";
+const balanceBatchesPath = "/plaid/balances/batches";
+const acknowledgeBalanceBatchesPath = "/plaid/balances/acknowledge";
 const processingLimitMs = 30 * 60 * 1000;
 
 export async function handlePrivateApiRequest(
   request: PrivateApiRequest,
   dependencies: PrivateApiRuntime,
 ): Promise<PrivateApiResponse> {
+  if (request.method === "GET" && request.path === balanceBatchesPath) {
+    try {
+      return jsonResponse(200, await dependencies.listBalanceBatches());
+    } catch {
+      return jsonResponse(503, { error: "service_unavailable" });
+    }
+  }
+  if (request.method === "POST" && request.path === acknowledgeBalanceBatchesPath) {
+    const batchIds = parseBalanceBatchIds(request.body);
+    if (batchIds === null) return jsonResponse(400, { error: "invalid_request" });
+    try {
+      return jsonResponse(200, await dependencies.acknowledgeBalanceBatches(batchIds));
+    } catch (error) {
+      if (error instanceof Error && error.name === "BalanceAcknowledgmentIntegrityError")
+        return jsonResponse(409, { error: "balance_acknowledgment_integrity_error" });
+      if (isTemporaryStorageError(error))
+        return jsonResponse(503, { error: "service_unavailable" });
+      return jsonResponse(500, { error: "internal_error" });
+    }
+  }
   if (request.method === "GET" && request.path === itemPath) {
     try {
       return jsonResponse(200, { items: await dependencies.listItems() });
@@ -115,6 +137,37 @@ export async function handlePrivateApiRequest(
     return jsonResponse(404, { error: "not_found" });
   }
   return jsonResponse(400, { error: "invalid_request" });
+}
+
+function isTemporaryStorageError(error: unknown): boolean {
+  if (typeof error !== "object" || error === null || !("code" in error)) return false;
+  const code = error.code;
+  return (
+    code === 4 ||
+    code === 8 ||
+    code === 10 ||
+    code === 14 ||
+    code === "deadline-exceeded" ||
+    code === "resource-exhausted" ||
+    code === "aborted" ||
+    code === "unavailable"
+  );
+}
+
+function parseBalanceBatchIds(body: string): string[] | null {
+  let value: unknown;
+  try {
+    value = JSON.parse(body);
+  } catch {
+    return null;
+  }
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
+  const record = value as Record<string, unknown>;
+  if (Object.keys(record).length !== 1 || !Array.isArray(record.batchIds)) return null;
+  return record.batchIds.length > 0 &&
+    record.batchIds.every((id) => typeof id === "string" && id.length > 0 && !id.includes("/"))
+    ? (record.batchIds as string[])
+    : null;
 }
 
 function parseItemAccountsRequest(body: string): string | null {

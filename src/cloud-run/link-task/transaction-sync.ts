@@ -1,3 +1,5 @@
+import type { SyncedBalance } from "../shared/transaction-batches";
+
 export type PostedTransaction = {
   accountId: string;
   pending: boolean;
@@ -11,7 +13,6 @@ export type PostedTransaction = {
   originalDescription: string | null;
   checkNumber: string | null;
 };
-
 export type TransactionSyncDependencies = {
   loadItem: (
     itemId: string,
@@ -25,6 +26,7 @@ export type TransactionSyncDependencies = {
     nextCursor: string;
     hasMore: boolean;
     historyStatus: "loading" | "complete" | "unknown";
+    balances: SyncedBalance[];
   }>;
   stageAndAdvance: (
     itemId: string,
@@ -35,6 +37,8 @@ export type TransactionSyncDependencies = {
       accountId: string;
       changes: Array<{ kind: "added" | "modified"; transaction: PostedTransaction }>;
     }>,
+    balances: SyncedBalance[],
+    syncedAt: Date,
   ) => Promise<void>;
   recordSyncError: (
     itemId: string,
@@ -73,9 +77,25 @@ export async function handleTransactionSyncTask(
       Array<{ kind: "added" | "modified"; transaction: PostedTransaction }>
     >();
     let historyStatus: "loading" | "complete" | "unknown" = "unknown";
+    const balances: SyncedBalance[] = [];
+    const previousBalances = new Map<string, SyncedBalance>();
     while (true) {
       const page = await dependencies.fetchPage(item.accessToken, cursor);
       historyStatus = page.historyStatus;
+      for (const balance of page.balances) {
+        if (balance.currentBalance === null && balance.availableBalance === null) continue;
+        const previous = previousBalances.get(balance.accountId);
+        if (
+          previous?.accountId === balance.accountId &&
+          previous.currentBalance === balance.currentBalance &&
+          previous.availableBalance === balance.availableBalance &&
+          previous.isoCurrencyCode === balance.isoCurrencyCode &&
+          previous.unofficialCurrencyCode === balance.unofficialCurrencyCode
+        )
+          continue;
+        balances.push(balance);
+        previousBalances.set(balance.accountId, balance);
+      }
       for (const [kind, transactions] of [
         ["added", page.added],
         ["modified", page.modified],
@@ -100,6 +120,8 @@ export async function handleTransactionSyncTask(
       cursor ?? "",
       historyStatus,
       accountChanges,
+      balances,
+      new Date(),
     );
     return response(204, "");
   } catch (error) {
