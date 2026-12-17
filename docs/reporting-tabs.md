@@ -26,7 +26,7 @@ The report JSON is intentionally small. It does not contain formulas, cell styli
 
 `ensureReportSheets_` creates the visible report and its declared internal sheets. It gives the internal sheets their configured grid size and hides them. Unlike table setup, this step does not create headers or column mappings in **Tab Layout**.
 
-When bootstrap state is empty, setup looks for each configured sheet by its configured name before inserting it. Existing sheets are reused, and only missing sheets are created. This allows the owner to clear bootstrap state, remove selected report sheets, and initialize again without trying to duplicate the other managed tabs. A report's formulas and presentation are installed when its visible sheet is created.
+When bootstrap state is empty, setup looks for each configured sheet by its configured name before inserting it. For a sheet it finds, setup records the sheet reference and leaves its grid, contents, and visibility alone. It creates and configures only missing sheets. This allows the owner to clear bootstrap state, remove selected report sheets, and initialize again without trying to duplicate or alter the other managed tabs. A report's formulas and presentation are installed when its visible sheet is created.
 
 Report-specific setup is kept in its own bootstrap function. For Balances, `installBalancesReport_` writes the helper headings and formulas, the report's headings and formulas, number formats, conditional formatting, and column widths. The grouped panel formulas produce both group subtotal rows and account rows.
 
