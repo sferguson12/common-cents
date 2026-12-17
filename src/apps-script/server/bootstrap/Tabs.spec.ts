@@ -64,15 +64,15 @@ function makeSheet(initialRows: number, columns: number) {
     }),
     insertColumnsAfter: vi.fn(),
     deleteColumns: vi.fn(),
-    getRange: () => headerRange,
+    getRange: vi.fn(() => headerRange),
     hideSheet: vi.fn(),
   };
 }
 
 describe("bootstrap Tabs operation", () => {
   it("creates report and hidden calculation sheet without table columns or mappings", () => {
-    const report = makeSheet(1, 1);
-    const calculation = makeSheet(1, 1);
+    const report = makeSheet(1, 26);
+    const calculation = makeSheet(1, 26);
     const plan = { sheets: { balances: null, "calc-balances": null }, createdTabs: [] };
     const spreadsheet = {
       getSheetByName: vi.fn(() => null),
@@ -95,10 +95,12 @@ describe("bootstrap Tabs operation", () => {
     expect(plan.createdTabs).toEqual(["balances", "calc-balances"]);
     expect(plan.sheets.balances).toBe(report);
     expect(plan.sheets["calc-balances"]).toBe(calculation);
+    expect(report.deleteColumns).toHaveBeenCalledWith(10, 17);
+    expect(calculation.deleteColumns).toHaveBeenCalledWith(15, 12);
     expect(calculation.hideSheet).toHaveBeenCalledOnce();
   });
 
-  it("removes report columns beyond the configured layout", () => {
+  it("leaves an existing report sheet unchanged", () => {
     const report = makeSheet(110, 12);
     const plan = { sheets: { balances: report }, createdTabs: [] };
 
@@ -108,12 +110,14 @@ describe("bootstrap Tabs operation", () => {
       { getSheetByName: vi.fn(() => null), insertSheet: vi.fn() },
     );
 
-    expect(report.deleteColumns).toHaveBeenCalledWith(10, 3);
+    expect(report.deleteColumns).not.toHaveBeenCalled();
+    expect(report.insertColumnsAfter).not.toHaveBeenCalled();
+    expect(report.getRange).not.toHaveBeenCalled();
   });
 
   it("reuses named report sheets when bootstrap state has been cleared", () => {
-    const report = makeSheet(110, 9);
-    const calculation = makeSheet(1000, 14);
+    const report = makeSheet(110, 12);
+    const calculation = makeSheet(1000, 15);
     const plan = { sheets: { balances: null, "calc-balances": null }, createdTabs: [] };
     const spreadsheet = {
       getSheetByName: vi.fn((name: string) =>
@@ -138,6 +142,11 @@ describe("bootstrap Tabs operation", () => {
     expect(spreadsheet.insertSheet).not.toHaveBeenCalled();
     expect(plan.createdTabs).toEqual([]);
     expect(plan.sheets).toEqual({ balances: report, "calc-balances": calculation });
+    expect(report.deleteColumns).not.toHaveBeenCalled();
+    expect(report.getRange).not.toHaveBeenCalled();
+    expect(calculation.deleteColumns).not.toHaveBeenCalled();
+    expect(calculation.getRange).not.toHaveBeenCalled();
+    expect(calculation.hideSheet).not.toHaveBeenCalled();
   });
 
   it("uses the configured initial row count when creating a tab", () => {
@@ -183,6 +192,37 @@ describe("bootstrap Tabs operation", () => {
     expect(spreadsheet.getSheetByName).toHaveBeenCalledWith("Accounts");
     expect(spreadsheet.insertSheet).not.toHaveBeenCalled();
     expect(plan.createdTabs).toEqual([]);
+    expect(sheet.getRange).not.toHaveBeenCalled();
+    expect(sheet.insertRowsAfter).not.toHaveBeenCalled();
+    expect(sheet.insertColumnsAfter).not.toHaveBeenCalled();
+  });
+
+  it("does not rewrite headers when it finds Tab Layout by name", () => {
+    const sheet = makeSheet(501, 8);
+    const plan = { sheets: { "tab-layout": null }, createdTabs: [], fresh: true };
+    const spreadsheet = {
+      getSheetByName: vi.fn((name: string) => (name === "Tab Layout" ? sheet : null)),
+      insertSheet: vi.fn(),
+    };
+
+    const result = ensureTab(
+      {
+        id: "tab-layout",
+        name: "Tab Layout",
+        initialDataRows: 500,
+        columns: Array.from({ length: 8 }, (_, index) => ({
+          id: `column-${index}`,
+          header: `Header ${index}`,
+        })),
+      },
+      plan,
+      spreadsheet,
+    );
+
+    expect(result).toBe(sheet);
+    expect(plan.sheets["tab-layout"]).toBe(sheet);
+    expect(spreadsheet.insertSheet).not.toHaveBeenCalled();
+    expect(sheet.getRange).not.toHaveBeenCalled();
   });
 
   it("does not resize an existing tab to its configured initial row count", () => {
