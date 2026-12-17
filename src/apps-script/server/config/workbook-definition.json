@@ -1,11 +1,12 @@
 {
   "$schema": "../schema/workbook-manifest.schema.json",
   "formatVersion": 1,
-  "revision": "initial-23",
+  "revision": "initial-24",
   "presentation": {
     "fontFamily": "Overpass",
     "fontSize": 10,
     "textColor": "#1F2937",
+    "accentBackground": "#166534",
     "headerBackground": "#164E63",
     "headerTextColor": "#FFFFFF",
     "rowColors": ["#FFFFFF", "#F1F5F9"],
@@ -18,6 +19,7 @@
     "accounts",
     "account-types",
     "balance-history",
+    "balances",
     "csv-imports",
     "settings",
     "tab-layout"
@@ -31,5 +33,6 @@
     "categories",
     "csv-imports",
     "settings"
-  ]
+  ],
+  "reportDefinitions": ["balances"]
 }

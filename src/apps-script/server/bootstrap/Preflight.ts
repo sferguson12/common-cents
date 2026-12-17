@@ -28,7 +28,14 @@ function preflightWorkbook_(
   }
 
   const sheets: Record<string, GoogleAppsScript.Spreadsheet.Sheet | null> = {};
-  for (const tab of definition.tabs) {
+  const managedSheets = [
+    ...definition.tabs.map((tab) => ({ id: tab.id, name: tab.name })),
+    ...(definition.reports ?? []).flatMap((report) => [
+      { id: report.id, name: report.name },
+      ...report.internalSheets,
+    ]),
+  ];
+  for (const tab of managedSheets) {
     const sheetId = record.tabs[tab.id]?.sheetId;
     const sheet = sheetId === undefined ? null : spreadsheet.getSheetById(sheetId);
     if (sheetId !== undefined && !sheet)

@@ -1,3 +1,5 @@
+Balances:
+
 Large:
 Balance history and current account balance support with projected balances
 Monthly statement reconciliation
@@ -8,6 +10,10 @@ Holdings for investment accounts
 Store webhook events in Firebase with a short expiry
 
 Details:
+Add conditional formatting on "Updated" Balances values based on how many days ago
+Vertical padding in all header rows
+Can we put focus into the first input after a form loads?
+Confirm CD defines as an Asset class on the Account Types table on bootstrap
 Set color codes on tabs - daily-use, configuration, do not touch
 Can we store all durable auth tokens in one secret to save cost?
 Alternate light/dark gray rows? Default light gray background?

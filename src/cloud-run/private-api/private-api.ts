@@ -1,3 +1,4 @@
+import { status as grpcStatus } from "@grpc/grpc-js";
 import type { LinkFailureReason, StoredLinkSession } from "../shared/link-session";
 import type { PrivateApiRuntime } from "./link-session-service";
 
@@ -142,15 +143,18 @@ export async function handlePrivateApiRequest(
 function isTemporaryStorageError(error: unknown): boolean {
   if (typeof error !== "object" || error === null || !("code" in error)) return false;
   const code = error.code;
+  const statusCode =
+    typeof code === "number"
+      ? code
+      : typeof code === "string"
+        ? grpcStatus[code.replaceAll("-", "_").toUpperCase() as keyof typeof grpcStatus]
+        : undefined;
   return (
-    code === 4 ||
-    code === 8 ||
-    code === 10 ||
-    code === 14 ||
-    code === "deadline-exceeded" ||
-    code === "resource-exhausted" ||
-    code === "aborted" ||
-    code === "unavailable"
+    typeof statusCode === "number" &&
+    (statusCode === grpcStatus.DEADLINE_EXCEEDED ||
+      statusCode === grpcStatus.RESOURCE_EXHAUSTED ||
+      statusCode === grpcStatus.ABORTED ||
+      statusCode === grpcStatus.UNAVAILABLE)
   );
 }
 
