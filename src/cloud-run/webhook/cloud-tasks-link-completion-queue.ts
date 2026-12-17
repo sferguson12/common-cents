@@ -6,7 +6,7 @@ export type LinkCompletionQueue = {
     sessionRef: string;
     plaidSessionId: string;
     temporarySecretName: string;
-  }) => Promise<void>;
+  }) => Promise<string>;
 };
 
 export function createCloudTasksLinkCompletionQueue(
@@ -38,6 +38,7 @@ export function createCloudTasksLinkCompletionQueue(
       } catch (error) {
         if (!isAlreadyExists(error)) throw error;
       }
+      return taskName;
     },
   };
 }

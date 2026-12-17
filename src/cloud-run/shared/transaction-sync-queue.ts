@@ -2,8 +2,8 @@ import { createHash } from "node:crypto";
 import type { CloudTasksClient } from "@google-cloud/tasks";
 
 export type TransactionSyncEnqueuer = {
-  enqueueInitial: (itemId: string, taskUrl?: string) => Promise<void>;
-  enqueueUpdate: (itemId: string) => Promise<void>;
+  enqueueInitial: (itemId: string, taskUrl?: string) => Promise<string | null>;
+  enqueueUpdate: (itemId: string) => Promise<string | null>;
 };
 
 export function createCloudTasksTransactionSyncEnqueuer(
@@ -17,7 +17,11 @@ export function createCloudTasksTransactionSyncEnqueuer(
     enqueueUpdate: (itemId) => enqueue(itemId, false),
   };
 
-  async function enqueue(itemId: string, initial: boolean, targetUrl?: string): Promise<void> {
+  async function enqueue(
+    itemId: string,
+    initial: boolean,
+    targetUrl?: string,
+  ): Promise<string | null> {
     const url = targetUrl ?? taskUrl;
     if (url === null) throw new Error("Transaction sync task URL is required.");
     const parsedUrl = new URL(url);
@@ -27,7 +31,7 @@ export function createCloudTasksTransactionSyncEnqueuer(
       ? `plaid-transaction-sync-${createHash("sha256").update(itemId).digest("hex")}`
       : undefined;
     try {
-      await client.createTask({
+      const [task] = await client.createTask({
         parent: queueName,
         task: {
           ...(taskId === undefined ? {} : { name: `${queueName}/tasks/${taskId}` }),
@@ -40,8 +44,10 @@ export function createCloudTasksTransactionSyncEnqueuer(
           },
         },
       });
+      return task.name ?? (taskId === undefined ? null : `${queueName}/tasks/${taskId}`);
     } catch (error) {
       if (!initial || !isAlreadyExists(error)) throw error;
+      return `${queueName}/tasks/${taskId}`;
     }
   }
 }

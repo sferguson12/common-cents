@@ -23,7 +23,7 @@ function makeDependencies(
 ): PlaidLinkEventDependencies {
   return {
     transition: vi.fn(async () => ({ kind: "done" as const })),
-    dispatch: vi.fn(async () => undefined),
+    dispatch: vi.fn(async () => "projects/p/locations/r/queues/q/tasks/t"),
     now: () => 1_000,
     ...overrides,
   };
@@ -184,7 +184,7 @@ describe("verified Plaid Link events", () => {
   });
 
   it("hashes the Link token to find its session before dispatching", async () => {
-    const dispatch = vi.fn(async () => undefined);
+    const dispatch = vi.fn(async () => "projects/p/locations/r/queues/q/tasks/t");
     const dependencies = makeDependencies({
       transition: vi.fn(async () => ({
         kind: "dispatch" as const,
@@ -194,7 +194,7 @@ describe("verified Plaid Link events", () => {
       dispatch,
     });
 
-    await handleVerifiedLinkEvent(
+    const taskName = await handleVerifiedLinkEvent(
       {
         kind: "session_finished",
         linkToken: "link-token-value",
@@ -215,5 +215,6 @@ describe("verified Plaid Link events", () => {
       "session-123",
       "public-token-value",
     );
+    expect(taskName).toBe("projects/p/locations/r/queues/q/tasks/t");
   });
 });

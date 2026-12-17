@@ -1,3 +1,5 @@
+import { Timestamp } from "@google-cloud/firestore";
+
 export type PlaidLinkEvent =
   | {
       kind: "session_finished";
@@ -19,8 +21,21 @@ export type PlaidTransactionSyncEvent = {
 
 export type WebhookDependencies = {
   verifyRequest: (rawBody: Uint8Array, verificationHeader: string) => Promise<boolean>;
-  processLinkEvent: (event: PlaidLinkEvent) => Promise<void>;
-  enqueueTransactionSync: (itemId: string) => Promise<void>;
+  processLinkEvent: (event: PlaidLinkEvent) => Promise<string | null>;
+  enqueueTransactionSync: (itemId: string) => Promise<string | null>;
+  recordEvent: (record: WebhookEventRecord) => Promise<void>;
+  now: () => number;
+};
+
+export type WebhookEventRecord = {
+  webhookType: string | null;
+  webhookCode: string | null;
+  itemId: string | null;
+  linkSessionId: string | null;
+  status: "received" | "queued";
+  receivedAt: Timestamp;
+  expiresAt: Timestamp;
+  taskName: string | null;
 };
 
 export type WebhookResponse = {
@@ -33,6 +48,7 @@ export async function handlePlaidWebhookRequest(
   request: { rawBody: Uint8Array; verificationHeader: string },
   dependencies: WebhookDependencies,
 ): Promise<WebhookResponse> {
+  const receivedAtMs = dependencies.now();
   let verified: boolean;
   try {
     verified = await dependencies.verifyRequest(request.rawBody, request.verificationHeader);
@@ -45,23 +61,75 @@ export async function handlePlaidWebhookRequest(
   try {
     body = JSON.parse(new TextDecoder().decode(request.rawBody));
   } catch {
-    return webhookResponse(400, "Invalid webhook.");
+    return recordAndRespond(null, 400, receivedAtMs, dependencies, "Invalid webhook.");
   }
 
   const event = parsePlaidEvent(body);
-  if (event === "invalid") return webhookResponse(400, "Invalid webhook.");
-  if (event === null) return webhookResponse(200, "Accepted.");
+  if (event === "invalid")
+    return recordAndRespond(body, 400, receivedAtMs, dependencies, "Invalid webhook.");
+  if (event === null) return recordAndRespond(body, 200, receivedAtMs, dependencies, "Accepted.");
 
+  let taskName: string | null = null;
   try {
     if (event.kind === "transaction_sync") {
-      await dependencies.enqueueTransactionSync(event.itemId);
+      taskName = await dependencies.enqueueTransactionSync(event.itemId);
     } else {
-      await dependencies.processLinkEvent(event);
+      taskName = await dependencies.processLinkEvent(event);
     }
-    return webhookResponse(200, "Accepted.");
   } catch {
-    return webhookResponse(503, "Webhook processing is temporarily unavailable.");
+    return recordAndRespond(
+      body,
+      503,
+      receivedAtMs,
+      dependencies,
+      "Webhook processing is temporarily unavailable.",
+    );
   }
+  return recordAndRespond(body, 200, receivedAtMs, dependencies, "Accepted.", taskName);
+}
+
+async function recordAndRespond(
+  bodyValue: unknown,
+  responseStatus: WebhookResponse["statusCode"],
+  receivedAtMs: number,
+  dependencies: WebhookDependencies,
+  body: string,
+  taskName: string | null = null,
+): Promise<WebhookResponse> {
+  const receivedAt = Timestamp.fromMillis(receivedAtMs);
+  const metadata = extractDiagnosticMetadata(bodyValue);
+  const record: WebhookEventRecord = {
+    ...metadata,
+    status: taskName === null ? "received" : "queued",
+    receivedAt,
+    expiresAt: Timestamp.fromMillis(receivedAtMs + 72 * 60 * 60 * 1000),
+    taskName,
+  };
+  try {
+    await dependencies.recordEvent(record);
+  } catch {
+    console.error("Webhook debug record write failed.");
+  }
+  return webhookResponse(responseStatus, body);
+}
+
+function extractDiagnosticMetadata(
+  body: unknown,
+): Pick<WebhookEventRecord, "webhookType" | "webhookCode" | "itemId" | "linkSessionId"> {
+  if (body === null || typeof body !== "object" || Array.isArray(body)) {
+    return { webhookType: null, webhookCode: null, itemId: null, linkSessionId: null };
+  }
+  const values = body as Record<string, unknown>;
+  return {
+    webhookType: matchingString(values.webhook_type, /^[A-Z_]{1,64}$/),
+    webhookCode: matchingString(values.webhook_code, /^[A-Z_]{1,96}$/),
+    itemId: matchingString(values.item_id, /^[A-Za-z0-9_-]{1,128}$/),
+    linkSessionId: matchingString(values.link_session_id, /^[A-Za-z0-9-]{1,128}$/),
+  };
+}
+
+function matchingString(value: unknown, pattern: RegExp): string | null {
+  return typeof value === "string" && pattern.test(value) ? value : null;
 }
 
 type PlaidEvent = PlaidLinkEvent | ({ kind: "transaction_sync" } & PlaidTransactionSyncEvent);

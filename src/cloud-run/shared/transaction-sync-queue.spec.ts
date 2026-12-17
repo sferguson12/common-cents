@@ -18,9 +18,13 @@ describe("Plaid transaction sync task enqueuer", () => {
   });
 
   it("names the initial task by Item so Link retries do not enqueue another initial fetch", async () => {
-    createTask.mockResolvedValue([{}]);
+    createTask.mockResolvedValue([
+      { name: "projects/project/locations/region/queues/plaid-transaction-sync/tasks/initial" },
+    ]);
 
-    await createEnqueuer().enqueueInitial("item-123");
+    await expect(createEnqueuer().enqueueInitial("item-123")).resolves.toBe(
+      "projects/project/locations/region/queues/plaid-transaction-sync/tasks/initial",
+    );
 
     expect(createTask).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -60,9 +64,13 @@ describe("Plaid transaction sync task enqueuer", () => {
   });
 
   it("lets Cloud Tasks name later update deliveries", async () => {
-    createTask.mockResolvedValue([{}]);
+    createTask.mockResolvedValue([
+      { name: "projects/project/locations/region/queues/plaid-transaction-sync/tasks/auto" },
+    ]);
 
-    await createEnqueuer().enqueueUpdate("item-123");
+    await expect(createEnqueuer().enqueueUpdate("item-123")).resolves.toBe(
+      "projects/project/locations/region/queues/plaid-transaction-sync/tasks/auto",
+    );
 
     expect(createTask).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -74,6 +82,8 @@ describe("Plaid transaction sync task enqueuer", () => {
   it("treats an already queued initial task as a successful retry", async () => {
     createTask.mockRejectedValue(Object.assign(new Error("Task already exists."), { code: 6 }));
 
-    await expect(createEnqueuer().enqueueInitial("item-123")).resolves.toBeUndefined();
+    await expect(createEnqueuer().enqueueInitial("item-123")).resolves.toMatch(
+      /^projects\/project\/locations\/region\/queues\/plaid-transaction-sync\/tasks\/plaid-transaction-sync-/,
+    );
   });
 });

@@ -22,6 +22,7 @@ resource "google_project_iam_custom_role" "webhook_firestore" {
   description = "Read and update link-session documents for verified Plaid callbacks."
   permissions = [
     "datastore.databases.get",
+    "datastore.entities.create",
     "datastore.entities.get",
     "datastore.entities.update",
   ]

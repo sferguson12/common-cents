@@ -128,6 +128,23 @@ describe("Plaid Link completion task", () => {
     expect(dependencies.completeSession).toHaveBeenCalledWith("a".repeat(64), "item-123");
   });
 
+  it("does not use a task name returned by the shared queue", async () => {
+    const dependencies = makeDependencies({
+      enqueueInitialTransactionSync: vi.fn(
+        async () => "projects/p/locations/r/queues/q/tasks/t" as unknown as void,
+      ),
+    });
+
+    const response = await handleLinkCompletionTask(
+      { body: task, retryCount: 0 },
+      dependencies,
+      "https://link-task.example/plaid/tasks/transaction-sync",
+    );
+
+    expect(response.statusCode).toBe(204);
+    expect(dependencies.completeSession).toHaveBeenCalledWith("a".repeat(64), "item-123");
+  });
+
   it("returns a retryable response after a temporary storage error before the final attempt", async () => {
     const dependencies = makeDependencies({
       writeItemAccessToken: vi.fn(async () => {

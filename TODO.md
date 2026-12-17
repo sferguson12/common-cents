@@ -10,6 +10,7 @@ Holdings for investment accounts
 Store webhook events in Firebase with a short expiry
 
 Details:
+Add type checking for server-side code
 Add conditional formatting on "Updated" Balances values based on how many days ago
 Vertical padding in all header rows
 Can we put focus into the first input after a form loads?
@@ -25,3 +26,4 @@ Reorganize the main dropdown menu
 Define other tabs to provision from Tiller
 Define optional tabs to provision
 Can we configure a "freeze columns" default after the Description on the Transactions tab?
+Add a transaction during the reconciliation flow?
