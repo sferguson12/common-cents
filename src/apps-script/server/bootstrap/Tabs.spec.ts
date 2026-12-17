@@ -85,7 +85,7 @@ describe("bootstrap Tabs operation", () => {
         name: "Balances",
         rows: 100,
         columns: 9,
-        internalSheets: [{ id: "calc-balances", name: "Calc:Balances", rows: 1000, columns: 14 }],
+        internalSheets: [{ id: "calc-balances", name: "Calc:Balances", rows: 51, columns: 11 }],
       },
       plan,
       spreadsheet,
@@ -96,7 +96,7 @@ describe("bootstrap Tabs operation", () => {
     expect(plan.sheets.balances).toBe(report);
     expect(plan.sheets["calc-balances"]).toBe(calculation);
     expect(report.deleteColumns).toHaveBeenCalledWith(10, 17);
-    expect(calculation.deleteColumns).toHaveBeenCalledWith(15, 12);
+    expect(calculation.deleteColumns).toHaveBeenCalledWith(12, 15);
     expect(calculation.hideSheet).toHaveBeenCalledOnce();
   });
 
@@ -132,7 +132,7 @@ describe("bootstrap Tabs operation", () => {
         name: "Balances",
         rows: 110,
         columns: 9,
-        internalSheets: [{ id: "calc-balances", name: "Calc:Balances", rows: 1000, columns: 14 }],
+        internalSheets: [{ id: "calc-balances", name: "Calc:Balances", rows: 51, columns: 11 }],
       },
       plan,
       spreadsheet,

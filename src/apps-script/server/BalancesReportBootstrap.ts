@@ -17,8 +17,7 @@ function installBalancesReport_(definition: WorkbookDefinition, plan: WorkbookPl
   calculationSheet
     .getRange(1, 1, 1, BALANCES_CALC_HEADERS.length)
     .setValues([BALANCES_CALC_HEADERS]);
-  calculationSheet.getRange(1, 10, 1, 3).setValues([["Account ID", "Amount", "Metadata"]]);
-  calculationSheet.getRange(1, 13, 1, 2).setValues([["Account ID", "Flagged Amount"]]);
+  calculationSheet.getRange(1, 10, 1, 2).setValues([["Account ID", "Flagged Amount"]]);
 
   const accounts = 'COLUMN_REF("accounts","accountId")';
   const names = 'COLUMN_REF("accounts","name")';
@@ -36,17 +35,16 @@ function installBalancesReport_(definition: WorkbookDefinition, plan: WorkbookPl
   calculationSheet
     .getRange("J2")
     .setFormula(
-      balancesTransactionRowsFormula_(
+      balancesTransactionAdjustmentFormula_(
         transactions,
+        transactionSources,
         amounts,
         metadata,
-        transactionSources,
         accounts,
         accountSources,
         visibility,
       ),
     );
-  calculationSheet.getRange("M2").setFormula(balancesTransactionAdjustmentFormula_());
   calculationSheet
     .getRange("A2")
     .setFormula(
@@ -127,7 +125,7 @@ function installBalancesReport_(definition: WorkbookDefinition, plan: WorkbookPl
     .setFontFamily(definition.presentation.fontFamily)
     .setFontSize(definition.presentation.fontSize)
     .setFontColor(definition.presentation.textColor);
-  for (const headerRange of ["A1:G1", "J1:L1", "M1:N1"]) {
+  for (const headerRange of ["A1:G1", "J1:K1"]) {
     calculationSheet
       .getRange(headerRange)
       .setBackground(definition.presentation.headerBackground)
@@ -165,24 +163,16 @@ function groupedBalancePanelFormula_(data: string, className: "Asset" | "Liabili
   );
 }
 
-function balancesTransactionRowsFormula_(
+function balancesTransactionAdjustmentFormula_(
   transactions: string,
+  transactionSources: string,
   amounts: string,
   metadata: string,
-  transactionSources: string,
   accounts: string,
   accountSources: string,
   visibility: string,
 ): string {
-  return (
-    `=LET(plaidIds,FILTER(VSTACK(${accounts},""),VSTACK((${accountSources}="Plaid")*(${visibility}="Show"),TRUE)),` +
-    `FILTER(VSTACK({${transactions},${amounts},${metadata}},{"","",""}),` +
-    `VSTACK((${transactionSources}="Manual")*ISNUMBER(MATCH(${transactions},plaidIds,0)),TRUE)))`
-  );
-}
-
-function balancesTransactionAdjustmentFormula_(): string {
-  return "=BALANCE_ADJUSTMENTS(J2:L)";
+  return `=BALANCE_ADJUSTMENTS(${transactions},${transactionSources},${amounts},${metadata},${accounts},${accountSources},${visibility})`;
 }
 
 function balancesAccountCalculationFormula_(
@@ -205,7 +195,7 @@ function balancesAccountCalculationFormula_(
     `d,MAP(ids,LAMBDA(id,IF(id="","",XLOOKUP(id,${historyIds},${historyDates})))),` +
     `b,MAP(ids,LAMBDA(id,IF(id="","",XLOOKUP(id,${historyIds},${historyBalances})))),` +
     `s,MAP(ids,LAMBDA(id,IF(id="","",XLOOKUP(id,${accounts},${accountSources})))),` +
-    `a,MAP(ids,LAMBDA(id,IF(id="",0,XLOOKUP(id,$M$2:$M,$N$2:$N,0)))),` +
+    `a,MAP(ids,LAMBDA(id,IF(id="",0,XLOOKUP(id,$J$2:$J,$K$2:$K,0)))),` +
     `p,MAP(ids,c,b,a,s,LAMBDA(id,cl,current,adjustment,source,IF(source="Plaid",IF(cl="Liability",current-adjustment,current+adjustment),current))),` +
     `SORT(HSTACK(ids,n,c,g,d,b,p),2,TRUE))`
   );

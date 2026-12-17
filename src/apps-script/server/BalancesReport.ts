@@ -1,18 +1,45 @@
 type BalanceAdjustmentInput = string | number | boolean | Date;
 
-// oxlint-disable-next-line no-unused-vars -- Called by the Balance Calculations sheet.
-function sumFlaggedBalanceTransactions_(rows: BalanceAdjustmentInput[][]): Array<[string, number]> {
+function sumFlaggedBalanceTransactions_(
+  transactionAccountIds: BalanceAdjustmentInput[][],
+  transactionSources: BalanceAdjustmentInput[][],
+  amounts: BalanceAdjustmentInput[][],
+  metadata: BalanceAdjustmentInput[][],
+  accountIds: BalanceAdjustmentInput[][],
+  accountSources: BalanceAdjustmentInput[][],
+  visibility: BalanceAdjustmentInput[][],
+): Array<[string, number]> {
+  const shownPlaidAccounts = new Set<string>();
+  for (let rowIndex = 0; rowIndex < accountIds.length; rowIndex += 1) {
+    const accountId = accountIds[rowIndex]?.[0];
+    if (
+      isNonEmptyString_(accountId) &&
+      accountSources[rowIndex]?.[0] === "Plaid" &&
+      visibility[rowIndex]?.[0] === "Show"
+    ) {
+      shownPlaidAccounts.add(accountId);
+    }
+  }
+
   const totals = new Map<string, number>();
-  for (const row of rows) {
-    const accountId = row[0];
-    const amount = row[1];
-    const metadata = row[2];
-    if (typeof accountId !== "string" || typeof amount !== "number" || typeof metadata !== "string")
+  for (let rowIndex = 0; rowIndex < transactionAccountIds.length; rowIndex += 1) {
+    const accountId = transactionAccountIds[rowIndex]?.[0];
+    const amount = amounts[rowIndex]?.[0];
+    const transactionSource = transactionSources[rowIndex]?.[0];
+    const transactionMetadata = metadata[rowIndex]?.[0];
+    if (
+      !isNonEmptyString_(accountId) ||
+      !shownPlaidAccounts.has(accountId) ||
+      transactionSource !== "Manual" ||
+      !isFiniteNumber_(amount) ||
+      !isNonEmptyString_(transactionMetadata)
+    ) {
       continue;
-    if (!metadata) continue;
+    }
+
     let parsed: { flaggedForMatching?: boolean };
     try {
-      const value = JSON.parse(metadata) as unknown;
+      const value = JSON.parse(transactionMetadata) as unknown;
       if (!value || typeof value !== "object" || Array.isArray(value)) continue;
       parsed = value as { flaggedForMatching?: boolean };
     } catch {
@@ -26,6 +53,22 @@ function sumFlaggedBalanceTransactions_(rows: BalanceAdjustmentInput[][]): Array
 
 // Apps Script custom functions must be globally callable from a spreadsheet cell.
 // oxlint-disable-next-line no-unused-vars -- Called by a formula in Calc:Balances.
-function BALANCE_ADJUSTMENTS(rows: BalanceAdjustmentInput[][]): Array<[string, number]> {
-  return sumFlaggedBalanceTransactions_(rows);
+function BALANCE_ADJUSTMENTS(
+  transactionAccountIds: BalanceAdjustmentInput[][],
+  transactionSources: BalanceAdjustmentInput[][],
+  amounts: BalanceAdjustmentInput[][],
+  metadata: BalanceAdjustmentInput[][],
+  accountIds: BalanceAdjustmentInput[][],
+  accountSources: BalanceAdjustmentInput[][],
+  visibility: BalanceAdjustmentInput[][],
+): Array<[string, number]> {
+  return sumFlaggedBalanceTransactions_(
+    transactionAccountIds,
+    transactionSources,
+    amounts,
+    metadata,
+    accountIds,
+    accountSources,
+    visibility,
+  );
 }

@@ -47,7 +47,7 @@ describe("Balances report bootstrap formulas", () => {
       expect(formula).not.toContain("IFERROR");
       expect(formula.match(/\(/g)?.length).toBe(formula.match(/\)/g)?.length);
     }
-    expect(formulas[0]).toContain("XLOOKUP(id,$M$2:$M,$N$2:$N,0)");
+    expect(formulas[0]).toContain("XLOOKUP(id,$J$2:$J,$K$2:$K,0)");
     expect(formulas[0]).not.toContain("IFNA(VLOOKUP");
     expect(formulas[0]).toContain(
       'MAP(accounts,visibility,LAMBDA(id,shown,IF(AND(id<>"",shown="Show",COUNTIF(historyIds,id)>0),1,0)))',
@@ -127,8 +127,8 @@ describe("Balances report bootstrap formulas", () => {
         calculationRanges.push(args);
         return reportRange;
       },
-      getMaxRows: () => 1000,
-      getMaxColumns: () => 14,
+      getMaxRows: () => 51,
+      getMaxColumns: () => 11,
       setFrozenRows: () => undefined,
       setHiddenGridlines: () => undefined,
       setConditionalFormatRules: () => undefined,
@@ -182,7 +182,7 @@ describe("Balances report bootstrap formulas", () => {
     expect(formulaWrites).not.toContainEqual({ range: ["C1"], formula: "=C3-H3" });
     expect(frozenRows).toEqual([0]);
     expect(hiddenGridlines).toEqual([true]);
-    expect(calculationRanges).toContainEqual([1, 1, 1000, 14]);
+    expect(calculationRanges).toContainEqual([1, 1, 51, 11]);
     expect(conditionalRules).toHaveLength(1);
     expect(conditionalBoldValues).toEqual([true, true]);
     expect(fontFamilies).toEqual(["Overpass", "Overpass"]);
@@ -190,31 +190,25 @@ describe("Balances report bootstrap formulas", () => {
     expect(backgrounds).toContain("#164E63");
     expect(backgrounds).toContain("#166534");
     expect(fontWeights).toContain("bold");
-    expect(wrappedRanges).toBe(3);
+    expect(wrappedRanges).toBe(2);
   });
 
-  it("calls the custom function with a direct helper range reference", () => {
-    const formulaBuilder = globals.balancesTransactionAdjustmentFormula_ as () => string;
-    expect(formulaBuilder()).toBe("=BALANCE_ADJUSTMENTS(J2:L)");
-  });
-
-  it("spills relevant Manual Plaid rows into the directly referenced helper range", () => {
-    const formulaBuilder = globals.balancesTransactionRowsFormula_ as (...args: string[]) => string;
-    const formula = formulaBuilder(
-      "txIds",
-      "amounts",
-      "metadata",
-      "txSources",
-      "accountIds",
-      "accountSources",
-      "visibility",
+  it("passes mapped transaction and account columns directly for per-account aggregation", () => {
+    const formulaBuilder = globals.balancesTransactionAdjustmentFormula_ as (
+      ...args: string[]
+    ) => string;
+    expect(
+      formulaBuilder(
+        "txIds",
+        "txSources",
+        "amounts",
+        "metadata",
+        "accountIds",
+        "accountSources",
+        "visibility",
+      ),
+    ).toBe(
+      "=BALANCE_ADJUSTMENTS(txIds,txSources,amounts,metadata,accountIds,accountSources,visibility)",
     );
-
-    expect(formula).toContain('txSources="Manual"');
-    expect(formula).toContain('accountSources="Plaid"');
-    expect(formula).toContain("VSTACK");
-    expect(formula).not.toContain("BALANCE_ADJUSTMENTS");
-    expect(formula).not.toMatch(/(?:1000|10000|100000)/);
-    expect(formula.match(/\(/g)?.length).toBe(formula.match(/\)/g)?.length);
   });
 });

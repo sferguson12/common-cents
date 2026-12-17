@@ -12,6 +12,10 @@ Common Cents distinguishes three spreadsheet roles:
 
 The split keeps the report's presentation and calculations separate from the source tables. It also avoids adding a second copy of **Tab Layout** to each report.
 
+## Calculation sheet rule
+
+Calculation sheets aggregate source tables into results at the level the report needs, such as one row per account or per account and month. Read source rows through logical column references, and size helper grids according to those reporting keys. Do not copy source records into a staging grid just to aggregate them later. Growth in transaction or balance history must not expand a helper when the report only needs account-level totals. If a report explicitly displays individual records, a calculation may produce one derived row per displayed record, limited to the fields the report needs.
+
 ## Where report definitions live
 
 Table definitions live in `src/apps-script/server/config/tabs/`. Report definitions live in `src/apps-script/server/config/reports/`, one JSON file per report. For example, `balances-definition.json` declares the **Balances** report and its **Calc:Balances** internal sheet, with the ID `calc-balances`.
@@ -34,19 +38,18 @@ Report-specific setup is kept in its own bootstrap function. For Balances, `inst
 
 The visible **Balances** sheet contains the Net Worth row and separate Assets and Liabilities panels. Its report formulas read the calculation sheet through ordinary references because those helper ranges have a fixed layout. The Net Worth values sit at the far right of the green bar. The panels use columns A:D and F:I, leaving E as the center gap. Each group heading includes its subtotal; account rows stay together, with a spacer after each group. The visible sheet uses the workbook font and color scheme, hides gridlines, leaves blank rows between major headings and group sections, and has no frozen rows or columns beyond the report layout.
 
-The hidden **Calc:Balances** sheet currently contains three calculation areas:
+The hidden **Calc:Balances** sheet contains two calculation areas:
 
 | Range | Purpose                                                                                                                                   |
 | ----- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | A:G   | One row per shown account with balance history: account identity, class, group, last balance date, current balance, and projected balance |
-| J:L   | Transaction rows used to calculate flagged amounts                                                                                        |
-| M:N   | Flagged transaction totals by account ID                                                                                                  |
+| J:K   | Aggregated flagged transaction totals, one row per account with a qualifying transaction                                                  |
 
-The calculation formulas use `COLUMN_REF` to read logical columns from **Accounts**, **Balance History**, and **Transactions**. This lets them follow the existing **Tab Layout** mappings when source columns move. Report formulas then use the fixed helper ranges to calculate class totals and display rows by group.
+The calculation formulas use `COLUMN_REF` to read logical columns from **Accounts**, **Balance History**, and **Transactions**. This lets them follow the existing **Tab Layout** mappings when source columns move. The `BALANCE_ADJUSTMENTS` custom function receives the mapped transaction Account ID, Source, Amount, and Metadata columns plus the mapped account Account ID, Source, and Visibility columns. It scans the transaction inputs once and returns only per-account totals for shown Plaid accounts with qualifying flagged Manual transactions. It does not write transaction-level rows to the calculation sheet, so transaction history growth does not expand the report or calculation grid. Report formulas use the fixed helper ranges to calculate class totals and display rows by group.
 
 The helper retains the actual balance-history date. The visible report turns it into a relative age: **today**, **1 day ago**, or **N days ago**. This keeps the source date available for calculations and inspection while making the report easier to scan.
 
-The Apps Script function `BALANCE_ADJUSTMENTS` is callable from a Sheets formula. It receives the helper's Account ID, Amount, and Metadata cells, parses transaction metadata, and totals amounts whose `flaggedForMatching` property is the boolean `true`. Passing the cells as formula inputs lets Sheets recalculate the result when those inputs change. The function itself does not read the spreadsheet or call external services.
+The Apps Script function `BALANCE_ADJUSTMENTS` is callable from a Sheets formula. It parses transaction metadata and totals amounts whose top-level `flaggedForMatching` property is the boolean `true`. It receives the source ranges as formula inputs, reads only those supplied values, and makes no spreadsheet service or external calls. The direct source-range arguments let Sheets track its inputs; recalculation through mapped `COLUMN_REF` formulas still needs confirmation in the deployed workbook.
 
 ## Adding another report
 

@@ -7,8 +7,8 @@
     {
       "id": "calc-balances",
       "name": "Calc:Balances",
-      "rows": 1000,
-      "columns": 14
+      "rows": 51,
+      "columns": 11
     }
   ]
 }
