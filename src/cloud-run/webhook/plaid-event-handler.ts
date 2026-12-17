@@ -16,7 +16,7 @@ export type PlaidLinkEventDependencies = {
   ) => Promise<
     { kind: "done" } | { kind: "dispatch"; plaidSessionId: string; publicToken: string }
   >;
-  dispatch: (sessionRef: string, plaidSessionId: string, publicToken: string) => Promise<void>;
+  dispatch: (sessionRef: string, plaidSessionId: string, publicToken: string) => Promise<string>;
   now: () => number;
 };
 
@@ -45,12 +45,18 @@ export function transitionLinkSession(
 export async function handleVerifiedLinkEvent(
   event: PlaidLinkEvent,
   dependencies: PlaidLinkEventDependencies,
-): Promise<void> {
+): Promise<string | null> {
   const sessionRef = createHash("sha256").update(event.linkToken).digest("hex");
   const transition = await dependencies.transition(sessionRef, event, dependencies.now());
+  let taskName: string | null = null;
   if (transition.kind === "dispatch") {
-    await dependencies.dispatch(sessionRef, transition.plaidSessionId, transition.publicToken);
+    taskName = await dependencies.dispatch(
+      sessionRef,
+      transition.plaidSessionId,
+      transition.publicToken,
+    );
   }
+  return taskName;
 }
 
 function onSuccessfulCompletion(

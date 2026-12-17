@@ -25,3 +25,4 @@ Reorganize the main dropdown menu
 Define other tabs to provision from Tiller
 Define optional tabs to provision
 Can we configure a "freeze columns" default after the Description on the Transactions tab?
+Add a transaction during the reconciliation flow?

@@ -52,6 +52,14 @@ resource "google_firestore_field" "balance_batch_expiry" {
   ttl_config {}
 }
 
+resource "google_firestore_field" "webhook_event_expiry" {
+  project    = var.project_id
+  database   = google_firestore_database.default.name
+  collection = "webhookEvents"
+  field      = "expiresAt"
+  ttl_config {}
+}
+
 
 resource "google_secret_manager_secret" "plaid_api" {
   project   = var.project_id
@@ -86,6 +94,10 @@ resource "google_cloud_tasks_queue" "link_completions" {
     max_retry_duration = "0s"
   }
 
+  stackdriver_logging_config {
+    sampling_ratio = 1.0
+  }
+
   depends_on = [google_project_service.required]
 }
 
@@ -104,6 +116,10 @@ resource "google_cloud_tasks_queue" "transaction_sync" {
     min_backoff        = "5s"
     max_doublings      = 1
     max_retry_duration = "0s"
+  }
+
+  stackdriver_logging_config {
+    sampling_ratio = 1.0
   }
 
   depends_on = [google_project_service.required]

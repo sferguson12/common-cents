@@ -7,14 +7,18 @@ import { handleVerifiedLinkEvent } from "./plaid-event-handler";
 import { createCloudTasksLinkCompletionQueue } from "./cloud-tasks-link-completion-queue";
 import { createCloudTasksTransactionSyncEnqueuer } from "../shared/transaction-sync-queue";
 import { createFirestoreLinkEventStore } from "./firestore-link-event-store";
+import { createFirestoreWebhookEventStore } from "./firestore-webhook-event-store";
 import { verifyPlaidWebhookSignature } from "./plaid-webhook-verification";
 import { createLinkTokenSecretStore } from "./secret-manager-link-token-store";
 import type { PlaidLinkEvent } from "./webhook";
+import type { WebhookEventRecord } from "./webhook";
 
 export type WebhookRuntime = {
   verifyRequest: (rawBody: Uint8Array, verificationHeader: string) => Promise<boolean>;
-  processLinkEvent: (event: PlaidLinkEvent) => Promise<void>;
-  enqueueTransactionSync: (itemId: string) => Promise<void>;
+  processLinkEvent: (event: PlaidLinkEvent) => Promise<string | null>;
+  enqueueTransactionSync: (itemId: string) => Promise<string | null>;
+  recordEvent: (record: WebhookEventRecord) => Promise<void>;
+  now: () => number;
 };
 
 export function createWebhookRuntime(environment: NodeJS.ProcessEnv = process.env): WebhookRuntime {
@@ -36,6 +40,7 @@ export function createWebhookRuntime(environment: NodeJS.ProcessEnv = process.en
     fetcher: fetch,
   });
   const linkEvents = createFirestoreLinkEventStore(firestore);
+  const webhookEvents = createFirestoreWebhookEventStore(firestore);
   const tokenSecrets = createLinkTokenSecretStore(projectId, linkSecretPrefix, secretManager);
   const completionQueue = createCloudTasksLinkCompletionQueue(
     requiredEnvironmentValue(environment, "LINK_COMPLETION_QUEUE"),
@@ -65,10 +70,12 @@ export function createWebhookRuntime(environment: NodeJS.ProcessEnv = process.en
             publicToken,
             Date.now() + 24 * 60 * 60 * 1000,
           );
-          await completionQueue.enqueue({ sessionRef, plaidSessionId, temporarySecretName });
+          return completionQueue.enqueue({ sessionRef, plaidSessionId, temporarySecretName });
         },
       }),
     enqueueTransactionSync: (itemId) => transactionSyncEnqueuer.enqueueUpdate(itemId),
+    recordEvent: (record) => webhookEvents.create(record),
+    now: Date.now,
   };
 }
 

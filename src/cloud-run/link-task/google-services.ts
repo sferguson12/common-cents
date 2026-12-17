@@ -49,8 +49,9 @@ export function createLinkTaskDependencies(
     linkSecretPrefix,
     ...createFirestoreLinkCompletionStore(firestore, itemSecrets.itemSecretResourceName),
     ...itemSecrets,
-    enqueueInitialTransactionSync: (itemId, taskUrl) =>
-      transactionEnqueuer.enqueueInitial(itemId, taskUrl),
+    enqueueInitialTransactionSync: async (itemId, taskUrl) => {
+      await transactionEnqueuer.enqueueInitial(itemId, taskUrl);
+    },
     exchangePublicToken: (publicToken) => plaid.exchangePublicToken(publicToken),
     getAccountSnapshot: (accessToken) => plaid.getAccountSnapshot(accessToken),
     now: Date.now,
