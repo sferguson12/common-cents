@@ -10,6 +10,7 @@ Holdings for investment accounts
 Store webhook events in Firebase with a short expiry
 
 Details:
+Add type checking for server-side code
 Add conditional formatting on "Updated" Balances values based on how many days ago
 Vertical padding in all header rows
 Can we put focus into the first input after a form loads?
