@@ -33,6 +33,7 @@ type WorkbookPresentation = {
   fontFamily: string;
   fontSize: number;
   textColor: string;
+  accentBackground: string;
   headerBackground: string;
   headerTextColor: string;
   rowColors: [string, string];

@@ -107,17 +107,20 @@ function installBalancesReport_(definition: WorkbookDefinition, plan: WorkbookPl
     .setFontColor(definition.presentation.textColor);
   reportSheet
     .getRange("A1:I1")
-    .setBackground("#166534")
-    .setFontColor("#FFFFFF")
+    .setBackground(definition.presentation.accentBackground)
+    .setFontSize(11)
+    .setFontColor(definition.presentation.headerTextColor)
     .setFontWeight("bold");
   reportSheet
     .getRange("A3:D3")
     .setBackground(definition.presentation.headerBackground)
+    .setFontSize(11)
     .setFontColor(definition.presentation.headerTextColor)
     .setFontWeight("bold");
   reportSheet
     .getRange("F3:I3")
     .setBackground(definition.presentation.headerBackground)
+    .setFontSize(11)
     .setFontColor(definition.presentation.headerTextColor)
     .setFontWeight("bold");
   calculationSheet

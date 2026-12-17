@@ -15,6 +15,7 @@ describe("workbook definition reports", () => {
         fontFamily: "Overpass",
         fontSize: 10,
         textColor: "#1F2937",
+        accentBackground: "#166534",
         headerBackground: "#164E63",
         headerTextColor: "#FFFFFF",
         rowColors: ["#FFFFFF", "#F1F5F9"],

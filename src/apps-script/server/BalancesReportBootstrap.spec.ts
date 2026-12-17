@@ -72,8 +72,10 @@ describe("Balances report bootstrap formulas", () => {
   it("styles the report and calculation sheet for inspection", () => {
     const fontFamilies: string[] = [];
     const fontColors: string[] = [];
+    const fontColorWrites: Array<{ range: unknown[]; color: string }> = [];
     const backgrounds: string[] = [];
     const fontWeights: string[] = [];
+    const fontSizeWrites: Array<{ range: unknown[]; size: number }> = [];
     const formulaWrites: Array<{ range: unknown[]; formula: string }> = [];
     let currentReportRange: unknown[] = [];
     let wrappedRanges = 0;
@@ -94,13 +96,17 @@ describe("Balances report bootstrap formulas", () => {
       },
       setFontColor: (value: string) => {
         fontColors.push(value);
+        fontColorWrites.push({ range: currentReportRange, color: value });
         return reportRange;
       },
       setFontFamily: (value: string) => {
         fontFamilies.push(value);
         return reportRange;
       },
-      setFontSize: () => reportRange,
+      setFontSize: (size: number) => {
+        fontSizeWrites.push({ range: currentReportRange, size });
+        return reportRange;
+      },
       setHorizontalAlignment: () => reportRange,
       setWrap: () => {
         wrappedRanges += 1;
@@ -145,6 +151,7 @@ describe("Balances report bootstrap formulas", () => {
           fontFamily: string;
           fontSize: number;
           textColor: string;
+          accentBackground: string;
           headerBackground: string;
           headerTextColor: string;
         };
@@ -159,8 +166,9 @@ describe("Balances report bootstrap formulas", () => {
           fontFamily: "Overpass",
           fontSize: 10,
           textColor: "#1F2937",
+          accentBackground: "#14532D",
           headerBackground: "#164E63",
-          headerTextColor: "#FFFFFF",
+          headerTextColor: "#FDFDFD",
         },
         reports: [{ id: "balances", internalSheets: [{ id: "calc-balances" }] }],
       },
@@ -186,9 +194,13 @@ describe("Balances report bootstrap formulas", () => {
     expect(conditionalRules).toHaveLength(1);
     expect(conditionalBoldValues).toEqual([true, true]);
     expect(fontFamilies).toEqual(["Overpass", "Overpass"]);
-    expect(fontColors).toContain("#FFFFFF");
+    expect(fontColors).toContain("#FDFDFD");
+    expect(fontColorWrites).toContainEqual({ range: ["A1:I1"], color: "#FDFDFD" });
+    expect(fontSizeWrites).toContainEqual({ range: ["A1:I1"], size: 11 });
+    expect(fontSizeWrites).toContainEqual({ range: ["A3:D3"], size: 11 });
+    expect(fontSizeWrites).toContainEqual({ range: ["F3:I3"], size: 11 });
     expect(backgrounds).toContain("#164E63");
-    expect(backgrounds).toContain("#166534");
+    expect(backgrounds).toContain("#14532D");
     expect(fontWeights).toContain("bold");
     expect(wrappedRanges).toBe(2);
   });

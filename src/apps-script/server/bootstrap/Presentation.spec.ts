@@ -8,6 +8,7 @@ const installPresentation = serverGlobals.installPresentation_ as (
       fontFamily: string;
       fontSize: number;
       textColor: string;
+      accentBackground: string;
       headerBackground: string;
       headerTextColor: string;
       rowColors: [string, string];
@@ -55,6 +56,7 @@ describe("bootstrap Presentation operation", () => {
           fontFamily: "Overpass",
           fontSize: 10,
           textColor: "#1F2937",
+          accentBackground: "#166534",
           headerBackground: "#164E63",
           headerTextColor: "#FFFFFF",
           rowColors: ["#FFFFFF", "#F1F5F9"],
