@@ -273,30 +273,30 @@ resource "google_service_account_iam_member" "owner_can_deploy_sources" {
 }
 
 
-resource "google_cloud_run_v2_service_iam_member" "api_owner_invoker" {
+resource "google_cloud_run_v2_service_iam_binding" "api_owner_invoker" {
   project  = var.project_id
   location = var.region
   name     = google_cloud_run_v2_service.private_api.name
   role     = "roles/run.invoker"
-  member   = "user:${var.owner_email}"
+  members  = ["user:${var.owner_email}"]
 }
 
 
-resource "google_cloud_run_v2_service_iam_member" "webhook_public_invoker" {
+resource "google_cloud_run_v2_service_iam_binding" "webhook_public_invoker" {
   project  = var.project_id
   location = var.region
   name     = google_cloud_run_v2_service.webhook.name
   role     = "roles/run.invoker"
-  member   = "allUsers"
+  members  = ["allUsers"]
 }
 
 
-resource "google_cloud_run_v2_service_iam_member" "task_caller_worker_invoker" {
+resource "google_cloud_run_v2_service_iam_binding" "task_caller_worker_invoker" {
   project  = var.project_id
   location = var.region
   name     = google_cloud_run_v2_service.link_task.name
   role     = "roles/run.invoker"
-  member   = "serviceAccount:${google_service_account.task_caller.email}"
+  members  = ["serviceAccount:${google_service_account.task_caller.email}"]
 }
 
 
