@@ -8,6 +8,7 @@ function onOpen(): void {
     .addItem("Match Transactions…", "showTransactionMatchingDialog")
     .addItem("Import CSV…", "showCsvImportDialog")
     .addItem("Add Account…", "showAccountCreationDialog")
+    .addItem("Reconcile Account…", "showAccountReconciliationDialog")
     .addItem("Connect Plaid Institution…", "showPlaidInstitutionConnectionDialog")
     .addItem("Map Plaid Accounts…", "showPlaidAccountMappingDialog")
     .addItem("Import Plaid Transactions…", "showPlaidTransactionImportDialog")
@@ -21,6 +22,11 @@ function showSpreadsheetInitializationDialog(): void {
   template.initializationPreviouslyRun = hasSpreadsheetInitializationRecord_();
   const dialog = template.evaluate().setWidth(440).setHeight(300);
   SpreadsheetApp.getUi().showModalDialog(dialog, "Initialize spreadsheet");
+}
+
+// oxlint-disable-next-line no-unused-vars -- Called by the spreadsheet menu.
+function showAccountReconciliationDialog(): void {
+  showDialogOrInitializationRequired_("AccountReconciliationDialog", "Reconcile Account", 900, 650);
 }
 
 const BOOTSTRAP_STATUS_PROPERTY = "BOOTSTRAP_STATUS_V1";

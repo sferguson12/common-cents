@@ -41,6 +41,7 @@ type CounterpartRowRecord = {
   sourceTransactionId: string;
   checkNumber: string;
   fullDescription: string;
+  statementDate: string;
 };
 type RangeRead = { row: number; column: number; rows: number; columns: number };
 type Decision = {
@@ -81,6 +82,7 @@ const transactionColumns = [
   "month",
   "week",
   "dateAdded",
+  "statementDate",
 ];
 
 let failWriteNumber = -1;
@@ -228,6 +230,7 @@ function transaction(overrides: Record<string, Cell> = {}): Record<string, Cell>
     institution: "",
     checkNumber: "",
     fullDescription: "Bill details",
+    statementDate: "",
     metadata: JSON.stringify({ flaggedForMatching: true, unrelated: "keep" }),
     ...overrides,
   };
@@ -273,6 +276,7 @@ describe("transaction matching", () => {
         institution: "Bank",
         checkNumber: "0004",
         fullDescription: "Original merchant details",
+        statementDate: 46185,
         metadata: "",
       }),
     );
@@ -309,9 +313,10 @@ describe("transaction matching", () => {
         sourceTransactionId: "",
         checkNumber: "0004",
         fullDescription: "Original merchant details",
+        statementDate: "2026-06-12",
       },
     ]);
-    expect(app.transactions.readCalls).toHaveLength(21);
+    expect(app.transactions.readCalls).toHaveLength(23);
     expect(app.transactions.readCalls.filter((call) => call.column === 1)).toEqual([
       { row: 2, column: 1, rows: 6, columns: 1 },
     ]);
@@ -342,6 +347,7 @@ describe("transaction matching", () => {
     expect(retained[18]).toBe("0004");
     expect(retained[20]).toBe("Original merchant details");
     expect(retained[0]).toEqual(new Date("2026-06-10T00:00:00.000Z"));
+    expect(retained[32]).toBe(46185);
     expect(JSON.parse(String(retained[22]))).toEqual({ unrelated: "keep" });
   });
 
@@ -495,6 +501,7 @@ describe("transaction matching", () => {
       sourceTransactionId: "",
       checkNumber: "",
       fullDescription: "",
+      statementDate: "",
     });
     expect(
       apply(
@@ -511,6 +518,89 @@ describe("transaction matching", () => {
     expect(retained[14]).toBe("");
     expect(retained[18]).toBe("");
     expect(retained[20]).toBe("");
+  });
+
+  it("keeps the imported statement date when matching reconciled duplicates", () => {
+    const app = makeEnvironment();
+    app.row(transaction({ statementDate: 46184 }));
+    app.row(
+      transaction({
+        transactionId: "csv-1",
+        source: "CSV",
+        metadata: "",
+        statementDate: 46185,
+      }),
+    );
+    const search = app.globals.searchTransactionMatches as (days: number) => SearchResult;
+    const apply = app.globals.applyTransactionMatchDecisions as (review: ApplyRequest) => {
+      status: string;
+    };
+    const result = search(200);
+
+    expect(result.counterpartRows[0].statementDate).toBe("2026-06-12");
+    expect(
+      apply(
+        makeApplyRequest(result, [
+          {
+            manualTransactionId: "manual-1",
+            counterpartTransactionId: "csv-1",
+            decision: "approve",
+          },
+        ]),
+      ),
+    ).toMatchObject({ status: "applied" });
+    const retained = app.transactions.values.find((row) => row[10] === "manual-1")!;
+    expect(retained[32]).toBe(46185);
+  });
+
+  it("clears the manual statement date when its imported counterpart is unreconciled", () => {
+    const app = makeEnvironment();
+    app.row(transaction({ statementDate: 46184 }));
+    app.row(transaction({ transactionId: "csv-1", source: "CSV", metadata: "" }));
+    const search = app.globals.searchTransactionMatches as (days: number) => SearchResult;
+    const apply = app.globals.applyTransactionMatchDecisions as (review: ApplyRequest) => {
+      status: string;
+    };
+    const result = search(200);
+    expect(
+      apply(
+        makeApplyRequest(result, [
+          {
+            manualTransactionId: "manual-1",
+            counterpartTransactionId: "csv-1",
+            decision: "approve",
+          },
+        ]),
+      ),
+    ).toMatchObject({ status: "applied" });
+    const retained = app.transactions.values.find((row) => row[10] === "manual-1")!;
+    expect(retained[32]).toBe("");
+  });
+
+  it("rejects an invalid imported statement date before writing match changes", () => {
+    const app = makeEnvironment();
+    app.row(transaction());
+    app.row(transaction({ transactionId: "csv-1", source: "CSV", metadata: "" }));
+    const search = app.globals.searchTransactionMatches as (days: number) => SearchResult;
+    const apply = app.globals.applyTransactionMatchDecisions as (review: ApplyRequest) => {
+      status: string;
+    };
+    const result = search(200);
+    result.counterpartRows[0].statementDate = "not-a-date";
+    const before = JSON.stringify(app.transactions.values);
+
+    expect(
+      apply(
+        makeApplyRequest(result, [
+          {
+            manualTransactionId: "manual-1",
+            counterpartTransactionId: "csv-1",
+            decision: "approve",
+          },
+        ]),
+      ),
+    ).toMatchObject({ status: "failed" });
+    expect(JSON.stringify(app.transactions.values)).toBe(before);
   });
 
   it("batches required field reads per contiguous in-window row range", () => {
@@ -531,12 +621,12 @@ describe("transaction matching", () => {
     const result = search(200);
 
     expect(result.pairs).toHaveLength(1);
-    expect(app.transactions.readCalls).toHaveLength(21);
+    expect(app.transactions.readCalls).toHaveLength(23);
     expect(app.transactions.readCalls.filter((call) => call.column === 1)).toEqual([
       { row: 2, column: 1, rows: 3, columns: 1 },
     ]);
     const detailReads = app.transactions.readCalls.filter((call) => call.column !== 1);
-    expect(detailReads).toHaveLength(20);
+    expect(detailReads).toHaveLength(22);
     expect(detailReads.every((call) => call.rows === 1 && [2, 4].includes(call.row))).toBe(true);
   });
 
@@ -562,9 +652,9 @@ describe("transaction matching", () => {
 
   it("updates the kept row and deletes its counterpart including unmapped content", () => {
     const app = makeEnvironment();
-    app.row(transaction(), { 33: "kept owner value" });
+    app.row(transaction(), { 35: "kept owner value" });
     app.row(transaction({ transactionId: "csv-1", source: "CSV", metadata: "" }), {
-      33: "counterpart owner value",
+      35: "counterpart owner value",
     });
     const search = app.globals.searchTransactionMatches as (days: number) => SearchResult;
     const apply = app.globals.applyTransactionMatchDecisions as (review: ApplyRequest) => {
@@ -586,7 +676,7 @@ describe("transaction matching", () => {
     expect(app.transactions.values.map((row) => row[10])).toContain("manual-1");
     expect(app.transactions.values.map((row) => row[10])).not.toContain("csv-1");
     const kept = app.transactions.values.find((row) => row[10] === "manual-1")!;
-    expect(kept[32]).toBe("kept owner value");
+    expect(kept[34]).toBe("kept owner value");
   });
 
   it("allows deletion when the counterpart has values in mapped but unrequested transaction columns", () => {

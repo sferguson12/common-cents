@@ -5,6 +5,8 @@ type ManualAccountInput = {
   institution: string;
   type: string;
   source: AccountSource;
+  openingBalanceDate: string;
+  openingBalance: string;
 };
 
 type ManualAccountResult = {
@@ -19,6 +21,8 @@ type AccountInput = {
   institution: string;
   type: string;
   source: AccountSource;
+  openingBalanceDate: string;
+  openingBalance: number;
 };
 
 const ACCOUNT_TAB_ID = "accounts";
@@ -31,6 +35,8 @@ const ACCOUNT_COLUMN_IDS = [
   "source",
   "type",
   "class",
+  "openingBalanceDate",
+  "openingBalance",
   "visibility",
   "dateAdded",
 ];
@@ -50,7 +56,22 @@ function getAccountTypes(): string[] {
 
 // oxlint-disable-next-line no-unused-vars -- Called by the spreadsheet menu.
 function showAccountCreationDialog(): void {
-  showDialogOrInitializationRequired_("AccountCreation", "Add Account", 500, 560);
+  if (!hasSpreadsheetInitializationRecord_()) {
+    showDialogOrInitializationRequired_("AccountCreation", "Add Account", 500, 680);
+    return;
+  }
+  const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+  if (!spreadsheet) throw new Error("The active spreadsheet is unavailable.");
+  const template = HtmlService.createTemplateFromFile("AccountCreation");
+  template.today = Utilities.formatDate(
+    new Date(),
+    spreadsheet.getSpreadsheetTimeZone(),
+    "yyyy-MM-dd",
+  );
+  SpreadsheetApp.getUi().showModalDialog(
+    template.evaluate().setWidth(500).setHeight(680),
+    "Add Account",
+  );
 }
 
 // oxlint-disable-next-line no-unused-vars -- Called from the dialog with google.script.run.
@@ -113,7 +134,35 @@ function validateManualAccountInput_(data: ManualAccountInput): AccountInput {
   }
   const accountNumber = optionalText_(data.accountNumber, "Account number must be text.");
   const institution = optionalText_(data.institution, "Institution must be text.").trim();
-  return { name, accountNumber, institution, type, source };
+  const openingBalanceDate = requiredText_(
+    data.openingBalanceDate,
+    "Opening balance date is required.",
+  );
+  const openingBalance = parseOpeningBalance_(data.openingBalance);
+  return {
+    name,
+    accountNumber,
+    institution,
+    type,
+    source,
+    openingBalanceDate,
+    openingBalance,
+  };
+}
+
+function parseOpeningBalance_(value: string): number {
+  if (typeof value !== "string" || !/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/.test(value.trim())) {
+    throw new Error("Enter a valid opening balance.");
+  }
+  const trimmed = value.trim();
+  const decimalIndex = trimmed.indexOf(".");
+  const truncated =
+    decimalIndex < 0
+      ? trimmed
+      : `${trimmed.slice(0, decimalIndex)}.${trimmed.slice(decimalIndex + 1, decimalIndex + 3)}`;
+  const amount = Number(truncated);
+  if (!isFiniteNumber_(amount)) throw new Error("Enter a valid opening balance.");
+  return amount;
 }
 
 function readAccountTypes_(tab: ResolvedTabLayoutTab): string[] {
@@ -189,9 +238,29 @@ function createAccountValues_(
     ["institution", input.institution],
     ["source", input.source],
     ["type", input.type],
+    ["openingBalanceDate", accountDateSerial_(input.openingBalanceDate)],
+    ["openingBalance", input.openingBalance],
     ["visibility", "Show"],
     ["dateAdded", spreadsheetDateSerial_()],
   ];
+}
+
+function accountDateSerial_(value: string): number {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) throw new Error("Enter a valid opening balance date.");
+  const [, year, month, day] = match.map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  ) {
+    throw new Error("Enter a valid opening balance date.");
+  }
+  const timezone = SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone();
+  const today = Utilities.formatDate(new Date(), timezone, "yyyy-MM-dd");
+  if (value > today) throw new Error("Opening balance date cannot be in the future.");
+  return (date.getTime() - Date.UTC(1899, 11, 30)) / 86_400_000;
 }
 
 function writeAccountRow_(

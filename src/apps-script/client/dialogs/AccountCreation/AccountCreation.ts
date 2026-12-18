@@ -14,11 +14,14 @@ type AccountCreationRunner = GoogleScriptRunner & {
     institution: string;
     type: string;
     source: string;
+    openingBalanceDate: string;
+    openingBalance: string;
   }): void;
 };
 
 const form = document.getElementById("accountForm") as HTMLFormElement;
 const nameInput = document.getElementById("name") as HTMLInputElement;
+const openingBalanceInput = document.getElementById("openingBalance") as HTMLInputElement;
 const typeSelect = document.getElementById("type") as HTMLSelectElement;
 const closeButton = document.getElementById("closeButton") as HTMLButtonElement;
 const saveButton = document.getElementById("saveButton") as HTMLButtonElement;
@@ -26,6 +29,14 @@ const status = document.getElementById("status") as HTMLElement;
 const accountCreationRunner = google.script.run as AccountCreationRunner;
 let accountTypesLoaded = false;
 let savePending = false;
+
+function truncateOpeningBalance(): void {
+  const value = openingBalanceInput.value;
+  if (!/^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/.test(value)) return;
+  const decimalIndex = value.indexOf(".");
+  if (decimalIndex < 0 || value.length - decimalIndex - 1 <= 2) return;
+  openingBalanceInput.value = `${value.slice(0, decimalIndex)}.${value.slice(decimalIndex + 1, decimalIndex + 3)}`;
+}
 
 function showMessage(value: string, isError = false): void {
   status.textContent = value;
@@ -71,6 +82,7 @@ function loadAccountTypes(): void {
 }
 
 typeSelect.addEventListener("change", updateSaveButton);
+openingBalanceInput.addEventListener("input", truncateOpeningBalance);
 loadAccountTypes();
 
 closeButton.addEventListener("click", () => google.script.host.close());
@@ -90,6 +102,8 @@ form.addEventListener("submit", (event) => {
     institution: (document.getElementById("institution") as HTMLInputElement).value,
     type: typeSelect.value,
     source: (document.getElementById("source") as HTMLSelectElement).value,
+    openingBalanceDate: (document.getElementById("openingBalanceDate") as HTMLInputElement).value,
+    openingBalance: (document.getElementById("openingBalance") as HTMLInputElement).value,
   };
 
   accountCreationRunner

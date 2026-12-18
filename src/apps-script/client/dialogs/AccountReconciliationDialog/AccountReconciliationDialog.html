@@ -1,0 +1,107 @@
+<!doctype html>
+<html>
+  <head>
+    <base target="_top" />
+    <!-- SHARED_FONT_LINKS -->
+    <!-- ACCOUNT_RECONCILIATION_DIALOG_STYLES -->
+  </head>
+  <body class="account-reconciliation-dialog">
+    <section id="stepOne">
+      <div class="step-content">
+        <div class="field">
+          <label for="account">Account</label>
+          <select id="account" required>
+            <option value="">Select account…</option>
+          </select>
+        </div>
+        <p id="firstReconciliationNotice" class="field-help" aria-live="polite"></p>
+        <div class="statement-inputs">
+          <div class="statement-column statement-column--opening">
+            <div class="starting-value">
+              <span>Statement Opening Date</span>
+              <span id="previousDate"></span>
+            </div>
+            <div class="starting-value">
+              <span>Statement Opening Balance</span>
+              <span id="previousBalance"></span>
+            </div>
+          </div>
+          <div class="statement-column statement-column--statement">
+            <div class="field">
+              <label for="statementDate">Statement Closing Date</label>
+              <input id="statementDate" type="date" required />
+            </div>
+            <div class="field">
+              <label for="closingBalance">Statement Ending Balance</label>
+              <div class="currency-input">
+                <span class="currency-symbol">$</span
+                ><input
+                  id="closingBalance"
+                  type="text"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  required
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="cancelDetails" type="button">Cancel</button>
+        <span id="status" role="status" aria-live="polite"></span>
+        <button id="nextButton" type="button" class="primary" disabled>Next</button>
+      </div>
+    </section>
+    <section id="stepTwo" hidden>
+      <div class="step-content">
+        <div class="review-heading">
+          <h1 id="reviewAccount"></h1>
+          <p>Statement Closing Date: <span id="reviewDate"></span></p>
+        </div>
+        <dl class="balance-summary">
+          <div>
+            <dt>Starting balance</dt>
+            <dd id="openingBalance"></dd>
+          </div>
+          <div>
+            <dt>Included activity</dt>
+            <dd id="activityTotal"></dd>
+          </div>
+          <div>
+            <dt>Statement balance</dt>
+            <dd id="statementBalance"></dd>
+          </div>
+          <div>
+            <dt>Calculated balance</dt>
+            <dd id="calculatedBalance"></dd>
+          </div>
+          <div>
+            <dt>Difference</dt>
+            <dd id="difference"></dd>
+          </div>
+        </dl>
+        <p>
+          <span id="selectedCount">0</span> selected · <span id="excludedCount">0</span> excluded
+        </p>
+        <div
+          id="transactionList"
+          class="transaction-list"
+          aria-label="Unreconciled transactions"
+        ></div>
+      </div>
+      <div class="actions">
+        <button id="cancelReview" type="button">Cancel</button>
+        <span id="reviewStatus" role="status" aria-live="polite"></span>
+        <div class="action-buttons">
+          <button id="backButton" type="button">Back</button>
+          <button id="confirmButton" type="button" class="primary" disabled>
+            Confirm Reconciliation
+          </button>
+          <button id="closeButton" type="button" class="primary" hidden>Close</button>
+        </div>
+      </div>
+    </section>
+    <!-- ACCOUNT_RECONCILIATION_DIALOG_SCRIPT -->
+  </body>
+</html>

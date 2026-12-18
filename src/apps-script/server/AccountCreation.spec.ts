@@ -28,6 +28,14 @@ describe("manual Account creation", () => {
     }));
   });
 
+  function createWithOpeningBalance(input: Record<string, unknown>) {
+    return createAccount({
+      openingBalanceDate: "2026-12-01",
+      openingBalance: "0.00",
+      ...input,
+    });
+  }
+
   it("loads type choices from the Account Types tab", () => {
     expect(getAccountTypes()).toEqual(["Checking", "Savings", "Brokerage", "Other"]);
   });
@@ -36,7 +44,7 @@ describe("manual Account creation", () => {
     writeAccount(accounts, 2, { name: "Checking", accountId: "checking-id" }, "checking data");
     writeAccount(accounts, 3, { name: "Savings", accountId: "savings-id" }, "savings data");
 
-    const result = createAccount({
+    const result = createWithOpeningBalance({
       name: "  Brokerage  ",
       accountNumber: " full account number ",
       institution: "  ",
@@ -68,7 +76,7 @@ describe("manual Account creation", () => {
     accounts.formulas[1][15] = "=RC[-1]";
     writeAccount(accounts, 3, { name: "Alpha", accountId: "alpha-id" }, "alpha data");
 
-    createAccount({ name: "Middle", type: "Other", source: "Manual" });
+    createWithOpeningBalance({ name: "Middle", type: "Other", source: "Manual" });
 
     expect(accounts.values[1][physicalOrder.indexOf("name")]).toBe("Zulu");
     expect(accounts.values[2][physicalOrder.indexOf("name")]).toBe("Alpha");
@@ -83,7 +91,7 @@ describe("manual Account creation", () => {
     writeAccount(accounts, 3, { name: "Checking", accountId: "second-id" });
     uuid.mockReturnValue("third-id");
 
-    createAccount({ name: "Checking", type: "Checking", source: "Manual" });
+    createWithOpeningBalance({ name: "Checking", type: "Checking", source: "Manual" });
 
     const idColumn = physicalOrder.indexOf("accountId");
     expect([2, 3, 4].map((row) => accounts.values[row - 1][idColumn])).toEqual([
@@ -94,7 +102,7 @@ describe("manual Account creation", () => {
   });
 
   it("stores CSV as the selected account source", () => {
-    const result = createAccount({
+    const result = createWithOpeningBalance({
       name: "Imported checking",
       type: "Checking",
       source: "CSV",
@@ -104,11 +112,107 @@ describe("manual Account creation", () => {
     expect(accounts.values[1][physicalOrder.indexOf("source")]).toBe("CSV");
   });
 
+  it("stores a validated opening balance and its end-of-day date on the account", () => {
+    const result = createWithOpeningBalance({
+      name: "Opening",
+      type: "Checking",
+      source: "Manual",
+      openingBalanceDate: "2026-12-01",
+      openingBalance: "123.45",
+    });
+
+    const column = (id: string) => physicalOrder.indexOf(id);
+    expect(result.status).toBe("created");
+    expect(accounts.values[1][column("openingBalanceDate")]).toBe(46357);
+    expect(accounts.values[1][column("openingBalance")]).toBe(123.45);
+  });
+
+  it("stores zero and negative opening balances without changing their sign", () => {
+    const column = (id: string) => physicalOrder.indexOf(id);
+    expect(
+      createWithOpeningBalance({
+        name: "Zero balance",
+        type: "Checking",
+        source: "Manual",
+        openingBalance: "0",
+      }).status,
+    ).toBe("created");
+    expect(
+      createWithOpeningBalance({
+        name: "Credit balance",
+        type: "Checking",
+        source: "Manual",
+        openingBalance: "-12.34",
+      }).status,
+    ).toBe("created");
+    expect(accounts.values[1][column("openingBalance")]).toBe(0);
+    expect(accounts.values[2][column("openingBalance")]).toBe(-12.34);
+  });
+
+  it("rejects an impossible or future opening balance date before writing", () => {
+    const impossible = createWithOpeningBalance({
+      name: "Invalid date",
+      type: "Checking",
+      source: "Manual",
+      openingBalanceDate: "2026-02-30",
+    });
+    const future = createWithOpeningBalance({
+      name: "Future date",
+      type: "Checking",
+      source: "Manual",
+      openingBalanceDate: "2026-12-07",
+    });
+
+    expect(impossible).toMatchObject({ status: "failed" });
+    expect(future).toMatchObject({ status: "failed" });
+    expect(accounts.writeCount).toBe(0);
+  });
+
+  it("truncates excess opening balance decimals toward zero", () => {
+    const positive = createWithOpeningBalance({
+      name: "Invalid balance",
+      type: "Checking",
+      source: "Manual",
+      openingBalance: "1.239",
+    });
+    const negative = createWithOpeningBalance({
+      name: "Negative balance",
+      type: "Checking",
+      source: "Manual",
+      openingBalance: "-1.239",
+    });
+
+    expect(positive.status).toBe("created");
+    expect(negative.status).toBe("created");
+    const column = (id: string) => physicalOrder.indexOf(id);
+    expect(accounts.values[1][column("openingBalance")]).toBe(1.23);
+    expect(accounts.values[2][column("openingBalance")]).toBe(-1.23);
+  });
+
+  it("rejects malformed or nonfinite opening balances before writing", () => {
+    const malformed = createWithOpeningBalance({
+      name: "Malformed balance",
+      type: "Checking",
+      source: "Manual",
+      openingBalance: "1.2.3",
+    });
+    const nonfinite = createWithOpeningBalance({
+      name: "Huge balance",
+      type: "Checking",
+      source: "Manual",
+      openingBalance: "9".repeat(400),
+    });
+
+    expect(malformed).toMatchObject({ status: "failed" });
+    expect(nonfinite).toMatchObject({ status: "failed" });
+    expect(accounts.writeCount).toBe(0);
+  });
+
   it("stores the generated Account ID and formula-looking account text literally", () => {
     writeAccount(accounts, 2, { name: "Existing", accountId: "existing-id" });
     uuid.mockReturnValue("generated-id");
 
-    const result = createAccount({
+    const result = createWithOpeningBalance({
       name: "New",
       accountNumber: '=IMPORTDATA("private")',
       type: "Other",
@@ -128,7 +232,9 @@ describe("manual Account creation", () => {
       writeAccount(accounts, row, { name: `Account ${row}`, accountId: `id-${row}` });
     }
 
-    expect(createAccount({ name: "One more", type: "Other", source: "Manual" })).toMatchObject({
+    expect(
+      createWithOpeningBalance({ name: "One more", type: "Other", source: "Manual" }),
+    ).toMatchObject({
       status: "created",
       id: "new-account-id",
     });
@@ -137,15 +243,21 @@ describe("manual Account creation", () => {
   });
 
   it("validates required values and account type before writing", () => {
-    expect(createAccount({ name: "  ", type: "Checking", source: "Manual" })).toMatchObject({
+    expect(
+      createWithOpeningBalance({ name: "  ", type: "Checking", source: "Manual" }),
+    ).toMatchObject({
       status: "failed",
       message: "Account name is required.",
     });
-    expect(createAccount({ name: "A", type: "Checking", source: "Plaid" })).toMatchObject({
+    expect(
+      createWithOpeningBalance({ name: "A", type: "Checking", source: "Plaid" }),
+    ).toMatchObject({
       status: "failed",
       message: "Select Manual or CSV as the account source.",
     });
-    expect(createAccount({ name: "A", type: "Unavailable", source: "Manual" })).toMatchObject({
+    expect(
+      createWithOpeningBalance({ name: "A", type: "Unavailable", source: "Manual" }),
+    ).toMatchObject({
       status: "failed",
       message:
         "That account type is no longer available. Reopen this dialog and choose an available type.",
@@ -156,7 +268,9 @@ describe("manual Account creation", () => {
   it("does not write when a Tab Layout mapping is missing", () => {
     layout.values[1][2] = "unknown-column";
 
-    expect(createAccount({ name: "A", type: "Checking", source: "Manual" })).toMatchObject({
+    expect(
+      createWithOpeningBalance({ name: "A", type: "Checking", source: "Manual" }),
+    ).toMatchObject({
       status: "failed",
       message: "A required Tab Layout mapping is missing for accounts.name.",
     });
@@ -166,7 +280,9 @@ describe("manual Account creation", () => {
   it("uses the mapped logical column without validating its physical header", () => {
     accounts.values[0][15] = "Name";
 
-    expect(createAccount({ name: "New", type: "Other", source: "Manual" })).toMatchObject({
+    expect(
+      createWithOpeningBalance({ name: "New", type: "Other", source: "Manual" }),
+    ).toMatchObject({
       status: "created",
     });
     expect(accounts.values[1][physicalOrder.indexOf("name")]).toBe("New");
@@ -175,7 +291,7 @@ describe("manual Account creation", () => {
   it("skips an occupied partial row and writes to the next blank row", () => {
     writeAccount(accounts, 2, { name: "Missing ID", accountId: "" });
 
-    const result = createAccount({
+    const result = createWithOpeningBalance({
       name: "A",
       type: "Checking",
       source: "Manual",
@@ -190,7 +306,7 @@ describe("manual Account creation", () => {
     accounts.values[1][physicalOrder.indexOf("accountNumber")] = "orphaned number";
     accounts.values[1][15] = "Unrelated note";
 
-    const result = createAccount({
+    const result = createWithOpeningBalance({
       name: "A",
       type: "Checking",
       source: "Manual",
