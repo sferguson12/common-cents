@@ -19,6 +19,66 @@
         <h2>Accounts</h2>
         <div id="accountList" class="account-list"></div>
       </section>
+      <section id="createAccountSection" hidden>
+        <h2>Create Plaid account</h2>
+        <p id="plaidAccountDetails" class="account-details"></p>
+        <form id="createAccountForm" class="create-account-form">
+          <div class="field">
+            <label for="createAccountName">Account name</label>
+            <input id="createAccountName" name="name" required />
+          </div>
+          <div class="field">
+            <label for="createAccountNumber">Account number (optional)</label>
+            <input id="createAccountNumber" name="accountNumber" autocomplete="off" disabled />
+          </div>
+          <div class="field">
+            <label for="createAccountInstitution">Institution (optional)</label>
+            <input id="createAccountInstitution" name="institution" disabled />
+          </div>
+          <div class="field">
+            <label for="createAccountSource">Source</label>
+            <input id="createAccountSource" value="Plaid" disabled />
+          </div>
+          <div class="field">
+            <label for="createAccountType">Type</label>
+            <select id="createAccountType" name="type" required disabled>
+              <option value="">Select account type…</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="createOpeningBalanceDate">Opening balance date</label>
+            <input
+              id="createOpeningBalanceDate"
+              name="openingBalanceDate"
+              type="date"
+              max="<?= today ?>"
+              required
+            />
+            <span class="field-help">The opening balance is at the end of this day.</span>
+          </div>
+          <div class="field opening-balance-field">
+            <label for="createOpeningBalance">Opening balance</label>
+            <div class="currency-input">
+              <span class="currency-symbol" aria-hidden="true">$</span>
+              <input
+                id="createOpeningBalance"
+                name="openingBalance"
+                type="text"
+                inputmode="decimal"
+                title="Enter a signed dollar amount."
+                required
+              />
+            </div>
+            <span class="field-help">Enter credit card debt as a positive balance.</span>
+          </div>
+          <div class="actions">
+            <button id="cancelCreateAccountButton" type="button">Back</button>
+            <button id="createAccountButton" type="submit" class="primary" disabled>
+              Create and Map Account
+            </button>
+          </div>
+        </form>
+      </section>
       <footer class="actions">
         <button id="closeButton" type="button">Close</button>
       </footer>

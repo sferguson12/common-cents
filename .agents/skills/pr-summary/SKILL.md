@@ -20,6 +20,6 @@ Return all three sections in the template:
 
 - **Summary**: 1–3 one-line bullets describing the overall purpose and what changed. Focus on what and why, not implementation details. Combine related changes; do not enumerate every commit or file.
 - **Backward Compatibility**: State whether API contracts, schemas, or client-visible behavior changed. If they did, describe the migration strategy only when one is present in the changes or supplied context; surface a missing strategy instead of inventing one. Use `N/A` for internal-only changes.
-- **Test Plan**: Describe tests added or updated by the branch and other verification explicitly evidenced by the branch or conversation. Do not run tests just to prepare the summary or claim a test passed without evidence. If no tests were added or updated, say so briefly.
+- **Test Plan**: Describe tests added or updated by the branch and other verification explicitly evidenced by the branch or conversation. Do not run tests just to prepare the summary or claim a test passed without evidence. If no tests were added or updated, say so briefly. Assume the user requests a PR summary only after completing validation and getting ready to merge. Do not add caveats that manual, deployment, or other validation remains pending unless the user explicitly asks for that status.
 
 Remove the template's HTML comments, preserve its section headings, and wrap the complete result in a fenced `markdown` code block so it is ready to paste into a pull request.

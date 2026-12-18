@@ -38,7 +38,22 @@ const PLAID_MAPPING_ACCOUNTS_COLUMNS = [
 
 // oxlint-disable-next-line no-unused-vars -- Called by the spreadsheet menu.
 function showPlaidAccountMappingDialog(): void {
-  showDialogOrInitializationRequired_("PlaidAccountMapping", "Map Plaid Accounts", 700, 680);
+  if (!hasSpreadsheetInitializationRecord_()) {
+    showDialogOrInitializationRequired_("PlaidAccountMapping", "Map Plaid Accounts", 700, 680);
+    return;
+  }
+  const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+  if (!spreadsheet) throw new Error("The active spreadsheet is unavailable.");
+  const template = HtmlService.createTemplateFromFile("PlaidAccountMapping");
+  template.today = Utilities.formatDate(
+    new Date(),
+    spreadsheet.getSpreadsheetTimeZone(),
+    "yyyy-MM-dd",
+  );
+  SpreadsheetApp.getUi().showModalDialog(
+    template.evaluate().setWidth(700).setHeight(760),
+    "Map Plaid Accounts",
+  );
 }
 
 // oxlint-disable-next-line no-unused-vars -- Called from the dialog through google.script.run.
