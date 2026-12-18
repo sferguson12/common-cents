@@ -5,6 +5,7 @@ import {
   writeAccount,
   type FakeSheet,
   type CreateAccount,
+  type CreatePlaidAccount,
 } from "./shared/testing/testHarness";
 
 describe("manual Account creation", () => {
@@ -14,6 +15,7 @@ describe("manual Account creation", () => {
   let formatDate: Mock<(date: Date, timezone: string, format: string) => string>;
   let flush: Mock<() => void>;
   let createAccount: CreateAccount;
+  let createPlaidAccount: CreatePlaidAccount;
   let getAccountTypes: () => string[];
 
   beforeEach(() => {
@@ -21,11 +23,12 @@ describe("manual Account creation", () => {
     uuid = vi.fn(() => "new-account-id");
     formatDate = vi.fn(() => "2026-12-06");
     flush = vi.fn();
-    ({ accounts, layout, createAccount, getAccountTypes } = makeAccountCreationEnvironment({
-      uuid,
-      formatDate,
-      flush,
-    }));
+    ({ accounts, layout, createAccount, createPlaidAccount, getAccountTypes } =
+      makeAccountCreationEnvironment({
+        uuid,
+        formatDate,
+        flush,
+      }));
   });
 
   function createWithOpeningBalance(input: Record<string, unknown>) {
@@ -68,6 +71,134 @@ describe("manual Account creation", () => {
     expect(accounts.values[3][column("accountId")]).toBe("new-account-id");
     expect(accounts.values[1][15]).toBe("checking data");
     expect(accounts.values[2][15]).toBe("savings data");
+    expect(flush).toHaveBeenCalledOnce();
+  });
+
+  it("creates and maps a Plaid account in one account row", () => {
+    const result = createPlaidAccount({
+      name: "  Plaid checking  ",
+      accountNumber: "0000",
+      institution: "  Bank  ",
+      type: "Checking",
+      openingBalanceDate: "2026-12-01",
+      openingBalance: "123.45",
+      itemId: " item-1 ",
+      plaidAccountId: "plaid-account-1",
+      plaidAccountType: "depository",
+    });
+
+    expect(result).toEqual({
+      status: "created",
+      message: "Account added and mapped.",
+      account: { id: "new-account-id", name: "Plaid checking", institution: "Bank" },
+    });
+    const column = (id: string) => physicalOrder.indexOf(id);
+    expect(accounts.values[1][column("name")]).toBe("Plaid checking");
+    expect(accounts.values[1][column("source")]).toBe("Plaid");
+    expect(accounts.values[1][column("sourceConnectionId")]).toBe(" item-1 ");
+    expect(accounts.values[1][column("sourceAccountId")]).toBe("plaid-account-1");
+    expect(accounts.values[1][column("sourceAccountType")]).toBe("depository");
+    expect(accounts.values[1][column("accountNumber")]).toBe("0000");
+    expect(accounts.values[1][column("institution")]).toBe("Bank");
+    expect(flush).toHaveBeenCalledOnce();
+  });
+
+  it("does not create a second account for an already mapped Plaid account", () => {
+    writeAccount(accounts, 2, {
+      name: "Existing",
+      accountId: "existing-id",
+      source: "Plaid",
+      sourceConnectionId: "item-1",
+      sourceAccountId: "plaid-account-1",
+    });
+
+    const result = createPlaidAccount({
+      name: "Plaid checking",
+      accountNumber: "",
+      institution: "",
+      type: "Checking",
+      openingBalanceDate: "2026-12-01",
+      openingBalance: "0",
+      itemId: "item-1",
+      plaidAccountId: "plaid-account-1",
+      plaidAccountType: "depository",
+    });
+
+    expect(result).toMatchObject({ status: "failed" });
+    expect(accounts.values[2][physicalOrder.indexOf("accountId")]).toBe("");
+    expect(flush).not.toHaveBeenCalled();
+  });
+
+  it("rejects noncontiguous source columns before writing account values", () => {
+    const sourceAccountId = layout.values.find((row) => row[2] === "sourceAccountId");
+    if (!sourceAccountId) throw new Error("Source Account ID mapping is missing in test setup.");
+    sourceAccountId[4] = 15;
+
+    const result = createPlaidAccount({
+      name: "Plaid checking",
+      accountNumber: "",
+      institution: "",
+      type: "Checking",
+      openingBalanceDate: "2026-12-01",
+      openingBalance: "0",
+      itemId: "item-1",
+      plaidAccountId: "plaid-account-1",
+      plaidAccountType: "depository",
+    });
+
+    expect(result).toMatchObject({ status: "failed" });
+    expect(accounts.writeCount).toBe(0);
+  });
+
+  it("returns failed and identifies the row when a Plaid account write fails", () => {
+    const write = accounts.getRange.bind(accounts);
+    vi.spyOn(accounts, "getRange").mockImplementation((...args) => {
+      const range = write(...args);
+      vi.spyOn(range, "setValue").mockImplementation(() => {
+        throw new Error("Sheet write failed");
+      });
+      return range;
+    });
+
+    const result = createPlaidAccount({
+      name: "Plaid checking",
+      accountNumber: "",
+      institution: "",
+      type: "Checking",
+      openingBalanceDate: "2026-12-01",
+      openingBalance: "0",
+      itemId: "item-1",
+      plaidAccountId: "plaid-account-1",
+      plaidAccountType: "depository",
+    });
+
+    expect(result).toMatchObject({
+      status: "failed",
+      message: "Account creation failed, please review row 2 in Accounts.",
+    });
+  });
+
+  it("returns failed with the row to review when the final flush fails", () => {
+    flush.mockImplementation(() => {
+      throw new Error("Flush failed");
+    });
+
+    const result = createPlaidAccount({
+      name: "Plaid checking",
+      accountNumber: "",
+      institution: "",
+      type: "Checking",
+      openingBalanceDate: "2026-12-01",
+      openingBalance: "0",
+      itemId: "item-1",
+      plaidAccountId: "plaid-account-1",
+      plaidAccountType: "depository",
+    });
+
+    expect(result).toMatchObject({
+      status: "failed",
+      message: "Account creation failed, please review row 2 in Accounts.",
+    });
     expect(flush).toHaveBeenCalledOnce();
   });
 

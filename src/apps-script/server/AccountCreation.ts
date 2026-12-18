@@ -1,10 +1,10 @@
-type AccountSource = "Manual" | "CSV";
+type AccountSource = "Manual" | "CSV" | "Plaid";
 type ManualAccountInput = {
   name: string;
   accountNumber: string;
   institution: string;
   type: string;
-  source: AccountSource;
+  source: "Manual" | "CSV";
   openingBalanceDate: string;
   openingBalance: string;
 };
@@ -14,6 +14,26 @@ type ManualAccountResult = {
   message: string;
   id?: string;
 };
+
+type PlaidAccountCreationInput = {
+  name: string;
+  accountNumber: string;
+  institution: string;
+  type: string;
+  openingBalanceDate: string;
+  openingBalance: string;
+  itemId: string;
+  plaidAccountId: string;
+  plaidAccountType: string;
+};
+
+type PlaidAccountCreationResult =
+  | {
+      status: "created";
+      message: string;
+      account: { id: string; name: string; institution: string };
+    }
+  | { status: "failed"; message: string };
 
 type AccountInput = {
   name: string;
@@ -39,6 +59,12 @@ const ACCOUNT_COLUMN_IDS = [
   "openingBalance",
   "visibility",
   "dateAdded",
+];
+const PLAID_ACCOUNT_COLUMN_IDS = [
+  ...ACCOUNT_COLUMN_IDS,
+  "sourceConnectionId",
+  "sourceAccountId",
+  "sourceAccountType",
 ];
 
 const ACCOUNT_CLASS_FORMULA_R1C1 =
@@ -116,6 +142,109 @@ function createManualAccount(data: ManualAccountInput): ManualAccountResult {
     const message =
       error instanceof Error ? error.message : "Account creation could not be prepared.";
     return { status: "failed", message };
+  }
+}
+
+// oxlint-disable-next-line no-unused-vars -- Called from PlaidAccountMapping dialog.
+function createPlaidAccount(data: PlaidAccountCreationInput): PlaidAccountCreationResult {
+  let input: AccountInput;
+  try {
+    if (!data || typeof data !== "object" || Array.isArray(data)) {
+      throw new Error("Enter valid account details.");
+    }
+    for (const value of [data.itemId, data.plaidAccountId, data.plaidAccountType]) {
+      if (typeof value !== "string" || value.trim() === "") {
+        throw new Error("Plaid account details are unavailable. Reopen this dialog.");
+      }
+    }
+    const validated = validateManualAccountInput_({ ...data, source: "Manual" });
+    input = { ...validated, source: "Plaid" };
+  } catch (error) {
+    return {
+      status: "failed",
+      message: error instanceof Error ? error.message : "Enter valid account details.",
+    };
+  }
+
+  let targetRow = 0;
+  let writeStarted = false;
+  try {
+    const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+    if (!spreadsheet) throw new Error("The active spreadsheet is unavailable.");
+    const resolvedTabs = resolveTabLayout_(spreadsheet, [
+      { id: ACCOUNT_TAB_ID, columns: PLAID_ACCOUNT_COLUMN_IDS },
+      { id: ACCOUNT_TYPES_TAB_ID, columns: ["type"] },
+    ]);
+    const resolved = resolvedTabs[ACCOUNT_TAB_ID];
+    const accountTypesTab = resolvedTabs[ACCOUNT_TYPES_TAB_ID];
+    validateAccountType_(accountTypesTab, input.type);
+    const accountRows = readTabColumns_(resolved, [
+      "source",
+      "sourceConnectionId",
+      "sourceAccountId",
+    ]);
+    if (
+      accountRows.some(
+        (row) =>
+          row.source === "Plaid" &&
+          row.sourceConnectionId === data.itemId &&
+          row.sourceAccountId === data.plaidAccountId,
+      )
+    ) {
+      return {
+        status: "failed",
+        message: "This Plaid account is already mapped. Reopen the mapping dialog.",
+      };
+    }
+
+    const sourceColumns = [
+      resolved.columns.source,
+      resolved.columns.sourceConnectionId,
+      resolved.columns.sourceAccountId,
+      resolved.columns.sourceAccountType,
+    ];
+    if (
+      sourceColumns.some((column, index) => index > 0 && column !== sourceColumns[index - 1] + 1)
+    ) {
+      return {
+        status: "failed",
+        message:
+          "The Accounts source columns are not in the required order. Check setup and try again.",
+      };
+    }
+
+    targetRow = nextAccountRow_(resolved);
+    const accountId = Utilities.getUuid();
+    const accountValues = createAccountValues_(input, accountId).filter(
+      ([columnId]) => columnId !== "source",
+    );
+    prepareAccountTypeCell_(resolved, accountTypesTab, targetRow);
+    writeStarted = true;
+    writeAccountRow_(resolved, targetRow, accountValues);
+    resolved.sheet
+      .getRange(targetRow, resolved.columns.source, 1, 4)
+      .setValues(
+        [["Plaid", data.itemId, data.plaidAccountId, data.plaidAccountType]].map((row) =>
+          row.map((value) => literalValue_(value)),
+        ),
+      );
+    SpreadsheetApp.flush();
+    return {
+      status: "created",
+      message: "Account added and mapped.",
+      account: { id: accountId, name: input.name, institution: input.institution },
+    };
+  } catch (error) {
+    if (writeStarted) {
+      return {
+        status: "failed",
+        message: `Account creation failed, please review row ${targetRow} in Accounts.`,
+      };
+    }
+    return {
+      status: "failed",
+      message: error instanceof Error ? error.message : "Account creation could not be prepared.",
+    };
   }
 }
 

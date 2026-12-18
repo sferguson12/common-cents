@@ -19,6 +19,7 @@ export const accountColumns: AccountDefinition[] = [
   { id: "visibility", header: "Visibility" },
   { id: "sourceConnectionId", header: "Source Connection ID" },
   { id: "sourceAccountId", header: "Source Account ID" },
+  { id: "sourceAccountType", header: "Source Account Type" },
   { id: "closedDate", header: "Closed Date" },
   { id: "dateAdded", header: "Date Added" },
   { id: "note", header: "Note" },
@@ -32,13 +33,14 @@ export const physicalOrder = [
   "accountNumber",
   "visibility",
   "source",
+  "sourceConnectionId",
+  "sourceAccountId",
+  "sourceAccountType",
   "type",
   "class",
   "group",
   "openingBalanceDate",
   "openingBalance",
-  "sourceConnectionId",
-  "sourceAccountId",
   "closedDate",
   "dateAdded",
   "note",
@@ -217,10 +219,29 @@ export type CreateAccount = (data: Record<string, unknown>) => {
   id?: string;
 };
 
+export type CreatePlaidAccount = (data: {
+  name: string;
+  accountNumber: string;
+  institution: string;
+  type: string;
+  openingBalanceDate: string;
+  openingBalance: string;
+  itemId: string;
+  plaidAccountId: string;
+  plaidAccountType: string;
+}) =>
+  | {
+      status: "created";
+      message: string;
+      account: { id: string; name: string; institution: string };
+    }
+  | { status: "failed"; message: string };
+
 export type AccountCreationEnvironment = {
   accounts: FakeSheet;
   layout: FakeSheet;
   createAccount: CreateAccount;
+  createPlaidAccount: CreatePlaidAccount;
   getAccountTypes: () => string[];
 };
 
@@ -324,6 +345,7 @@ export function makeAccountCreationEnvironment(dependencies: {
     accounts,
     layout,
     createAccount: context.createManualAccount as CreateAccount,
+    createPlaidAccount: context.createPlaidAccount as CreatePlaidAccount,
     getAccountTypes: context.getAccountTypes as () => string[],
   };
 }
