@@ -93,7 +93,9 @@ function loadOptions(): void {
       }
     })
     .withFailureHandler(() => {
-      statusElement.textContent = "Could not load staged transactions.";
+      statusElement.textContent = resultMessage
+        ? `${resultMessage} Could not load staged transactions.`
+        : "Could not load staged transactions.";
       retry.hidden = false;
     })
     .getPlaidTransactionImportOptions();
@@ -134,7 +136,9 @@ function reviewSelected(): void {
     })
     .withFailureHandler(() => {
       if (request !== reviewRequest || select.value !== selectedValue || busy) return;
-      statusElement.textContent = "Could not load this batch. Refresh the list.";
+      statusElement.textContent = resultMessage
+        ? `${resultMessage} Could not load this batch. Refresh the list.`
+        : "Could not load this batch. Refresh the list.";
     })
     .getPlaidTransactionBatchReview(option.itemId, option.batchId);
 }
