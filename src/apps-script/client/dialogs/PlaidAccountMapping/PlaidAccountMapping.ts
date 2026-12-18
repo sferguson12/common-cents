@@ -310,9 +310,7 @@ function setCreateControlsDisabled(disabled: boolean): void {
     const input = control as HTMLInputElement | HTMLSelectElement | HTMLButtonElement;
     input.disabled =
       disabled ||
-      ["createAccountNumber", "createAccountInstitution", "createAccountSource"].includes(
-        input.id,
-      );
+      ["createAccountNumber", "createAccountInstitution", "createAccountSource"].includes(input.id);
   }
   if (!disabled) updateCreateButton();
 }

@@ -36,7 +36,9 @@ describe("Plaid account mapping dialog account creation", () => {
     expect(source).toContain(".createPlaidAccount({");
     expect(source).toContain("accountNumber: createAccountNumber.value");
     expect(source).toContain("institution: createAccountInstitution.value");
-    expect(source).toContain('"createAccountNumber", "createAccountInstitution", "createAccountSource"');
+    expect(source).toContain(
+      '"createAccountNumber", "createAccountInstitution", "createAccountSource"',
+    );
     expect(source).toContain("input.disabled =");
     expect(source).toContain("plaidAccountId: creatingAccount.accountId");
     expect(source).toContain("plaidAccountType: creatingAccount.type");
