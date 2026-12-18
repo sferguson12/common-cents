@@ -130,7 +130,10 @@ importButton.addEventListener("click", () => {
   importButton.disabled = true;
   statusElement.textContent = "Writing transactions and acknowledging the batch…";
   runner
-    .withSuccessHandler<{ status: "imported" | "failed"; message: string }>((result) => {
+    .withSuccessHandler<
+      | { status: "imported"; message: string; transactionCount: number }
+      | { status: "skipped" | "failed"; message: string }
+    >((result) => {
       busy = false;
       closeButton.disabled = false;
       statusElement.textContent = result.message;

@@ -4,6 +4,8 @@ Holdings for investment accounts
 Needs an "Intro/README" tab to indicate what to do next for setup
 
 Details:
+Map Plaid Account dialog pushes "Close" below the fold when populated
+Deal with the use of tiny bullet points that look like negative signs
 Take out the subordinate text on opening balance and opening balance date
 Change Opening Balance Date and Opening Balance column width to 100
 Accounts tab Source Connection Id can be hidden along with Source Account Id and Source Account Type
