@@ -69,6 +69,7 @@ function loadPlaidFunctions(globals: Record<string, unknown>) {
     "shared/TabLayout.ts",
     "shared/TransactionRows.ts",
     "CsvImport.ts",
+    "PlaidBalanceImport.ts",
     "PlaidTransactions.ts",
   ]) {
     const source = readFileSync(new URL(file, import.meta.url), "utf8");
@@ -213,6 +214,7 @@ function testGlobals(
     PRIVATE_API_ORIGIN_PROPERTY: "PRIVATE_API_ORIGIN",
     plaidOwnerIdentityToken_: () => "test-token",
     plaidPrivateApiOrigin_: () => "https://private-api.test",
+    recordPlaidBalanceHistoryBatch_: () => ({ status: "created", message: "ok", id: "balance-id" }),
     ScriptApp: { getIdentityToken: () => "test-token" },
     UrlFetchApp: { fetch },
   };
@@ -246,6 +248,181 @@ describe("Plaid transaction row mapping", () => {
 });
 
 describe("Plaid transaction batch import", () => {
+  it("imports scoped balances before transaction writes and preserves transaction success on balance failure", () => {
+    const fixture = createMappedSheetEnvironment();
+    const requests: string[] = [];
+    const context = loadPlaidFunctions(
+      testGlobals(
+        fixture.spreadsheet,
+        (url) => {
+          requests.push(url);
+          if (url.endsWith("/transactions/staged"))
+            return {
+              getResponseCode: () => 200,
+              getContentText: () =>
+                JSON.stringify({ accountId: "plaid-account-id", batchId: "batch-id", changes }),
+            };
+          if (url.endsWith("/balances/batches"))
+            return { getResponseCode: () => 503, getContentText: () => "{}" };
+          return { getResponseCode: () => 200, getContentText: () => "{}" };
+        },
+        () => "uuid",
+      ),
+    );
+
+    const result = (
+      context.importPlaidTransactionBatch as (
+        itemId: string,
+        batchId: string,
+      ) => { status: string; balances: { status: string } }
+    )("item-id", "batch-id");
+
+    expect(result.status).toBe("imported");
+    expect(result.balances.status).toBe("failed");
+    expect(requests.indexOf("https://private-api.test/plaid/balances/batches")).toBeLessThan(
+      requests.indexOf("https://private-api.test/plaid/transactions/acknowledge"),
+    );
+    expect(fixture.transactions.values).toHaveLength(4);
+  });
+
+  it("lists mapped accounts with transaction or balance batches, including balance-only accounts", () => {
+    const fixture = createMappedSheetEnvironment();
+    const context = loadPlaidFunctions(
+      testGlobals(
+        fixture.spreadsheet,
+        (url) => {
+          if (url.endsWith("/plaid/items"))
+            return {
+              getResponseCode: () => 200,
+              getContentText: () =>
+                JSON.stringify({ items: [{ itemId: "item-id", institutionName: "Bank" }] }),
+            };
+          if (url.endsWith("/plaid/transactions/batches"))
+            return {
+              getResponseCode: () => 200,
+              getContentText: () =>
+                JSON.stringify({
+                  batches: [
+                    {
+                      batchId: "tx-batch",
+                      accountId: "plaid-account-id",
+                      syncedAt: "2026-12-01T00:00:00Z",
+                    },
+                  ],
+                }),
+            };
+          if (url.endsWith("/plaid/balances/batches"))
+            return {
+              getResponseCode: () => 200,
+              getContentText: () =>
+                JSON.stringify({
+                  batches: [
+                    {
+                      batchId: "bal-tx",
+                      itemId: "item-id",
+                      accountId: "plaid-account-id",
+                      syncedAt: "2026-12-01T00:00:00Z",
+                      balance: 20,
+                      isoCurrencyCode: "USD",
+                      unofficialCurrencyCode: null,
+                    },
+                    {
+                      batchId: "bal-only",
+                      itemId: "item-id",
+                      accountId: "plaid-account-only",
+                      syncedAt: "2026-12-01T00:00:00Z",
+                      balance: 30,
+                      isoCurrencyCode: "USD",
+                      unofficialCurrencyCode: null,
+                    },
+                  ],
+                }),
+            };
+          if (url.endsWith("/plaid/items/accounts"))
+            return {
+              getResponseCode: () => 200,
+              getContentText: () =>
+                JSON.stringify({
+                  accounts: [{ accountId: "plaid-account-only", name: "Savings", mask: "9876" }],
+                }),
+            };
+          return { getResponseCode: () => 404, getContentText: () => "{}" };
+        },
+        () => "uuid",
+      ),
+    );
+
+    const result = (
+      context.getPlaidTransactionImportAllOptions as () => {
+        accounts: Array<{
+          accountId: string;
+          transactionBatches: Array<{ batchId: string }>;
+          pendingBalanceCount: number;
+        }>;
+      }
+    )();
+
+    expect(
+      result.accounts.map(({ accountId, transactionBatches, pendingBalanceCount }) => [
+        accountId,
+        transactionBatches.map(({ batchId }) => batchId),
+        pendingBalanceCount,
+      ]),
+    ).toEqual([
+      ["plaid-account-id", ["tx-batch"], 1],
+      ["plaid-account-only", [], 1],
+    ]);
+  });
+
+  it("falls back to account IDs when Plaid labels are unavailable", () => {
+    const fixture = createMappedSheetEnvironment();
+    const context = loadPlaidFunctions(
+      testGlobals(
+        fixture.spreadsheet,
+        (url) => {
+          if (url.endsWith("/plaid/items"))
+            return {
+              getResponseCode: () => 200,
+              getContentText: () =>
+                JSON.stringify({ items: [{ itemId: "item-id", institutionName: "Bank" }] }),
+            };
+          if (url.endsWith("/plaid/transactions/batches"))
+            return {
+              getResponseCode: () => 200,
+              getContentText: () =>
+                JSON.stringify({
+                  batches: [
+                    {
+                      batchId: "tx",
+                      accountId: "plaid-unmapped",
+                      syncedAt: "2026-12-01T00:00:00Z",
+                    },
+                  ],
+                }),
+            };
+          if (url.endsWith("/plaid/balances/batches"))
+            return {
+              getResponseCode: () => 200,
+              getContentText: () => JSON.stringify({ batches: [] }),
+            };
+          if (url.endsWith("/plaid/items/accounts")) throw new Error("labels unavailable");
+          return { getResponseCode: () => 200, getContentText: () => "{}" };
+        },
+        () => "uuid",
+      ),
+    );
+
+    const result = (
+      context.getPlaidTransactionImportAllOptions as () => {
+        accounts: Array<{ accountLabel: string; mapped: boolean }>;
+      }
+    )();
+
+    expect(result.accounts).toEqual([
+      expect.objectContaining({ accountLabel: "Unmapped account plaid-unmapped", mapped: false }),
+    ]);
+  });
+
   it("inserts additions and modifications with blank Metadata and preserves existing row Metadata", () => {
     const fixture = createMappedSheetEnvironment();
     const stagedBatch = {

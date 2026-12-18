@@ -1,36 +1,44 @@
-import { sortAccountGroups } from "./ordering";
+import { remainingPendingBalanceUpdates, sortAccountGroups } from "./ordering";
 
+type Batch = { batchId: string; syncedAt: string };
 type PlaidImportOption = {
   itemId: string;
-  batchId: string;
   accountId: string;
   institutionName: string;
   accountLabel: string;
-  syncedAt: string;
   mapped: boolean;
+  transactionBatches: Batch[];
+  pendingBalanceCount: number;
 };
+type BalanceResult =
+  | { status: "imported"; importedCount: number; unsupportedCurrencyCount: number; message: string }
+  | { status: "failed" | "skipped"; message: string };
 type BatchResult =
   | { status: "imported"; message: string; transactionCount: number }
   | { status: "skipped" | "failed"; message: string };
 type ImportRunner = GoogleScriptRunner & {
   getPlaidTransactionImportAllOptions(): void;
-  importPlaidTransactionBatch(itemId: string, batchId: string): void;
+  importPlaidAccountBalances(itemId: string, accountId: string): void;
+  importPlaidBulkTransactionBatch(itemId: string, batchId: string): void;
 };
-type AccountGroup = {
+type AccountGroup = PlaidImportOption & {
   key: string;
-  institutionName: string;
-  accountLabel: string;
-  mapped: boolean;
-  batches: PlaidImportOption[];
   attempted: number;
   importedBatches: number;
   transactionCount: number;
   failures: string[];
   skips: string[];
+  importedBalances: number;
+  skippedCurrencyBalances: number;
+  balanceFailures: string[];
+  balanceAttempted: boolean;
   row: HTMLElement;
   tally: HTMLElement;
   statusLabel: HTMLElement;
 };
+type Work =
+  | { type: "balance"; group: AccountGroup }
+  | { type: "transaction"; group: AccountGroup; batch: Batch };
 
 const statusElement = document.getElementById("status") as HTMLElement;
 const accountList = document.getElementById("accountList") as HTMLElement;
@@ -38,106 +46,101 @@ const resultList = document.getElementById("resultList") as HTMLElement;
 const importButton = document.getElementById("importButton") as HTMLButtonElement;
 const cancelButton = document.getElementById("cancelButton") as HTMLButtonElement;
 const runner = google.script.run as ImportRunner;
-const groups = new Map<string, AccountGroup>();
-let work: Array<{ option: PlaidImportOption; group: AccountGroup }> = [];
+let groups: AccountGroup[] = [];
+let work: Work[] = [];
 let stopRequested = false;
 let importing = false;
 let processingBatch = "";
+let currentOperation = "";
 let importedTransactions = 0;
 let importedBatches = 0;
+let importedBalances = 0;
+let skippedCurrencyBalances = 0;
 let failedBatches = 0;
 let skippedBatches = 0;
 
-function accountKey(option: PlaidImportOption): string {
-  return `${option.itemId}:${option.accountId}`;
-}
-
 function updateTally(group: AccountGroup): void {
-  const remaining = group.batches.length - group.attempted;
-  const parts = [
-    `${group.attempted}/${group.batches.length} batches attempted`,
-    `${group.importedBatches} imported (${group.transactionCount} transactions)`,
+  const transactionLine = [
+    `${group.transactionBatches.length - group.attempted}/${group.transactionBatches.length} batches remaining`,
+    `${group.transactionCount} transactions`,
   ];
-  if (group.skips.length) parts.push(`${group.skips.length} skipped`);
-  if (group.failures.length) parts.push(`${group.failures.length} failed`);
-  if (remaining) parts.push(`${remaining} remaining`);
-  else if (group.mapped) parts.push("complete");
-  group.tally.textContent = group.mapped
-    ? parts.join(" · ")
-    : `${group.batches.length} waiting for mapping`;
+  const balanceLine = [
+    `${group.pendingBalanceCount} pending balance update${group.pendingBalanceCount === 1 ? "" : "s"}`,
+    `${group.importedBalances} balances imported`,
+  ];
+  if (group.skippedCurrencyBalances)
+    balanceLine.push(`${group.skippedCurrencyBalances} skipped for currency`);
+  if (group.balanceFailures.length)
+    balanceLine.push(`${group.balanceFailures.length} balance issue(s)`);
+  if (group.skips.length) transactionLine.push(`${group.skips.length} skipped`);
+  if (group.failures.length) transactionLine.push(`${group.failures.length} failed`);
+  if (!group.mapped) balanceLine.push("waiting for mapping");
+  group.tally.textContent = `${transactionLine.join(" · ")}\n${balanceLine.join(" · ")}`;
 }
 
 function updateOverallTally(): void {
-  const completedAccounts = [...groups.values()].filter(
-    (group) => group.mapped && group.attempted === group.batches.length,
-  ).length;
-  const mappedAccounts = [...groups.values()].filter((group) => group.mapped).length;
-  const remaining = work.length - importedBatches - failedBatches - skippedBatches;
   statusElement.textContent = importing
-    ? `${completedAccounts}/${mappedAccounts} accounts complete · ${importedBatches} batches, ${importedTransactions} transactions imported · ${failedBatches} failed · ${skippedBatches} skipped · ${remaining} remaining${processingBatch ? ` · Processing ${processingBatch}` : ""}`
+    ? `${importedBatches} batches and ${importedTransactions} transactions imported · ${importedBalances} balances imported · ${failedBatches} failed · ${skippedBatches} skipped${processingBatch ? ` · Processing ${processingBatch}` : ""}`
     : statusElement.textContent;
 }
 
 function showPreview(options: PlaidImportOption[]): void {
-  options.forEach((option) => {
-    const key = accountKey(option);
-    let group = groups.get(key);
-    if (!group) {
-      const row = document.createElement("div");
-      row.className = "account-row";
-      const label = document.createElement("span");
-      label.textContent = option.accountLabel;
-      const statusLabel = document.createElement("span");
-      statusLabel.className = "account-status";
-      statusLabel.textContent = option.mapped ? "" : "Waiting for mapping";
-      const tally = document.createElement("span");
-      tally.className = "account-result";
-      row.append(label, statusLabel, tally);
-      group = {
-        key,
-        institutionName: option.institutionName,
-        accountLabel: option.accountLabel,
-        mapped: option.mapped,
-        batches: [],
-        attempted: 0,
-        importedBatches: 0,
-        transactionCount: 0,
-        failures: [],
-        skips: [],
-        row,
-        tally,
-        statusLabel,
-      };
-      groups.set(key, group);
-    }
-    group.batches.push(option);
+  const accountRows = options.map((option) => ({ ...option, accountLabel: option.accountLabel }));
+  groups = sortAccountGroups(accountRows).map((option) => {
+    const row = document.createElement("div");
+    row.className = "account-row";
+    const label = document.createElement("span");
+    label.textContent = option.accountLabel;
+    const statusLabel = document.createElement("span");
+    statusLabel.className = "account-status";
+    statusLabel.textContent = option.mapped ? "" : "Waiting for mapping";
+    const tally = document.createElement("span");
+    tally.className = "account-result";
+    row.append(label, statusLabel, tally);
+    return {
+      ...option,
+      key: `${option.itemId}:${option.accountId}`,
+      attempted: 0,
+      importedBatches: 0,
+      transactionCount: 0,
+      failures: [],
+      skips: [],
+      importedBalances: 0,
+      skippedCurrencyBalances: 0,
+      balanceFailures: [],
+      balanceAttempted: false,
+      row,
+      tally,
+      statusLabel,
+    };
   });
-
-  const orderedGroups = sortAccountGroups([...groups.values()]);
   accountList.replaceChildren();
-  let currentInstitutionName: string | null = null;
-  let institutionSection: HTMLElement | null = null;
-  for (const group of orderedGroups) {
-    if (group.institutionName !== currentInstitutionName) {
-      currentInstitutionName = group.institutionName;
-      institutionSection = document.createElement("section");
-      institutionSection.className = "institution-group";
+  let section: HTMLElement | null = null;
+  let institution = "";
+  for (const group of groups) {
+    if (institution !== group.institutionName) {
+      institution = group.institutionName;
+      section = document.createElement("section");
+      section.className = "institution-group";
       const heading = document.createElement("h2");
-      heading.textContent = group.institutionName;
-      institutionSection.append(heading);
-      accountList.append(institutionSection);
+      heading.textContent = institution;
+      section.append(heading);
+      accountList.append(section);
     }
     updateTally(group);
-    institutionSection!.append(group.row);
+    section!.append(group.row);
   }
-  work = orderedGroups
+  work = groups
     .filter((group) => group.mapped)
-    .flatMap((group) => group.batches.map((option) => ({ option, group })));
+    .flatMap((group) => [
+      { type: "balance" as const, group },
+      ...group.transactionBatches.map((batch) => ({ type: "transaction" as const, group, batch })),
+    ]);
   accountList.hidden = false;
   importButton.disabled = work.length === 0;
   statusElement.textContent = work.length
-    ? `${work.length} pending batches across ${[...groups.values()].filter((group) => group.mapped).length} mapped accounts. Confirm to import.`
-    : "No mapped batches are waiting to import.";
+    ? `${groups.filter((group) => group.mapped).length} mapped accounts · ${groups.reduce((count, group) => count + group.transactionBatches.length, 0)} pending batches · ${groups.reduce((count, group) => count + group.pendingBalanceCount, 0)} pending balances. Confirm to import.`
+    : "No mapped transactions or balances are waiting to import.";
 }
 
 function finishImport(): void {
@@ -146,12 +149,22 @@ function finishImport(): void {
   cancelButton.textContent = "Close";
   cancelButton.disabled = false;
   resultList.hidden = false;
-  updateOverallTally();
-  const remaining = work.length - importedBatches - failedBatches - skippedBatches;
-  const waitingForMapping = [...groups.values()]
+  const unstartedBalanceOperations =
+    work.filter((operation) => operation.type === "balance").length -
+    groups.filter((group) => group.balanceAttempted).length;
+  const unstartedTransactionBatches =
+    work.filter((operation) => operation.type === "transaction").length -
+    importedBatches -
+    failedBatches -
+    skippedBatches;
+  const waitingForMapping = groups
     .filter((group) => !group.mapped)
-    .reduce((count, group) => count + group.batches.length, 0);
-  statusElement.textContent = `Import ${stopRequested ? "canceled" : "complete"}: ${importedTransactions} transactions in ${importedBatches} batches imported, ${failedBatches} failed, ${skippedBatches} skipped, ${waitingForMapping} batches waiting for mapping, ${remaining} left unstarted.`;
+    .reduce((count, group) => count + group.transactionBatches.length, 0);
+  const balanceIssues = groups.filter((group) => group.balanceFailures.length);
+  const balanceSummary = balanceIssues.length
+    ? ` ${balanceIssues.length} balance operation(s) failed or could not be confirmed: ${balanceIssues.map((group) => group.accountLabel).join(", ")}.`
+    : "";
+  statusElement.textContent = `Import ${stopRequested ? "canceled" : "complete"}: ${importedBalances} balances and ${importedTransactions} transactions imported in ${importedBatches} batches, ${skippedCurrencyBalances} balances skipped for currency, ${failedBatches} transaction batches failed, ${skippedBatches} skipped, ${waitingForMapping} transaction batches waiting for mapping, ${unstartedBalanceOperations} balance operations and ${unstartedTransactionBatches} transaction batches left unstarted.${balanceSummary}`;
 }
 
 function runNextBatch(index: number): void {
@@ -159,10 +172,49 @@ function runNextBatch(index: number): void {
     finishImport();
     return;
   }
-  const { option, group } = work[index];
-  processingBatch = `${option.institutionName} · ${option.accountLabel} (${index + 1}/${work.length})`;
+  const operation = work[index];
+  const group = operation.group;
+  currentOperation = operation.type === "balance" ? "balance import" : "transaction batch";
+  processingBatch = `${group.institutionName} · ${group.accountLabel} · ${currentOperation} (${index + 1}/${work.length})`;
   updateOverallTally();
-  const complete = (result: BatchResult) => {
+  const complete = (detail: string, reference = "") => {
+    const p = document.createElement("p");
+    p.textContent = `${group.institutionName} · ${group.accountLabel}${reference}: ${detail}`;
+    resultList.append(p);
+    updateTally(group);
+    processingBatch = "";
+    currentOperation = "";
+    updateOverallTally();
+    if (stopRequested) finishImport();
+    else runNextBatch(index + 1);
+  };
+  if (operation.type === "balance") {
+    group.balanceAttempted = true;
+    runner
+      .withSuccessHandler<BalanceResult>((result) => {
+        if (result.status === "imported") {
+          group.importedBalances = result.importedCount;
+          importedBalances += result.importedCount;
+          group.skippedCurrencyBalances = result.unsupportedCurrencyCount;
+          skippedCurrencyBalances += result.unsupportedCurrencyCount;
+          group.pendingBalanceCount = remainingPendingBalanceUpdates(
+            group.pendingBalanceCount,
+            result,
+          );
+        } else group.balanceFailures.push(result.message);
+        complete(result.message);
+      })
+      .withFailureHandler((error: Error) => {
+        group.balanceFailures.push(error.message || "Balance import could not be confirmed.");
+        complete(
+          `${error.message || "Balance import could not be confirmed."} Check Balance History before retrying.`,
+        );
+      })
+      .importPlaidAccountBalances(group.itemId, group.accountId);
+    return;
+  }
+  const { batch } = operation;
+  const record = (result: BatchResult) => {
     group.attempted += 1;
     if (result.status === "imported") {
       importedBatches += 1;
@@ -171,37 +223,29 @@ function runNextBatch(index: number): void {
       group.transactionCount += result.transactionCount;
     } else if (result.status === "failed") {
       failedBatches += 1;
-      group.failures.push(`${option.batchId}: ${result.message}`);
+      group.failures.push(`${batch.batchId}: ${result.message}`);
     } else {
       skippedBatches += 1;
-      group.skips.push(`${option.batchId}: ${result.message}`);
+      group.skips.push(`${batch.batchId}: ${result.message}`);
     }
-    updateTally(group);
-    const detail = document.createElement("p");
-    const batchReference = result.status === "failed" ? ` · ${option.batchId}` : "";
-    detail.textContent = `${option.institutionName} · ${option.accountLabel}${batchReference}: ${result.message}`;
-    resultList.append(detail);
-    processingBatch = "";
-    updateOverallTally();
-    if (stopRequested) finishImport();
-    else runNextBatch(index + 1);
+    complete(result.message, result.status === "failed" ? ` · ${batch.batchId}` : "");
   };
-
   runner
-    .withSuccessHandler<BatchResult>(complete)
+    .withSuccessHandler<BatchResult>(record)
     .withFailureHandler((error: Error) =>
-      complete({
+      record({
         status: "failed",
         message: `${error.message || "The server request failed."} Review Transactions before retrying.`,
       }),
     )
-    .importPlaidTransactionBatch(option.itemId, option.batchId);
+    .importPlaidBulkTransactionBatch(group.itemId, batch.batchId);
 }
 
 runner
-  .withSuccessHandler<{ batches: PlaidImportOption[] }>((result) => showPreview(result.batches))
+  .withSuccessHandler<{ accounts: PlaidImportOption[] }>((result) => showPreview(result.accounts))
   .withFailureHandler((error: Error) => {
-    statusElement.textContent = error.message || "Could not load pending batches.";
+    statusElement.textContent =
+      error.message || "Could not load pending transactions and balances.";
   })
   .getPlaidTransactionImportAllOptions();
 
@@ -214,13 +258,10 @@ importButton.addEventListener("click", () => {
   resultList.hidden = false;
   runNextBatch(0);
 });
-
 cancelButton.addEventListener("click", () => {
   if (importing) {
     stopRequested = true;
     cancelButton.disabled = true;
-    statusElement.textContent = "Stopping after current batch…";
-  } else {
-    google.script.host.close();
-  }
+    statusElement.textContent = `Stopping after current ${currentOperation}…`;
+  } else google.script.host.close();
 });

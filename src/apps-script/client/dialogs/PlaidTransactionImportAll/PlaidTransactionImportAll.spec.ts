@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { sortAccountGroups } from "./ordering";
+import { remainingPendingBalanceUpdates, sortAccountGroups } from "./ordering";
 
 describe("Import All Plaid Transactions dialog", () => {
   const template = readFileSync(
@@ -12,7 +12,7 @@ describe("Import All Plaid Transactions dialog", () => {
 
   it("shows a sorted account preview and requires explicit confirmation", () => {
     expect(template).toContain('id="accountList"');
-    expect(template).toContain('class="progress-list"');
+    expect(template).not.toContain('class="progress-list"');
     expect(template).toContain('id="resultList"');
     expect(template).toContain('id="importButton"');
     expect(template).toContain('id="cancelButton"');
@@ -21,13 +21,10 @@ describe("Import All Plaid Transactions dialog", () => {
   });
 
   it("places the live status after the account and result rows", () => {
-    const progressStart = template.indexOf('<div class="progress-list">');
-    const progressEnd = template.indexOf("</div>", progressStart);
     const results = template.indexOf('id="resultList"');
     const status = template.indexOf('id="status"');
 
     expect(status).toBeGreaterThan(results);
-    expect(results).toBeGreaterThan(progressEnd);
     expect(status).toBeGreaterThan(results);
   });
 
@@ -39,12 +36,9 @@ describe("Import All Plaid Transactions dialog", () => {
   });
 
   it("keeps batch updates compact and independently scrollable above the summary", () => {
-    const progressStart = template.indexOf('<div class="progress-list">');
-    const progressEnd = template.indexOf("</div>", progressStart);
     const results = template.indexOf('id="resultList"');
     const status = template.indexOf('id="status"');
 
-    expect(results).toBeGreaterThan(progressEnd);
     expect(status).toBeGreaterThan(results);
     expect(styles).toContain("max-height: 12rem");
     expect(styles).toContain("overflow-y: auto");
@@ -77,21 +71,28 @@ describe("Import All Plaid Transactions dialog", () => {
   it("keeps the actions footer at the bottom before and after loading batches", () => {
     expect(styles).toContain(".actions {");
     expect(styles).toContain("margin-top: auto");
-    expect(styles).toContain(".progress-list {");
+    expect(styles).toContain("overflow: auto");
+  });
+
+  it("uses the account list itself as the scrollable flex region inside main", () => {
+    expect(template).toContain('<main class="plaid-import-all-content">');
+    expect(template).not.toContain("progress-list");
+    expect(styles).toContain(".account-list {");
+    expect(styles).toContain("min-height: 0");
+    expect(styles).toContain("flex: 1 1 auto");
     expect(styles).toContain("overflow: auto");
   });
 
   it("shows batch IDs only for failed results", () => {
-    expect(source).toContain(
-      'const batchReference = result.status === "failed" ? ` · ${option.batchId}` : "";',
-    );
-    expect(source).toContain("${batchReference}: ${result.message}");
+    expect(source).toContain('result.status === "failed" ? ` · ${batch.batchId}` : ""');
+    expect(source).toContain("${reference}: ${detail}");
   });
 
   it("uses the displayed account order as the import work order", () => {
     expect(source).toContain("sortAccountGroups(");
-    expect(source).toContain("work = orderedGroups");
-    expect(source).not.toContain("options.sort(compareInstitutionThenAccount)");
+    expect(source).toContain("work = groups");
+    expect(source).toContain(".filter((group) => group.mapped)");
+    expect(source).toContain('{ type: "balance" as const, group }');
   });
 
   it("keeps case-equivalent institution groups together before sorting accounts", () => {
@@ -112,6 +113,64 @@ describe("Import All Plaid Transactions dialog", () => {
 
   it("includes batches waiting for mapping in the final summary", () => {
     expect(source).toContain("waitingForMapping");
-    expect(source).toContain("batches waiting for mapping");
+    expect(source).toContain("transaction batches waiting for mapping");
+  });
+
+  it("includes balance-only accounts in the confirmed work list before transaction batches", () => {
+    expect(source).toContain("pendingBalanceCount");
+    expect(source).toContain("importPlaidAccountBalances");
+    expect(source).toContain("transactionBatches");
+    expect(source).toContain('{ type: "balance" as const, group }');
+  });
+
+  it("reports balance snapshots independently in preview and summary", () => {
+    expect(source).toContain("importedBalances");
+    expect(source).toContain("pending balance update");
+    expect(source).toContain("balances imported");
+  });
+
+  it("labels the balance count as a preview observation after import starts", () => {
+    expect(source).toContain("pending balance update");
+  });
+
+  it("identifies the active operation and separately counts unstarted work on cancellation", () => {
+    expect(source).toContain("unstartedBalanceOperations");
+    expect(source).toContain("unstartedTransactionBatches");
+    expect(source).toContain(
+      'operation.type === "balance" ? "balance import" : "transaction batch"',
+    );
+    expect(source).toContain("Stopping after current ${currentOperation}");
+  });
+
+  it("shows transaction progress and balance updates on separate concise lines", () => {
+    expect(source).toContain('transactionLine.join(" · ")');
+    expect(source).toContain('balanceLine.join(" · ")');
+    expect(source).not.toContain('join(" * ")');
+    expect(source).toContain("pending balance update");
+    expect(source).not.toContain("batches imported (");
+    expect(styles).toContain("white-space: pre-line");
+    expect(source).not.toContain("at preview");
+    const balanceLine = source.slice(source.indexOf("const balanceLine"));
+    expect(balanceLine.indexOf("pending balance update")).toBeLessThan(
+      balanceLine.indexOf("balances imported"),
+    );
+  });
+
+  it("uses the modal title without repeating it inside the dialog content", () => {
+    expect(template).not.toContain("<h1>Import All Plaid Transactions</h1>");
+    expect(styles).not.toContain("h1 {");
+    const server = readFileSync(
+      new URL("../../../server/PlaidTransactions.ts", import.meta.url),
+      "utf8",
+    );
+    expect(server).toContain('"Import All Plaid Transactions"');
+  });
+
+  it.each([
+    [3, { status: "imported" as const, unsupportedCurrencyCount: 0 }, 0],
+    [3, { status: "imported" as const, unsupportedCurrencyCount: 1 }, 1],
+    [3, { status: "failed" as const, message: "acknowledgment uncertain" }, 3],
+  ])("shows remaining balance updates after the result %j", (previewCount, result, expected) => {
+    expect(remainingPendingBalanceUpdates(previewCount, result)).toBe(expected);
   });
 });
