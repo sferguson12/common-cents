@@ -271,6 +271,7 @@ describe("Plaid transaction batch import", () => {
     const result = context.importPlaidTransactionBatch("item-id", "batch-id");
 
     expect(result.status, result.message).toBe("imported");
+    expect(result.transactionCount).toBe(changes.length);
     expect(fixture.transactions.values).toHaveLength(4);
     const importedRows = fixture.transactions.values.slice(1, 3);
     expect(importedRows).toHaveLength(2);
@@ -346,7 +347,7 @@ describe("Plaid transaction batch import", () => {
       status: string;
     };
 
-    expect(result.status).toBe("failed");
+    expect(result.status).toBe("skipped");
     expect(requests).toEqual([
       {
         url: "https://private-api.test/plaid/transactions/staged",
@@ -397,7 +398,7 @@ describe("Plaid transaction batch import", () => {
     expect(review(" ", "batch-id").mapped).toBe(false);
     const before = JSON.stringify(fixture.transactions.values);
 
-    expect(importBatch(" ", "batch-id").status).toBe("failed");
+    expect(importBatch(" ", "batch-id").status).toBe("skipped");
     expect(JSON.stringify(fixture.transactions.values)).toBe(before);
     expect(requests).toEqual([
       "https://private-api.test/plaid/transactions/staged",
@@ -434,8 +435,72 @@ describe("Plaid transaction batch import", () => {
       status: string;
     };
 
-    expect(result.status).toBe("failed");
+    expect(result.status).toBe("skipped");
     expect(JSON.stringify(fixture.transactions.values)).toBe(before);
     expect(requests).toEqual(["https://private-api.test/plaid/transactions/staged"]);
+  });
+
+  it("tells the owner to review Transactions after a write failure", () => {
+    const fixture = createMappedSheetEnvironment();
+    const stagedBatch = { accountId: "plaid-account-id", batchId: "batch-id", changes };
+    const context = loadPlaidFunctions(
+      testGlobals(
+        fixture.spreadsheet,
+        (url) => ({
+          getResponseCode: () => 200,
+          getContentText: () =>
+            url.endsWith("/staged") ? JSON.stringify(stagedBatch) : JSON.stringify({}),
+        }),
+        () => "new-id",
+      ),
+    );
+    const getRange = fixture.transactions.getRange.bind(fixture.transactions);
+    fixture.transactions.getRange = (...args: Parameters<typeof fixture.transactions.getRange>) => {
+      const range = getRange(...args);
+      return {
+        ...range,
+        setValues: () => {
+          throw new Error("Sheet write failed.");
+        },
+      };
+    };
+
+    const result = context.importPlaidTransactionBatch("item-id", "batch-id");
+
+    expect(result).toMatchObject({
+      status: "failed",
+      message: expect.stringContaining(
+        "Review Transactions and refresh the waiting list before retrying.",
+      ),
+    });
+  });
+
+  it("reports an acknowledgment request failure after writes with review guidance", () => {
+    const fixture = createMappedSheetEnvironment();
+    const stagedBatch = { accountId: "plaid-account-id", batchId: "batch-id", changes };
+    const context = loadPlaidFunctions(
+      testGlobals(
+        fixture.spreadsheet,
+        (url) => {
+          if (url.endsWith("/acknowledge")) throw new Error("Network failure.");
+          return {
+            getResponseCode: () => 200,
+            getContentText: () =>
+              url.endsWith("/staged") ? JSON.stringify(stagedBatch) : JSON.stringify({}),
+          };
+        },
+        () => "new-id",
+      ),
+    );
+
+    const result = context.importPlaidTransactionBatch("item-id", "batch-id");
+
+    expect(result).toMatchObject({
+      status: "failed",
+      message: expect.stringContaining(
+        "Transactions were written, but the batch acknowledgment failed.",
+      ),
+    });
+    expect(result.message).toContain("Review Transactions and refresh the waiting list");
   });
 });

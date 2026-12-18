@@ -76,10 +76,21 @@ function showPlaidTransactionImportDialog(): void {
   );
 }
 
+// oxlint-disable-next-line no-unused-vars -- Called by the spreadsheet menu.
+function showPlaidTransactionImportAllDialog(): void {
+  showDialogOrInitializationRequired_(
+    "PlaidTransactionImportAll",
+    "Import All Plaid Transactions",
+    760,
+    700,
+  );
+}
+
 // oxlint-disable-next-line no-unused-vars -- Called from the dialog through google.script.run.
 function getPlaidTransactionImportOptions(): {
   batches: PlaidImportBatchOption[];
   message: string;
+  success: boolean;
 } {
   try {
     const itemResponse = plaidTransactionApiFetch_("GET", "/plaid/items");
@@ -99,6 +110,29 @@ function getPlaidTransactionImportOptions(): {
       if (response.getResponseCode() !== 200)
         throw new Error("Could not load staged transactions.");
       const list = JSON.parse(response.getContentText()) as PlaidBatchList;
+      const unmappedBatches = list.batches.filter(
+        (batch) =>
+          !mapped.some(
+            (value) => value.itemId === item.itemId && value.plaidAccountId === batch.accountId,
+          ),
+      );
+      let plaidLabels: Array<{ accountId: string; name: string; mask: string | null }> = [];
+      if (unmappedBatches.length > 0) {
+        try {
+          const labelsResponse = plaidTransactionApiFetch_("POST", "/plaid/items/accounts", {
+            itemId: item.itemId,
+          });
+          if (labelsResponse.getResponseCode() === 200) {
+            plaidLabels = (
+              JSON.parse(labelsResponse.getContentText()) as {
+                accounts: Array<{ accountId: string; name: string; mask: string | null }>;
+              }
+            ).accounts;
+          }
+        } catch {
+          plaidLabels = [];
+        }
+      }
       for (const batch of list.batches) {
         const account = mapped.find(
           (value) => value.itemId === item.itemId && value.plaidAccountId === batch.accountId,
@@ -110,7 +144,12 @@ function getPlaidTransactionImportOptions(): {
           institutionName: item.institutionName ?? "Linked institution",
           accountLabel: account
             ? `${account.name} — ${account.institution}`
-            : `Unmapped account ${batch.accountId}`,
+            : (() => {
+                const label = plaidLabels.find((value) => value.accountId === batch.accountId);
+                return label
+                  ? `${label.name}${label.mask ? ` ···· ${label.mask}` : ""}`
+                  : `Unmapped account ${batch.accountId}`;
+              })(),
           syncedAt: batch.syncedAt,
           mapped: account !== undefined,
         });
@@ -121,13 +160,22 @@ function getPlaidTransactionImportOptions(): {
       message: batches.length
         ? "Select a batch to review and import."
         : "No posted transactions are waiting to import.",
+      success: true,
     };
   } catch (error) {
     return {
       batches: [],
       message: error instanceof Error ? error.message : "Could not load staged Plaid transactions.",
+      success: false,
     };
   }
+}
+
+// oxlint-disable-next-line no-unused-vars -- Called by the all-account import dialog.
+function getPlaidTransactionImportAllOptions(): { batches: PlaidImportBatchOption[] } {
+  const result = getPlaidTransactionImportOptions();
+  if (!result.success) throw new Error(result.message);
+  return { batches: result.batches };
 }
 
 // oxlint-disable-next-line no-unused-vars -- Called from the dialog through google.script.run.
@@ -158,7 +206,9 @@ function getPlaidTransactionBatchReview(itemId: string, batchId: string): PlaidT
 function importPlaidTransactionBatch(
   itemId: string,
   batchId: string,
-): { status: "imported" | "failed"; message: string } {
+):
+  | { status: "imported"; message: string; transactionCount: number }
+  | { status: "skipped" | "failed"; message: string } {
   let writesStarted = false;
   try {
     if (
@@ -172,6 +222,8 @@ function importPlaidTransactionBatch(
       itemId,
       batchId,
     });
+    if (response.getResponseCode() === 404)
+      return { status: "skipped", message: "This batch is no longer available." };
     if (response.getResponseCode() !== 200)
       throw new Error("This batch is no longer available. Refresh the list.");
     const batch = JSON.parse(response.getContentText()) as PlaidStagedBatch;
@@ -179,7 +231,7 @@ function importPlaidTransactionBatch(
       (mapping) => mapping.itemId === itemId && mapping.plaidAccountId === batch.accountId,
     );
     if (!accountMapping)
-      throw new Error("Map this Plaid account before importing its transactions.");
+      return { status: "skipped", message: "Map this Plaid account before importing." };
     const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
     if (!spreadsheet) throw new Error("The active spreadsheet is unavailable.");
     const tab = resolveTabLayout_(spreadsheet, [
@@ -191,11 +243,18 @@ function importPlaidTransactionBatch(
       .sort((left, right) => right.postedDate.localeCompare(left.postedDate));
     for (const change of changes) {
       if (change.isoCurrencyCode !== "USD" || change.unofficialCurrencyCode !== null)
-        throw new Error(
-          "This batch contains a transaction that is not in USD and cannot be imported.",
-        );
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(change.postedDate) || !isFiniteNumber_(change.plaidAmount))
-        throw new Error("This batch contains a transaction with invalid date or amount data.");
+        return {
+          status: "skipped",
+          message: "This batch contains a transaction that is not in USD and cannot be imported.",
+        };
+      if (
+        !parseCsvImportDate_(change.postedDate, "yyyy-MM-dd") ||
+        !isFiniteNumber_(change.plaidAmount)
+      )
+        return {
+          status: "skipped",
+          message: "This batch contains a transaction with invalid date or amount data.",
+        };
     }
     const prepared = changes.map((change) => ({
       change,
@@ -231,10 +290,15 @@ function importPlaidTransactionBatch(
         .setValues(values.map((entry) => entry.values));
     });
     SpreadsheetApp.flush();
-    const acknowledgment = plaidTransactionApiFetch_("POST", "/plaid/transactions/acknowledge", {
-      itemId,
-      batchId,
-    });
+    let acknowledgment: GoogleAppsScript.URL_Fetch.HTTPResponse;
+    try {
+      acknowledgment = plaidTransactionApiFetch_("POST", "/plaid/transactions/acknowledge", {
+        itemId,
+        batchId,
+      });
+    } catch {
+      throw new Error("Transactions were written, but the batch acknowledgment failed.");
+    }
     if (acknowledgment.getResponseCode() !== 200)
       throw new Error(
         "Transactions were written, but the batch acknowledgment failed. Refresh before retrying.",
@@ -242,16 +306,20 @@ function importPlaidTransactionBatch(
     return {
       status: "imported",
       message: `Imported ${changes.length} transaction${changes.length === 1 ? "" : "s"}.`,
+      transactionCount: changes.length,
     };
   } catch (error) {
+    const message =
+      error instanceof Error
+        ? error.message
+        : writesStarted
+          ? "The spreadsheet write did not complete."
+          : "The batch could not be imported.";
     return {
       status: "failed",
-      message:
-        error instanceof Error
-          ? error.message
-          : writesStarted
-            ? "The spreadsheet write did not complete. The batch remains staged."
-            : "The batch could not be imported.",
+      message: writesStarted
+        ? `${message} Review Transactions and refresh the waiting list before retrying.`
+        : message,
     };
   }
 }
