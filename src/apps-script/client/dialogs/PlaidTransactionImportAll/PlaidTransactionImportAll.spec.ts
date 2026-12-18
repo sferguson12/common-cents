@@ -26,7 +26,30 @@ describe("Import All Plaid Transactions dialog", () => {
     const status = template.indexOf('id="status"');
 
     expect(status).toBeGreaterThan(results);
-    expect(status).toBeLessThan(progressEnd);
+    expect(results).toBeGreaterThan(progressEnd);
+    expect(status).toBeGreaterThan(results);
+  });
+
+  it("aligns account labels, mapping status, and tallies in consistent columns", () => {
+    expect(styles).toContain("display: grid");
+    expect(styles).toContain(
+      "grid-template-columns: minmax(0, 1fr) minmax(8rem, 20%) minmax(0, 40%)",
+    );
+  });
+
+  it("keeps batch updates compact and independently scrollable above the summary", () => {
+    const progressStart = template.indexOf('<div class="progress-list">');
+    const progressEnd = template.indexOf("</div>", progressStart);
+    const results = template.indexOf('id="resultList"');
+    const status = template.indexOf('id="status"');
+
+    expect(results).toBeGreaterThan(progressEnd);
+    expect(status).toBeGreaterThan(results);
+    expect(styles).toContain("max-height: 12rem");
+    expect(styles).toContain("overflow-y: auto");
+    expect(styles).toContain("p {");
+    expect(styles).toContain("margin: 0");
+    expect(styles).toContain("margin: 1rem 0 0");
   });
 
   it("updates results per batch, continues on failure, and stops between batches on cancel", () => {

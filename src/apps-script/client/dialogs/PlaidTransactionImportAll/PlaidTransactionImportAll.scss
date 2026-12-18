@@ -21,7 +21,7 @@
 
     #status {
       flex: 0 0 auto;
-      margin: 0;
+      margin: 1rem 0 0;
     }
 
     .progress-list {
@@ -30,16 +30,23 @@
       overflow: auto;
     }
 
-    .account-list,
-    .result-list {
+    .account-list {
       overflow: visible;
     }
 
     .result-list {
       display: flex;
+      flex: 0 1 auto;
       flex-direction: column;
       gap: 0.25rem;
+      max-height: 12rem;
+      min-height: 0;
+      overflow-y: auto;
       padding-top: 0.5rem;
+
+      p {
+        margin: 0;
+      }
     }
 
     .institution-group {
@@ -52,8 +59,8 @@
     }
 
     .account-row {
-      display: flex;
-      justify-content: space-between;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(8rem, 20%) minmax(0, 40%);
       gap: 1rem;
       padding: 0.5rem 0;
       border-bottom: 1px solid shared.$color-border;
@@ -61,6 +68,7 @@
 
     .account-result {
       color: shared.$color-muted-text;
+      min-width: 0;
       text-align: right;
     }
 
