@@ -1,6 +1,5 @@
 Large:
-Automatically import balances with transactions
-Holdings for investment accounts
+Holdings for investment accounts - create new epic
 Needs an "Intro/README" tab to indicate what to do next for setup
 
 Details:
