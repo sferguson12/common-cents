@@ -105,3 +105,26 @@ Bootstrap installs formulas that call `COLUMN_REF`. Create this named function o
 7. In an empty cell, enter `=COLUMNS(COLUMN_REF("transactions","amount"))`. It should return `1`. Remove the temporary formula afterward.
 
 The function returns an error for blank IDs, the `tab-layout` ID, or a logical pair that does not have exactly one mapping row. The ranges above cover the 1,000 configured Tab Layout data rows.
+
+## Optional: disable the default Compute Engine service account
+
+Use this optional hardening step only when the Google Cloud project contains no resources other than the Common Cents infrastructure managed by OpenTofu. Disabling the default Compute Engine service account can break virtual machines or other workloads that use it. Common Cents' three Cloud Run functions use dedicated service accounts, so they do not need this default account.
+
+Depending on project policy, Google may grant the default Compute Engine service account the project-wide Editor role. That role includes permission to invoke Cloud Run services. Disabling the account prevents it from being used while leaving its IAM grants in place. If you later enable the account, those grants become usable again. See Google's [default service account guidance](https://docs.cloud.google.com/compute/docs/access/service-accounts) and [instructions for disabling service accounts](https://docs.cloud.google.com/iam/docs/service-accounts-disable-enable).
+
+Find the project number, then substitute your project ID and number in the disable command:
+
+```sh
+gcloud projects describe PROJECT_ID --format='value(projectNumber)'
+gcloud iam service-accounts disable PROJECT_NUMBER-compute@developer.gserviceaccount.com \
+  --project=PROJECT_ID
+```
+
+To restore the account later, run:
+
+```sh
+gcloud iam service-accounts enable PROJECT_NUMBER-compute@developer.gserviceaccount.com \
+  --project=PROJECT_ID
+```
+
+Keep the project ID and number consistent with the OpenTofu deployment.
