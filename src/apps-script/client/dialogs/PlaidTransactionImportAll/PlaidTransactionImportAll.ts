@@ -1,3 +1,5 @@
+import { sortAccountGroups } from "./ordering";
+
 type PlaidImportOption = {
   itemId: string;
   batchId: string;
@@ -46,18 +48,6 @@ let importedBatches = 0;
 let failedBatches = 0;
 let skippedBatches = 0;
 
-function compareInstitutionThenAccount(left: PlaidImportOption, right: PlaidImportOption): number {
-  const institution = left.institutionName.localeCompare(right.institutionName, undefined, {
-    sensitivity: "base",
-  });
-  return (
-    institution ||
-    left.accountLabel.localeCompare(right.accountLabel, undefined, {
-      sensitivity: "base",
-    })
-  );
-}
-
 function accountKey(option: PlaidImportOption): string {
   return `${option.itemId}:${option.accountId}`;
 }
@@ -89,7 +79,6 @@ function updateOverallTally(): void {
 }
 
 function showPreview(options: PlaidImportOption[]): void {
-  options.sort(compareInstitutionThenAccount);
   options.forEach((option) => {
     const key = accountKey(option);
     let group = groups.get(key);
@@ -124,27 +113,24 @@ function showPreview(options: PlaidImportOption[]): void {
     group.batches.push(option);
   });
 
-  const institutions = [...new Set([...groups.values()].map((group) => group.institutionName))];
-  institutions.sort((left, right) => left.localeCompare(right, undefined, { sensitivity: "base" }));
+  const orderedGroups = sortAccountGroups([...groups.values()]);
   accountList.replaceChildren();
-  for (const institutionName of institutions) {
-    const section = document.createElement("section");
-    section.className = "institution-group";
-    const heading = document.createElement("h2");
-    heading.textContent = institutionName;
-    section.append(heading);
-    [...groups.values()]
-      .filter((group) => group.institutionName === institutionName)
-      .sort((left, right) =>
-        left.accountLabel.localeCompare(right.accountLabel, undefined, { sensitivity: "base" }),
-      )
-      .forEach((group) => {
-        updateTally(group);
-        section.append(group.row);
-      });
-    accountList.append(section);
+  let currentInstitutionName: string | null = null;
+  let institutionSection: HTMLElement | null = null;
+  for (const group of orderedGroups) {
+    if (group.institutionName !== currentInstitutionName) {
+      currentInstitutionName = group.institutionName;
+      institutionSection = document.createElement("section");
+      institutionSection.className = "institution-group";
+      const heading = document.createElement("h2");
+      heading.textContent = group.institutionName;
+      institutionSection.append(heading);
+      accountList.append(institutionSection);
+    }
+    updateTally(group);
+    institutionSection!.append(group.row);
   }
-  work = [...groups.values()]
+  work = orderedGroups
     .filter((group) => group.mapped)
     .flatMap((group) => group.batches.map((option) => ({ option, group })));
   accountList.hidden = false;
@@ -162,7 +148,10 @@ function finishImport(): void {
   resultList.hidden = false;
   updateOverallTally();
   const remaining = work.length - importedBatches - failedBatches - skippedBatches;
-  statusElement.textContent = `Import ${stopRequested ? "canceled" : "complete"}: ${importedTransactions} transactions in ${importedBatches} batches imported, ${failedBatches} failed, ${skippedBatches} skipped, ${remaining} left unstarted.`;
+  const waitingForMapping = [...groups.values()]
+    .filter((group) => !group.mapped)
+    .reduce((count, group) => count + group.batches.length, 0);
+  statusElement.textContent = `Import ${stopRequested ? "canceled" : "complete"}: ${importedTransactions} transactions in ${importedBatches} batches imported, ${failedBatches} failed, ${skippedBatches} skipped, ${waitingForMapping} batches waiting for mapping, ${remaining} left unstarted.`;
 }
 
 function runNextBatch(index: number): void {
@@ -235,5 +224,3 @@ cancelButton.addEventListener("click", () => {
     google.script.host.close();
   }
 });
-
-export {};

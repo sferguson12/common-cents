@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { sortAccountGroups } from "./ordering";
 
 describe("Import All Plaid Transactions dialog", () => {
   const template = readFileSync(
@@ -15,7 +16,7 @@ describe("Import All Plaid Transactions dialog", () => {
     expect(template).toContain('id="resultList"');
     expect(template).toContain('id="importButton"');
     expect(template).toContain('id="cancelButton"');
-    expect(source).toContain("compareInstitutionThenAccount");
+    expect(source).toContain("sortAccountGroups");
     expect(template).toContain(">Import All</button>");
   });
 
@@ -85,5 +86,32 @@ describe("Import All Plaid Transactions dialog", () => {
       'const batchReference = result.status === "failed" ? ` · ${option.batchId}` : "";',
     );
     expect(source).toContain("${batchReference}: ${result.message}");
+  });
+
+  it("uses the displayed account order as the import work order", () => {
+    expect(source).toContain("sortAccountGroups(");
+    expect(source).toContain("work = orderedGroups");
+    expect(source).not.toContain("options.sort(compareInstitutionThenAccount)");
+  });
+
+  it("keeps case-equivalent institution groups together before sorting accounts", () => {
+    const groups = sortAccountGroups([
+      { institutionName: "Bank", accountLabel: "Alpha" },
+      { institutionName: "bank", accountLabel: "Beta" },
+      { institutionName: "Bank", accountLabel: "Zulu" },
+    ]);
+
+    expect(
+      groups.map(({ institutionName, accountLabel }) => [institutionName, accountLabel]),
+    ).toEqual([
+      ["Bank", "Alpha"],
+      ["Bank", "Zulu"],
+      ["bank", "Beta"],
+    ]);
+  });
+
+  it("includes batches waiting for mapping in the final summary", () => {
+    expect(source).toContain("waitingForMapping");
+    expect(source).toContain("batches waiting for mapping");
   });
 });
