@@ -54,6 +54,10 @@ function loadImporter(
     plaidTransactionApiFetch_: fetch,
     resolveTabLayout_: () => ({ accounts: {} }),
     readTabColumns_: () => accountRows,
+    readPlaidAccountMappings_: () => [
+      { itemId: "item-1", plaidAccountId: "plaid-1", accountId: "common-1" },
+      { itemId: "item-1", plaidAccountId: "plaid-2", accountId: "common-2" },
+    ],
     recordBalanceHistory_,
     recordPlaidBalanceHistoryBatch_,
     hasSpreadsheetInitializationRecord_: () => overrides.initialized ?? true,
@@ -63,6 +67,10 @@ function loadImporter(
   runInContext(transformSync(source, { loader: "ts", target: "es2020" }).code, context);
   return {
     run: context.importPlaidBalances as () => { status: string; message: string },
+    importAccount: context.importPlaidAccountBalances as (
+      itemId: string,
+      accountId: string,
+    ) => { status: string; importedCount?: number },
     recordBalanceHistory_,
     recordPlaidBalanceHistoryBatch_,
     SpreadsheetApp,
@@ -71,6 +79,57 @@ function loadImporter(
 }
 
 describe("Plaid balance import", () => {
+  it("imports and acknowledges only the requested mapped Item/account balances", () => {
+    const batches = [
+      {
+        batchId: "wanted",
+        itemId: "item-1",
+        accountId: "plaid-1",
+        syncedAt: "2026-12-02T12:00:00.000Z",
+        balance: 20,
+        isoCurrencyCode: "USD",
+        unofficialCurrencyCode: null,
+      },
+      {
+        batchId: "other-account",
+        itemId: "item-1",
+        accountId: "plaid-2",
+        syncedAt: "2026-12-02T12:00:00.000Z",
+        balance: 30,
+        isoCurrencyCode: "USD",
+        unofficialCurrencyCode: null,
+      },
+      {
+        batchId: "other-item",
+        itemId: "item-2",
+        accountId: "plaid-1",
+        syncedAt: "2026-12-02T12:00:00.000Z",
+        balance: 40,
+        isoCurrencyCode: "USD",
+        unofficialCurrencyCode: null,
+      },
+    ];
+    const calls: Array<{ path: string; body?: unknown }> = [];
+    const context = loadImporter((method, path, body) => {
+      calls.push({ path, body });
+      return {
+        getResponseCode: () => 200,
+        getContentText: () => (path.endsWith("batches") ? JSON.stringify({ batches }) : "{}"),
+      };
+    });
+
+    const result = context.importAccount("item-1", "plaid-1");
+
+    expect(result).toMatchObject({ status: "imported", importedCount: 1 });
+    expect(
+      context.recordPlaidBalanceHistoryBatch_.mock.calls[0][0].map((entry) => entry.accountId),
+    ).toEqual(["common-1"]);
+    expect(calls[calls.length - 1]).toEqual({
+      path: "/plaid/balances/acknowledge",
+      body: { batchIds: ["wanted"] },
+    });
+  });
+
   it("imports every mapped USD current balance, keeps unsupported and unmapped batches staged, then acknowledges written IDs", () => {
     const batches = [
       {

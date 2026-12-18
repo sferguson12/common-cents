@@ -16,4 +16,22 @@ describe("Plaid transaction import dialog", () => {
     expect(source).toContain("closeButton.disabled = false;");
     expect(source).not.toContain("innerHTML");
   });
+
+  it("reports automatic balance results and preserves them while refreshing transactions", () => {
+    const source = readFileSync(
+      resolve("src/apps-script/client/dialogs/PlaidTransactionImport/PlaidTransactionImport.ts"),
+      "utf8",
+    );
+    expect(source).toContain("balances.message");
+    expect(source).toContain("resultMessage");
+    expect(source).toContain("importedCount");
+  });
+
+  it("warns about possible writes in both sheets when the combined server call is unconfirmed", () => {
+    const source = readFileSync(
+      resolve("src/apps-script/client/dialogs/PlaidTransactionImport/PlaidTransactionImport.ts"),
+      "utf8",
+    );
+    expect(source).toContain("Inspect Balance History and Transactions before retrying");
+  });
 });

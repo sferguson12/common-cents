@@ -25,6 +25,20 @@ type PlaidImportRunner = GoogleScriptRunner & {
   getPlaidTransactionBatchReview(itemId: string, batchId: string): void;
   importPlaidTransactionBatch(itemId: string, batchId: string): void;
 };
+type PlaidBatchImportResult =
+  | {
+      status: "imported";
+      message: string;
+      transactionCount: number;
+      balances: { status: "imported" | "failed"; message: string; importedCount?: number };
+    }
+  | {
+      status: "skipped" | "failed";
+      message: string;
+      balances:
+        | { status: "not_attempted"; reason: "transaction_not_prepared" }
+        | { status: "imported" | "failed"; message: string; importedCount?: number };
+    };
 
 const select = document.getElementById("batchSelect") as HTMLSelectElement;
 const statusElement = document.getElementById("status") as HTMLElement;
@@ -44,13 +58,16 @@ let options: PlaidImportOption[] = [];
 let busy = false;
 let reviewRequest = 0;
 let reviewedBatchKey = "";
+let resultMessage = "";
 
 function batchKey(option: PlaidImportOption): string {
   return `${option.itemId}:${option.batchId}`;
 }
 
 function loadOptions(): void {
-  statusElement.textContent = "Loading staged transactions…";
+  statusElement.textContent = resultMessage
+    ? `${resultMessage} Loading staged transactions…`
+    : "Loading staged transactions…";
   retry.hidden = true;
   runner
     .withSuccessHandler<{ batches: PlaidImportOption[]; message: string }>((result) => {
@@ -67,7 +84,9 @@ function loadOptions(): void {
         ),
       );
       select.disabled = !options.length;
-      statusElement.textContent = result.message;
+      statusElement.textContent = resultMessage
+        ? `${resultMessage} ${result.message}`
+        : result.message;
       if (options.length) {
         select.value = "0";
         reviewSelected();
@@ -129,21 +148,27 @@ importButton.addEventListener("click", () => {
   closeButton.disabled = true;
   importButton.disabled = true;
   statusElement.textContent = "Writing transactions and acknowledging the batch…";
+  resultMessage = "";
   runner
-    .withSuccessHandler<
-      | { status: "imported"; message: string; transactionCount: number }
-      | { status: "skipped" | "failed"; message: string }
-    >((result) => {
+    .withSuccessHandler<PlaidBatchImportResult>((result) => {
       busy = false;
       closeButton.disabled = false;
-      statusElement.textContent = result.message;
+      resultMessage =
+        result.status === "imported"
+          ? `${result.balances.message} ${result.message}`
+          : result.balances.status === "not_attempted"
+            ? result.message
+            : `${result.balances.message} ${result.message}`;
+      statusElement.textContent = resultMessage;
       if (result.status === "imported") loadOptions();
       else reviewSelected();
     })
     .withFailureHandler(() => {
       busy = false;
       closeButton.disabled = false;
-      statusElement.textContent = "The batch could not be imported.";
+      resultMessage =
+        "The combined import could not be confirmed. Inspect Balance History and Transactions before retrying; either write may have completed, and retrying could add duplicate rows.";
+      statusElement.textContent = resultMessage;
       reviewSelected();
     })
     .importPlaidTransactionBatch(option.itemId, option.batchId);

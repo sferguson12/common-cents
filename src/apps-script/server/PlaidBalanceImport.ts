@@ -8,7 +8,17 @@ type PlaidBalanceBatch = {
   unofficialCurrencyCode: string | null;
 };
 
-type PlaidBalanceImportResult = { status: "imported" | "failed"; message: string };
+type PlaidBalanceImportResult =
+  | {
+      status: "imported";
+      importedCount: number;
+      unmappedCount: number;
+      unsupportedCurrencyCount: number;
+      message: string;
+    }
+  | { status: "failed"; message: string };
+
+type PlaidBalanceScope = { itemId: string; plaidAccountId: string; accountId: string };
 
 // oxlint-disable-next-line no-unused-vars -- Called from the spreadsheet menu.
 function importPlaidBalances(): PlaidBalanceImportResult {
@@ -21,6 +31,32 @@ function importPlaidBalances(): PlaidBalanceImportResult {
     );
     return { status: "failed", message: "Initialize the spreadsheet before updating balances." };
   }
+  const result = importPlaidBalanceRecords_();
+  SpreadsheetApp.getUi().alert(result.message);
+  return result;
+}
+
+// oxlint-disable-next-line no-unused-vars -- Called from the bulk transaction import dialog.
+function importPlaidAccountBalances(
+  itemId: string,
+  accountId: string,
+): PlaidBalanceImportResult | { status: "skipped"; message: string } {
+  const mapping = readPlaidAccountMappings_().find(
+    (candidate) => candidate.itemId === itemId && candidate.plaidAccountId === accountId,
+  );
+  if (!mapping)
+    return {
+      status: "skipped",
+      message: "This Plaid account is not mapped; balances remain waiting.",
+    };
+  return importPlaidBalanceRecords_({
+    itemId,
+    plaidAccountId: accountId,
+    accountId: mapping.accountId,
+  });
+}
+
+function importPlaidBalanceRecords_(scope?: PlaidBalanceScope): PlaidBalanceImportResult {
   const importedAt = new Date();
   let rowsMayHaveBeenWritten = false;
   let writtenCount = 0;
@@ -29,14 +65,6 @@ function importPlaidBalances(): PlaidBalanceImportResult {
     if (response.getResponseCode() !== 200) throw new Error("Could not load staged balances.");
     const batches = (JSON.parse(response.getContentText()) as { batches: PlaidBalanceBatch[] })
       .batches;
-    if (!batches.length) {
-      const result = {
-        status: "imported" as const,
-        message: "No Plaid balances are waiting to import.",
-      };
-      SpreadsheetApp.getUi().alert(result.message);
-      return result;
-    }
     const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
     if (!spreadsheet) throw new Error("The active spreadsheet is unavailable.");
     const accountTab = resolveTabLayout_(spreadsheet, [
@@ -48,31 +76,28 @@ function importPlaidBalances(): PlaidBalanceImportResult {
       "sourceConnectionId",
       "sourceAccountId",
     ]);
-    const mapped = batches
-      .flatMap((batch) => {
-        const row = accounts.find(
-          (value) =>
-            value.source === "Plaid" &&
-            value.sourceConnectionId === batch.itemId &&
-            value.sourceAccountId === batch.accountId,
-        );
-        return row && batch.isoCurrencyCode === "USD" && batch.unofficialCurrencyCode === null
-          ? [{ batch, accountId: String(row.accountId) }]
-          : [];
-      })
+    const accountFor = (batch: PlaidBalanceBatch) => {
+      if (scope)
+        return batch.itemId === scope.itemId && batch.accountId === scope.plaidAccountId
+          ? scope.accountId
+          : undefined;
+      const row = accounts.find(
+        (value) =>
+          value.source === "Plaid" &&
+          value.sourceConnectionId === batch.itemId &&
+          value.sourceAccountId === batch.accountId,
+      );
+      return row ? String(row.accountId) : undefined;
+    };
+    const selected = batches.filter((batch) => accountFor(batch) !== undefined);
+    const mapped = selected
+      .filter((batch) => batch.isoCurrencyCode === "USD" && batch.unofficialCurrencyCode === null)
+      .map((batch) => ({ batch, accountId: accountFor(batch)! }))
       .sort((left, right) => right.batch.syncedAt.localeCompare(left.batch.syncedAt));
-    let unmapped = 0;
-    let unsupportedCurrency = 0;
-    const mappedIds = new Set(
-      accounts
-        .filter((row) => row.source === "Plaid")
-        .map((row) => `${row.sourceConnectionId}\n${row.sourceAccountId}`),
-    );
-    for (const batch of batches) {
-      if (!mappedIds.has(`${batch.itemId}\n${batch.accountId}`)) unmapped += 1;
-      else if (batch.isoCurrencyCode !== "USD" || batch.unofficialCurrencyCode !== null)
-        unsupportedCurrency += 1;
-    }
+    const unmappedCount = scope
+      ? 0
+      : batches.filter((batch) => accountFor(batch) === undefined).length;
+    const unsupportedCurrencyCount = selected.length - mapped.length;
     const written = mapped.map(({ batch }) => batch.batchId);
     if (mapped.length) {
       const write = recordPlaidBalanceHistoryBatch_(
@@ -88,70 +113,50 @@ function importPlaidBalances(): PlaidBalanceImportResult {
           write.status === "uncertain"
             ? "The Balance History write may have completed. The batch remains staged; check Balance History before retrying."
             : write.message;
-        const result = { status: "failed" as const, message };
-        SpreadsheetApp.getUi().alert(result.message);
-        return result;
+        return { status: "failed", message };
       }
       rowsMayHaveBeenWritten = true;
       writtenCount = mapped.length;
-    }
-    if (written.length) {
       try {
         SpreadsheetApp.flush();
       } catch {
-        const result = {
-          status: "failed" as const,
+        return {
+          status: "failed",
           message: `Balance History rows were written (${written.length}), but the spreadsheet flush failed. The batch remains staged; check Balance History before retrying.`,
         };
-        SpreadsheetApp.getUi().alert(result.message);
-        return result;
       }
-    }
-    if (written.length) {
       try {
         const acknowledgment = plaidTransactionApiFetch_("POST", "/plaid/balances/acknowledge", {
           batchIds: written,
         });
-        if (acknowledgment.getResponseCode() === 200) {
-          const result = {
-            status: "imported" as const,
-            message: `Imported ${written.length} balance(s). ${unmapped} waiting for account mapping; ${unsupportedCurrency} skipped for currency.`,
+        if (acknowledgment.getResponseCode() !== 200)
+          return {
+            status: "failed",
+            message: `Balance History rows were written (${written.length}), but acknowledgment failed. Check Balance History before retrying.`,
           };
-          SpreadsheetApp.getUi().alert(result.message);
-          return result;
-        }
-        const result = {
-          status: "failed" as const,
-          message: `Balance History rows were written (${written.length}), but acknowledgment failed. Check Balance History before retrying.`,
-        };
-        SpreadsheetApp.getUi().alert(result.message);
-        return result;
       } catch {
-        const result = {
-          status: "failed" as const,
+        return {
+          status: "failed",
           message: `Balance History rows were written (${written.length}), but acknowledgment could not be confirmed. Check Balance History before retrying.`,
         };
-        SpreadsheetApp.getUi().alert(result.message);
-        return result;
       }
     }
-    const result = {
-      status: "imported" as const,
-      message: `Imported ${written.length} balance(s). ${unmapped} waiting for account mapping; ${unsupportedCurrency} skipped for currency.`,
-    };
-    SpreadsheetApp.getUi().alert(result.message);
-    return result;
-  } catch (error) {
-    const message = rowsMayHaveBeenWritten
-      ? `Balance History rows were written (${writtenCount}), but a later operation failed. The batch remains staged; check Balance History before retrying.`
-      : error instanceof Error
-        ? error.message
-        : "Could not import Plaid balances.";
-    const result = {
-      status: "failed" as const,
+    const message = `Imported ${written.length} balance(s). ${unmappedCount} waiting for account mapping; ${unsupportedCurrencyCount} skipped for currency.`;
+    return {
+      status: "imported",
+      importedCount: written.length,
+      unmappedCount,
+      unsupportedCurrencyCount,
       message,
     };
-    SpreadsheetApp.getUi().alert(result.message);
-    return result;
+  } catch (error) {
+    return {
+      status: "failed",
+      message: rowsMayHaveBeenWritten
+        ? `Balance History rows were written (${writtenCount}), but a later operation failed. The batch remains staged; check Balance History before retrying.`
+        : error instanceof Error
+          ? error.message
+          : "Could not import Plaid balances.",
+    };
   }
 }

@@ -14,24 +14,15 @@
     padding: 1rem;
     overflow: hidden;
 
-    h1 {
-      margin: 0;
-      font-size: 1.25rem;
-    }
-
     #status {
       flex: 0 0 auto;
       margin: 1rem 0 0;
     }
 
-    .progress-list {
+    .account-list {
       min-height: 0;
       flex: 1 1 auto;
       overflow: auto;
-    }
-
-    .account-list {
-      overflow: visible;
     }
 
     .result-list {
@@ -70,6 +61,7 @@
       color: shared.$color-muted-text;
       min-width: 0;
       text-align: right;
+      white-space: pre-line;
     }
 
     .actions {

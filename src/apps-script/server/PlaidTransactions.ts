@@ -35,6 +35,15 @@ type PlaidImportBatchOption = {
   syncedAt: string;
   mapped: boolean;
 };
+type PlaidBulkImportAccount = {
+  itemId: string;
+  accountId: string;
+  institutionName: string;
+  accountLabel: string;
+  mapped: boolean;
+  transactionBatches: Array<{ batchId: string; syncedAt: string }>;
+  pendingBalanceCount: number;
+};
 type PlaidTransactionReview = {
   accountLabel: string;
   mapped: boolean;
@@ -172,10 +181,103 @@ function getPlaidTransactionImportOptions(): {
 }
 
 // oxlint-disable-next-line no-unused-vars -- Called by the all-account import dialog.
-function getPlaidTransactionImportAllOptions(): { batches: PlaidImportBatchOption[] } {
-  const result = getPlaidTransactionImportOptions();
-  if (!result.success) throw new Error(result.message);
-  return { batches: result.batches };
+function getPlaidTransactionImportAllOptions(): { accounts: PlaidBulkImportAccount[] } {
+  const itemResponse = plaidTransactionApiFetch_("GET", "/plaid/items");
+  if (itemResponse.getResponseCode() !== 200)
+    throw new Error("Could not load linked institutions.");
+  const items = (
+    JSON.parse(itemResponse.getContentText()) as {
+      items: Array<{ itemId: string; institutionName: string | null }>;
+    }
+  ).items;
+  const mappings = readPlaidAccountMappings_();
+  const groups = new Map<string, PlaidBulkImportAccount>();
+  const ensureAccount = (
+    itemId: string,
+    accountId: string,
+    institutionName: string,
+  ): PlaidBulkImportAccount => {
+    const key = `${itemId}\n${accountId}`;
+    let account = groups.get(key);
+    if (!account) {
+      const mapping = mappings.find(
+        (value) => value.itemId === itemId && value.plaidAccountId === accountId,
+      );
+      account = {
+        itemId,
+        accountId,
+        institutionName,
+        accountLabel: mapping
+          ? `${mapping.name} — ${mapping.institution}`
+          : `Unmapped account ${accountId}`,
+        mapped: mapping !== undefined,
+        transactionBatches: [],
+        pendingBalanceCount: 0,
+      };
+      groups.set(key, account);
+    }
+    return account;
+  };
+  for (const item of items) {
+    const response = plaidTransactionApiFetch_("POST", "/plaid/transactions/batches", {
+      itemId: item.itemId,
+    });
+    if (response.getResponseCode() !== 200) throw new Error("Could not load staged transactions.");
+    const batches = (JSON.parse(response.getContentText()) as PlaidBatchList).batches;
+    for (const batch of batches)
+      ensureAccount(
+        item.itemId,
+        batch.accountId,
+        item.institutionName ?? "Linked institution",
+      ).transactionBatches.push({ batchId: batch.batchId, syncedAt: batch.syncedAt });
+  }
+  const balancesResponse = plaidTransactionApiFetch_("GET", "/plaid/balances/batches");
+  if (balancesResponse.getResponseCode() !== 200)
+    throw new Error("Could not load staged balances.");
+  const balanceBatches = (
+    JSON.parse(balancesResponse.getContentText()) as { batches: PlaidBalanceBatch[] }
+  ).batches;
+  for (const batch of balanceBatches) {
+    const institutionName =
+      items.find((item) => item.itemId === batch.itemId)?.institutionName ?? "Linked institution";
+    ensureAccount(batch.itemId, batch.accountId, institutionName).pendingBalanceCount += 1;
+  }
+  const labelsByItem = new Map<
+    string,
+    Array<{ accountId: string; name: string; mask: string | null }>
+  >();
+  for (const account of groups.values()) {
+    if (account.mapped || labelsByItem.has(account.itemId)) continue;
+    try {
+      const response = plaidTransactionApiFetch_("POST", "/plaid/items/accounts", {
+        itemId: account.itemId,
+      });
+      if (response.getResponseCode() === 200) {
+        labelsByItem.set(
+          account.itemId,
+          (
+            JSON.parse(response.getContentText()) as {
+              accounts: Array<{ accountId: string; name: string; mask: string | null }>;
+            }
+          ).accounts,
+        );
+      }
+    } catch {
+      // Labels only improve the unmapped account display; IDs remain a useful fallback.
+    }
+    if (!labelsByItem.has(account.itemId)) labelsByItem.set(account.itemId, []);
+  }
+  for (const account of groups.values()) {
+    if (!account.mapped) {
+      const label = labelsByItem
+        .get(account.itemId)
+        ?.find((value) => value.accountId === account.accountId);
+      account.accountLabel = label
+        ? `${label.name}${label.mask ? ` ···· ${label.mask}` : ""}`
+        : `Unmapped account ${account.accountId}`;
+    }
+  }
+  return { accounts: [...groups.values()] };
 }
 
 // oxlint-disable-next-line no-unused-vars -- Called from the dialog through google.script.run.
@@ -197,7 +299,7 @@ function getPlaidTransactionBatchReview(itemId: string, batchId: string): PlaidT
     mapped: account !== undefined,
     changes: batch.changes,
     message: account
-      ? "Review the posted transactions, then import the whole batch."
+      ? "Review the posted transactions, then import the whole batch. Pending balances for this account will be imported automatically first."
       : "Map this Plaid account before importing its transactions.",
   };
 }
@@ -206,10 +308,55 @@ function getPlaidTransactionBatchReview(itemId: string, batchId: string): PlaidT
 function importPlaidTransactionBatch(
   itemId: string,
   batchId: string,
-):
+): PlaidTransactionBatchImportResult {
+  return importPlaidTransactionBatch_(itemId, batchId, true);
+}
+
+// oxlint-disable-next-line no-unused-vars -- Called from the bulk transaction import dialog.
+function importPlaidBulkTransactionBatch(
+  itemId: string,
+  batchId: string,
+): PlaidTransactionImportResult {
+  const result = importPlaidTransactionBatch_(itemId, batchId, false);
+  if (result.status === "imported")
+    return {
+      status: "imported",
+      message: result.message,
+      transactionCount: result.transactionCount,
+    };
+  return { status: result.status, message: result.message };
+}
+
+type PlaidTransactionImportResult =
   | { status: "imported"; message: string; transactionCount: number }
-  | { status: "skipped" | "failed"; message: string } {
+  | { status: "skipped" | "failed"; message: string };
+type PlaidTransactionBatchImportResult =
+  | {
+      status: "imported";
+      message: string;
+      transactionCount: number;
+      balances: PlaidBalanceImportResult;
+    }
+  | {
+      status: "skipped";
+      message: string;
+      balances: { status: "not_attempted"; reason: "transaction_not_prepared" };
+    }
+  | {
+      status: "failed";
+      message: string;
+      balances:
+        | PlaidBalanceImportResult
+        | { status: "not_attempted"; reason: "transaction_not_prepared" };
+    };
+
+function importPlaidTransactionBatch_(
+  itemId: string,
+  batchId: string,
+  includeBalances: boolean,
+): PlaidTransactionBatchImportResult {
   let writesStarted = false;
+  let balances: PlaidBalanceImportResult | null = null;
   try {
     if (
       !isNonEmptyString_(itemId) ||
@@ -223,7 +370,11 @@ function importPlaidTransactionBatch(
       batchId,
     });
     if (response.getResponseCode() === 404)
-      return { status: "skipped", message: "This batch is no longer available." };
+      return {
+        status: "skipped",
+        message: "This batch is no longer available.",
+        balances: { status: "not_attempted", reason: "transaction_not_prepared" },
+      };
     if (response.getResponseCode() !== 200)
       throw new Error("This batch is no longer available. Refresh the list.");
     const batch = JSON.parse(response.getContentText()) as PlaidStagedBatch;
@@ -231,7 +382,11 @@ function importPlaidTransactionBatch(
       (mapping) => mapping.itemId === itemId && mapping.plaidAccountId === batch.accountId,
     );
     if (!accountMapping)
-      return { status: "skipped", message: "Map this Plaid account before importing." };
+      return {
+        status: "skipped",
+        message: "Map this Plaid account before importing.",
+        balances: { status: "not_attempted", reason: "transaction_not_prepared" },
+      };
     const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
     if (!spreadsheet) throw new Error("The active spreadsheet is unavailable.");
     const tab = resolveTabLayout_(spreadsheet, [
@@ -246,6 +401,7 @@ function importPlaidTransactionBatch(
         return {
           status: "skipped",
           message: "This batch contains a transaction that is not in USD and cannot be imported.",
+          balances: { status: "not_attempted", reason: "transaction_not_prepared" },
         };
       if (
         !parseCsvImportDate_(change.postedDate, "yyyy-MM-dd") ||
@@ -254,6 +410,7 @@ function importPlaidTransactionBatch(
         return {
           status: "skipped",
           message: "This batch contains a transaction with invalid date or amount data.",
+          balances: { status: "not_attempted", reason: "transaction_not_prepared" },
         };
     }
     const prepared = changes.map((change) => ({
@@ -282,6 +439,14 @@ function importPlaidTransactionBatch(
         values: dateGroups.slice(groupIndex).flatMap(([, values]) => values),
       });
 
+    if (includeBalances) {
+      balances = importPlaidBalanceRecords_({
+        itemId,
+        plaidAccountId: batch.accountId,
+        accountId: accountMapping.accountId,
+      });
+    }
+
     chunks.reverse().forEach(({ row, values }) => {
       writesStarted = true;
       insertTransactionRows_(tab, row, values.length);
@@ -307,6 +472,13 @@ function importPlaidTransactionBatch(
       status: "imported",
       message: `Imported ${changes.length} transaction${changes.length === 1 ? "" : "s"}.`,
       transactionCount: changes.length,
+      balances: balances ?? {
+        status: "imported",
+        importedCount: 0,
+        unmappedCount: 0,
+        unsupportedCurrencyCount: 0,
+        message: "No automatic balance import was requested.",
+      },
     };
   } catch (error) {
     const message =
@@ -320,6 +492,7 @@ function importPlaidTransactionBatch(
       message: writesStarted
         ? `${message} Review Transactions and refresh the waiting list before retrying.`
         : message,
+      balances: balances ?? { status: "not_attempted", reason: "transaction_not_prepared" },
     };
   }
 }
