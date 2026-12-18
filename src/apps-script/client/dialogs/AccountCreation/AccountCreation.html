@@ -33,6 +33,35 @@
           <option value="">Select account type…</option>
         </select>
       </div>
+      <div class="field">
+        <label for="openingBalanceDate">Opening balance date</label>
+        <input
+          id="openingBalanceDate"
+          name="openingBalanceDate"
+          type="date"
+          max="<?= today ?>"
+          required
+        />
+        <span class="field-help">The opening balance is at the end of this day.</span>
+      </div>
+      <div class="field balance-field">
+        <label for="openingBalance">Opening balance</label>
+        <div class="currency-input">
+          <span class="currency-symbol" aria-hidden="true">$</span>
+          <input
+            id="openingBalance"
+            name="openingBalance"
+            type="text"
+            inputmode="decimal"
+            title="Enter a signed dollar amount."
+            required
+          />
+        </div>
+        <span class="field-help"
+          >Enter credit card debt as a positive balance. Extra decimal places are discarded toward
+          zero.</span
+        >
+      </div>
       <div class="actions">
         <span id="status" role="status" aria-live="polite"></span>
         <button type="button" id="closeButton">Close</button>

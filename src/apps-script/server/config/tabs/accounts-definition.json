@@ -65,6 +65,22 @@
         "horizontalAlignment": "left"
       },
       {
+        "id": "openingBalanceDate",
+        "header": "Opening Balance Date",
+        "ownership": "input",
+        "widthPixels": 150,
+        "horizontalAlignment": "left",
+        "numberFormat": "m/d/yyyy"
+      },
+      {
+        "id": "openingBalance",
+        "header": "Opening Balance",
+        "ownership": "input",
+        "widthPixels": 140,
+        "horizontalAlignment": "right",
+        "numberFormat": "$#,##0.00"
+      },
+      {
         "id": "visibility",
         "header": "Visibility",
         "ownership": "input",

@@ -1,0 +1,90 @@
+{
+  "$schema": "../../schema/tab-definition.schema.json",
+  "tab": {
+    "id": "reconciliation-history",
+    "name": "Reconciliation History",
+    "initialDataRows": 1000,
+    "columns": [
+      {
+        "id": "statementDate",
+        "header": "Statement Date",
+        "ownership": "application",
+        "widthPixels": 100,
+        "horizontalAlignment": "left",
+        "numberFormat": "m/d/yyyy"
+      },
+      {
+        "id": "account",
+        "header": "Account",
+        "ownership": "application",
+        "numberFormat": "@",
+        "widthPixels": 200,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "accountNumber",
+        "header": "Account #",
+        "ownership": "application",
+        "numberFormat": "@",
+        "widthPixels": 100,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "accountId",
+        "header": "Account ID",
+        "ownership": "application",
+        "numberFormat": "@",
+        "widthPixels": 150,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "institution",
+        "header": "Institution",
+        "ownership": "application",
+        "numberFormat": "@",
+        "widthPixels": 150,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "class",
+        "header": "Class",
+        "ownership": "application",
+        "numberFormat": "@",
+        "widthPixels": 100,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "openingBalanceDate",
+        "header": "Opening Balance Date",
+        "ownership": "application",
+        "widthPixels": 150,
+        "horizontalAlignment": "left",
+        "numberFormat": "m/d/yyyy"
+      },
+      {
+        "id": "openingBalance",
+        "header": "Opening Balance",
+        "ownership": "application",
+        "widthPixels": 140,
+        "horizontalAlignment": "right",
+        "numberFormat": "$#,##0.00"
+      },
+      {
+        "id": "closingBalance",
+        "header": "Closing Balance",
+        "ownership": "application",
+        "widthPixels": 100,
+        "horizontalAlignment": "right",
+        "numberFormat": "$#,##0.00"
+      },
+      {
+        "id": "dateAdded",
+        "header": "Date Added",
+        "ownership": "application",
+        "widthPixels": 100,
+        "horizontalAlignment": "left",
+        "numberFormat": "m/d/yyyy"
+      }
+    ]
+  }
+}

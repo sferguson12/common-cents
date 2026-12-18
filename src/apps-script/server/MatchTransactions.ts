@@ -29,6 +29,7 @@ type MatchingCounterpartRowRecord = {
   sourceTransactionId: string;
   checkNumber: string;
   fullDescription: string;
+  statementDate: string;
 };
 type MatchingApplyRequest = {
   offers: MatchingOfferIds[];
@@ -67,6 +68,7 @@ type MatchingRow = {
   sourceTransactionId: string;
   checkNumber: string;
   fullDescription: string;
+  statementDate: string;
   metadata: MatchingMetadata;
   metadataJson: string;
 };
@@ -123,6 +125,7 @@ function searchTransactionMatches(days: number): MatchingSearchResult {
           "checkNumber",
           "fullDescription",
           "metadata",
+          "statementDate",
         ],
       },
     ]);
@@ -146,6 +149,7 @@ function searchTransactionMatches(days: number): MatchingSearchResult {
         sourceTransactionId: counterpart.sourceTransactionId,
         checkNumber: counterpart.checkNumber,
         fullDescription: counterpart.fullDescription,
+        statementDate: counterpart.statementDate,
       });
     }
     return {
@@ -179,7 +183,14 @@ function applyTransactionMatchDecisions(review: MatchingApplyRequest): MatchingA
     const tabs = resolveTabLayout_(spreadsheet, [
       {
         id: "transactions",
-        columns: ["source", "sourceTransactionId", "checkNumber", "fullDescription", "metadata"],
+        columns: [
+          "source",
+          "sourceTransactionId",
+          "checkNumber",
+          "fullDescription",
+          "metadata",
+          "statementDate",
+        ],
       },
     ]);
     const tab = tabs.transactions;
@@ -205,6 +216,12 @@ function applyTransactionMatchDecisions(review: MatchingApplyRequest): MatchingA
         validated.counterpartRows.get(approval.counterpartTransactionId)!,
       ]),
     );
+    const statementDates = new Map(
+      Array.from(counterparts, ([manualId, counterpart]) => [
+        manualId,
+        counterpart.statementDate ? matchingDateSerial_(counterpart.statementDate) : "",
+      ]),
+    );
     for (const manual of manualRows.values()) {
       const copied = counterparts.get(manual.transactionId);
       const metadata = { ...manual.metadataValue };
@@ -227,6 +244,12 @@ function applyTransactionMatchDecisions(review: MatchingApplyRequest): MatchingA
         writeMatchingCell_(tab, manual.row, "sourceTransactionId", copied.sourceTransactionId);
         writeMatchingCell_(tab, manual.row, "checkNumber", copied.checkNumber);
         writeMatchingCell_(tab, manual.row, "fullDescription", copied.fullDescription);
+        writeMatchingCell_(
+          tab,
+          manual.row,
+          "statementDate",
+          statementDates.get(manual.transactionId)!,
+        );
       }
       writesStarted = true;
       writeMatchingCell_(
@@ -322,6 +345,7 @@ function readMatchingRowsInRange_(
     "checkNumber",
     "fullDescription",
     "metadata",
+    "statementDate",
   ];
   const rows: MatchingRow[] = [];
   for (const group of groups) {
@@ -362,15 +386,33 @@ function matchingRowFromValues_(
     sourceTransactionId: String(values.sourceTransactionId ?? ""),
     checkNumber: String(values.checkNumber ?? ""),
     fullDescription: String(values.fullDescription ?? ""),
+    statementDate: matchingDateValue_(values.statementDate, timezone),
     metadata: parseMatchingMetadata_(values.metadata),
     metadataJson: typeof values.metadata === "string" ? values.metadata : "",
   };
 }
 
+function matchingDateSerial_(value: string): number {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) throw new Error("The transaction review is invalid.");
+  const [, yearText, monthText, dayText] = match;
+  const date = new Date(Date.UTC(Number(yearText), Number(monthText) - 1, Number(dayText)));
+  if (
+    date.getUTCFullYear() !== Number(yearText) ||
+    date.getUTCMonth() !== Number(monthText) - 1 ||
+    date.getUTCDate() !== Number(dayText)
+  )
+    throw new Error("The transaction review is invalid.");
+  return (date.getTime() - Date.UTC(1899, 11, 30)) / 86_400_000;
+}
+
 function matchingDateValue_(value: string | number | boolean | Date, timezone: string): string {
-  return value instanceof Date
-    ? Utilities.formatDate(value, timezone, "yyyy-MM-dd")
-    : String(value ?? "");
+  if (value instanceof Date) return Utilities.formatDate(value, timezone, "yyyy-MM-dd");
+  if (typeof value === "number") {
+    const date = new Date(Date.UTC(1899, 11, 30) + Math.floor(value) * 86_400_000);
+    return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}-${String(date.getUTCDate()).padStart(2, "0")}`;
+  }
+  return String(value ?? "");
 }
 
 function parseMatchingMetadata_(value: string | number | boolean | Date): MatchingMetadata {
@@ -460,6 +502,7 @@ function validateMatchingReview_(review: MatchingApplyRequest): {
       typeof row.sourceTransactionId !== "string" ||
       typeof row.checkNumber !== "string" ||
       typeof row.fullDescription !== "string" ||
+      typeof row.statementDate !== "string" ||
       counterpartRows.has(row.transactionId)
     ) {
       throw new Error("The transaction review is invalid.");
@@ -542,7 +585,9 @@ function writeMatchingCell_(
   tab: ResolvedTabLayoutTab,
   row: number,
   id: string,
-  value: string,
+  value: string | number,
 ): void {
-  tab.sheet.getRange(row, tab.columns[id]).setValue(literalValue_(value));
+  tab.sheet
+    .getRange(row, tab.columns[id])
+    .setValue(typeof value === "string" ? literalValue_(value) : value);
 }

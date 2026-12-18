@@ -39,6 +39,10 @@ describe("SpreadsheetBootstrap entry points", () => {
     expect(menu.addItem).toHaveBeenCalledWith("Import Plaid Balances", "importPlaidBalances");
     expect(menu.addItem).toHaveBeenCalledWith("Add Account…", "showAccountCreationDialog");
     expect(menu.addItem).toHaveBeenCalledWith(
+      "Reconcile Account…",
+      "showAccountReconciliationDialog",
+    );
+    expect(menu.addItem).toHaveBeenCalledWith(
       "Connect Plaid Institution…",
       "showPlaidInstitutionConnectionDialog",
     );
@@ -65,17 +69,42 @@ describe("SpreadsheetBootstrap entry points", () => {
       setHeight: vi.fn(() => output),
     };
     const showModalDialog = vi.fn();
-    const createHtmlOutputFromFile = vi.fn(() => output);
-    serverGlobals.HtmlService = { createHtmlOutputFromFile };
-    serverGlobals.SpreadsheetApp = { getUi: () => ({ showModalDialog }) };
+    const template = { today: "", evaluate: vi.fn(() => output) };
+    const createTemplateFromFile = vi.fn(() => template);
+    serverGlobals.HtmlService = { createTemplateFromFile };
+    serverGlobals.SpreadsheetApp = {
+      getActiveSpreadsheet: () => ({ getSpreadsheetTimeZone: () => "America/New_York" }),
+      getUi: () => ({ showModalDialog }),
+    };
+    serverGlobals.Utilities = {
+      getUuid: () => "generated-run-id",
+      formatDate: () => "2026-12-06",
+    };
 
     const showDialog = serverGlobals.showAccountCreationDialog as () => void;
     showDialog();
 
-    expect(createHtmlOutputFromFile).toHaveBeenCalledWith("AccountCreation");
+    expect(createTemplateFromFile).toHaveBeenCalledWith("AccountCreation");
+    expect(template.today).toBe("2026-12-06");
+    expect(template.evaluate).toHaveBeenCalledOnce();
     expect(output.setWidth).toHaveBeenCalledOnce();
     expect(output.setHeight).toHaveBeenCalledOnce();
     expect(showModalDialog).toHaveBeenCalledWith(output, "Add Account");
+  });
+
+  it("opens the reconciliation dialog as an initialized-workbook modal", () => {
+    properties.set("BOOTSTRAP_RECORD_V1", "{}");
+    const output = { setWidth: vi.fn(() => output), setHeight: vi.fn(() => output) };
+    const createHtmlOutputFromFile = vi.fn(() => output);
+    const showModalDialog = vi.fn();
+    serverGlobals.HtmlService = { createHtmlOutputFromFile };
+    serverGlobals.SpreadsheetApp = { getUi: () => ({ showModalDialog }) };
+
+    const showDialog = serverGlobals.showAccountReconciliationDialog as () => void;
+    showDialog();
+
+    expect(createHtmlOutputFromFile).toHaveBeenCalledWith("AccountReconciliationDialog");
+    expect(showModalDialog).toHaveBeenCalledWith(output, "Reconcile Account");
   });
 
   it("records the failure status for the active initialization", () => {

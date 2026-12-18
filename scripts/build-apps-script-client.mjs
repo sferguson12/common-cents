@@ -29,7 +29,7 @@ function insertAsset(html, marker, content) {
   if (html.split(token).length !== 2) {
     throw new Error(`Expected exactly one ${marker} marker in dialog HTML.`);
   }
-  return html.replace(token, content);
+  return html.replace(token, () => content);
 }
 
 const entries = await readdir(dialogsDirectory, { withFileTypes: true });

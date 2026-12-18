@@ -1,0 +1,189 @@
+@use "shared";
+
+.account-reconciliation-dialog {
+  display: flex;
+  height: 100vh;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 1rem;
+
+  section {
+    display: flex;
+    height: 100%;
+    min-height: 0;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  [hidden] {
+    display: none;
+  }
+
+  .step-content {
+    min-height: 0;
+    flex: 1 1 auto;
+    overflow-y: auto;
+  }
+
+  .balance-summary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 2rem;
+    row-gap: 0.75rem;
+    margin: 0;
+
+    > div {
+      display: grid;
+      grid-template-columns: max-content max-content;
+      justify-content: start;
+      align-items: start;
+      gap: 0.5rem;
+    }
+
+    dt {
+      font-weight: 600;
+    }
+    dd {
+      margin: 0;
+      text-align: left;
+    }
+  }
+
+  .statement-inputs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+
+  .statement-column {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .statement-column--statement {
+    gap: 0.75rem;
+  }
+
+  .starting-value {
+    display: flex;
+    min-height: 2.5rem;
+    flex-direction: column;
+    gap: 0.25rem;
+
+    span:first-child {
+      font-weight: 600;
+    }
+    span:last-child {
+      text-align: left;
+    }
+  }
+
+  .review-heading {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+    margin: 0 0 0.75rem;
+
+    h1 {
+      margin: 0;
+      font-size: 1.4rem;
+    }
+
+    p {
+      margin: 0;
+    }
+  }
+
+  .transaction-list {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid shared.$color-border;
+    border-radius: 4px;
+  }
+
+  .reconciliation-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.6rem;
+    border-bottom: 1px solid shared.$color-border;
+
+    &:last-child {
+      border-bottom: 0;
+    }
+    input {
+      margin: 0;
+    }
+  }
+
+  .reconciliation-row__amount {
+    white-space: nowrap;
+    text-align: right;
+  }
+
+  .actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.5rem;
+    flex: 0 0 auto;
+    padding-top: 0.5rem;
+    #status,
+    #reviewStatus {
+      grid-column: 2;
+      grid-row: 1;
+      text-align: center;
+    }
+
+    #cancelDetails,
+    #cancelReview {
+      justify-self: start;
+    }
+
+    #nextButton,
+    .action-buttons {
+      justify-self: end;
+    }
+  }
+
+  .action-buttons {
+    display: flex;
+    grid-column: 3;
+    gap: 0.5rem;
+  }
+
+  @media (max-width: 520px) {
+    .balance-summary,
+    .statement-inputs {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .balance-summary {
+      column-gap: 0;
+      row-gap: 0.75rem;
+    }
+    .actions {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+
+      #status,
+      #reviewStatus {
+        grid-column: 1 / -1;
+        grid-row: 1;
+      }
+
+      #cancelDetails,
+      #cancelReview {
+        grid-column: 1;
+        grid-row: 2;
+      }
+
+      #nextButton,
+      .action-buttons {
+        grid-column: 2;
+        grid-row: 2;
+      }
+    }
+  }
+}

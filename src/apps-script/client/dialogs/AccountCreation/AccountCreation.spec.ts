@@ -53,6 +53,8 @@ describe("AccountCreation dialog", () => {
       institution: makeElement("Local Bank"),
       type: makeElement("Checking"),
       source: makeElement("Manual"),
+      openingBalanceDate: makeElement("2026-12-01"),
+      openingBalance: makeElement("123.45"),
       saveButton: makeElement(),
       closeButton: makeElement(),
       status: makeElement(),
@@ -120,6 +122,8 @@ describe("AccountCreation dialog", () => {
         institution: "Local Bank",
         type: "Checking",
         source: "Manual",
+        openingBalanceDate: "2026-12-01",
+        openingBalance: "123.45",
       },
     ]);
 
@@ -136,6 +140,20 @@ describe("AccountCreation dialog", () => {
     submit();
 
     expect(calls[1].args?.[0]).toMatchObject({ source: "CSV" });
+  });
+
+  it("truncates excess opening balance decimals toward zero on input, including paste", () => {
+    elements.openingBalance.value = "10.239";
+    elements.openingBalance.listeners.input?.({});
+    expect(elements.openingBalance.value).toBe("10.23");
+
+    elements.openingBalance.value = "-10.239";
+    elements.openingBalance.listeners.input?.({});
+    expect(elements.openingBalance.value).toBe("-10.23");
+
+    elements.openingBalance.value = "4.567";
+    elements.openingBalance.listeners.input?.({});
+    expect(elements.openingBalance.value).toBe("4.56");
   });
 
   it("retains input and reports prewrite failures", () => {

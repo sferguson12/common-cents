@@ -1,7 +1,7 @@
 {
   "$schema": "../schema/workbook-manifest.schema.json",
   "formatVersion": 1,
-  "revision": "initial-24",
+  "revision": "initial-25",
   "presentation": {
     "fontFamily": "Overpass",
     "fontSize": 10,
@@ -19,6 +19,7 @@
     "accounts",
     "account-types",
     "balance-history",
+    "reconciliation-history",
     "balances",
     "csv-imports",
     "settings",
@@ -30,6 +31,7 @@
     "accounts",
     "account-types",
     "balance-history",
+    "reconciliation-history",
     "categories",
     "csv-imports",
     "settings"
