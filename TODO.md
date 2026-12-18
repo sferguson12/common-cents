@@ -1,13 +1,9 @@
 Balances:
 
 Large:
-Balance history and current account balance support with projected balances
-Monthly statement reconciliation
 Do an "all at once" import of all pending transactions across institutions for all mapped accounts
 Include "create account" action in the map dialog -- and then support Plaid as a Source instead of just Manual/CSV -- can only create Manual and switch to Plaid
-Include "opening balance" on Add Account
 Holdings for investment accounts
-Store webhook events in Firebase with a short expiry
 
 Details:
 Unset Category on add transaction when a transaction is added
