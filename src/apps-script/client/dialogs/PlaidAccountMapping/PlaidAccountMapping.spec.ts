@@ -52,4 +52,14 @@ describe("Plaid account mapping dialog account creation", () => {
       "No Common Cents accounts are available to map. Use Create Account on an unmapped Plaid account to add one.",
     );
   });
+
+  it("keeps the account list scrollable while anchoring the dialog footer", () => {
+    expect(styles).toContain("overflow: hidden");
+    expect(styles).toContain("#accountSection:not([hidden])");
+    expect(styles).toContain("min-height: 0");
+    expect(styles).toContain(".account-list");
+    expect(styles).toContain("overflow-y: auto");
+    expect(styles).toContain("footer.actions");
+    expect(styles).toContain("flex: 0 0 auto");
+  });
 });

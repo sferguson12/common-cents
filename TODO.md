@@ -3,8 +3,6 @@ Holdings for investment accounts - create new epic
 Needs an "Intro/README" tab to indicate what to do next for setup
 
 Details:
-Review for dialogs that repeat their headers, e.g. "Import All Plaid Transactions"
-Map Plaid Account dialog pushes "Close" below the fold when populated
 Deal with the use of tiny bullet points that look like negative signs
 Take out the subordinate text on opening balance and opening balance date
 Change Opening Balance Date and Opening Balance column width to 100
