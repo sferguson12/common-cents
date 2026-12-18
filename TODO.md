@@ -1,7 +1,5 @@
 Large:
-Do an "all at once" import of all pending transactions across institutions for all mapped accounts
 Automatically import balances with transactions
-Include "create account" action in the map dialog -- and then support Plaid as a Source instead of just Manual/CSV -- can only create Manual and switch to Plaid
 Holdings for investment accounts
 Needs an "Intro/README" tab to indicate what to do next for setup
 
