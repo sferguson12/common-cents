@@ -1,10 +1,11 @@
 resource "google_cloud_run_v2_service" "private_api" {
-  project             = var.project_id
-  name                = local.service_names.api
-  location            = var.region
-  ingress             = "INGRESS_TRAFFIC_ALL"
-  custom_audiences    = [var.apps_script_oauth_client_id]
-  deletion_protection = false
+  project              = var.project_id
+  name                 = local.service_names.api
+  location             = var.region
+  ingress              = "INGRESS_TRAFFIC_ALL"
+  custom_audiences     = [var.apps_script_oauth_client_id]
+  invoker_iam_disabled = false
+  deletion_protection  = false
 
   template {
     service_account = google_service_account.api_runtime.email
@@ -152,11 +153,12 @@ resource "google_cloud_run_v2_service" "webhook" {
 
 
 resource "google_cloud_run_v2_service" "link_task" {
-  project             = var.project_id
-  name                = local.service_names.worker
-  location            = var.region
-  ingress             = "INGRESS_TRAFFIC_ALL"
-  deletion_protection = false
+  project              = var.project_id
+  name                 = local.service_names.worker
+  location             = var.region
+  ingress              = "INGRESS_TRAFFIC_ALL"
+  invoker_iam_disabled = false
+  deletion_protection  = false
 
   template {
     service_account = google_service_account.link_task_runtime.email
