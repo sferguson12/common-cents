@@ -220,7 +220,7 @@ describe("AccountReconciliationDialog", () => {
       "utf8",
     );
     expect(html).toMatch(
-      /class="statement-column statement-column--opening"[\s\S]*>Opening Date<\/span>[\s\S]*id="previousDate"[\s\S]*>Opening Balance<\/span>[\s\S]*id="previousBalance"/,
+      /class="statement-column statement-column--opening"[\s\S]*>Statement Opening Date<\/span>[\s\S]*id="previousDate"[\s\S]*>Statement Opening Balance<\/span>[\s\S]*id="previousBalance"/,
     );
     expect(html).toMatch(
       /class="statement-column statement-column--statement"[\s\S]*id="statementDate"[\s\S]*id="closingBalance"/,
