@@ -23,6 +23,7 @@
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "typecheck:apps-script": "tsc --noEmit --project src/apps-script/server/tsconfig.json && tsc --noEmit --project src/apps-script/client/tsconfig.json && tsc --project tsconfig.tests.json",
+    "typecheck:cloud-run": "tsc --noEmit --project src/cloud-run/private-api/tsconfig.json && tsc --noEmit --project src/cloud-run/webhook/tsconfig.json && tsc --noEmit --project src/cloud-run/link-task/tsconfig.json",
     "mermaid:validate": "node scripts/validate-mermaid.mjs",
     "tools:install": "node infrastructure/scripts/install-tofu.mjs",
     "infra:fmt": "infrastructure/.tools/opentofu/tofu fmt -recursive",

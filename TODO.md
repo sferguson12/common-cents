@@ -7,7 +7,6 @@ Balances tab needs some work to clarify what the numbers are
 Balances tab is blank until balances have been imported
 Remove "Common Cents" from variable names and error messages - change to local
 Remove "uncertain" from manual account creation
-Add npm command for type checking for server-side code
 Add conditional formatting on "Updated" Balances values based on how many days ago
 Vertical padding in all header rows
 Can we put focus into the first input after a form loads?
