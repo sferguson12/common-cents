@@ -84,7 +84,7 @@ describe("Import All Plaid Transactions dialog", () => {
   });
 
   it("shows batch IDs only for failed results", () => {
-    expect(source).toContain('result.status === "failed" ? ` · ${batch.batchId}` : ""');
+    expect(source).toContain('result.status === "failed" ? ` | ${batch.batchId}` : ""');
     expect(source).toContain("${reference}: ${detail}");
   });
 
@@ -143,8 +143,8 @@ describe("Import All Plaid Transactions dialog", () => {
   });
 
   it("shows transaction progress and balance updates on separate concise lines", () => {
-    expect(source).toContain('transactionLine.join(" · ")');
-    expect(source).toContain('balanceLine.join(" · ")');
+    expect(source).toContain('transactionLine.join(" | ")');
+    expect(source).toContain('balanceLine.join(" | ")');
     expect(source).not.toContain('join(" * ")');
     expect(source).toContain("pending balance update");
     expect(source).not.toContain("batches imported (");

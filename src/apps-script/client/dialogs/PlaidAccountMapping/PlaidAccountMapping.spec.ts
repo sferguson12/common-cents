@@ -53,6 +53,11 @@ describe("Plaid account mapping dialog account creation", () => {
     );
   });
 
+  it("displays Plaid's account mask as provided", () => {
+    expect(source).toContain("account.mask ?? \"\"");
+    expect(source).not.toContain("•••• ${account.mask}");
+  });
+
   it("keeps the account list scrollable while anchoring the dialog footer", () => {
     expect(styles).toContain("overflow: hidden");
     expect(styles).toContain("#accountSection:not([hidden])");

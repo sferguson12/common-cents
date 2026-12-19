@@ -75,12 +75,12 @@ function updateTally(group: AccountGroup): void {
   if (group.skips.length) transactionLine.push(`${group.skips.length} skipped`);
   if (group.failures.length) transactionLine.push(`${group.failures.length} failed`);
   if (!group.mapped) balanceLine.push("waiting for mapping");
-  group.tally.textContent = `${transactionLine.join(" · ")}\n${balanceLine.join(" · ")}`;
+  group.tally.textContent = `${transactionLine.join(" | ")}\n${balanceLine.join(" | ")}`;
 }
 
 function updateOverallTally(): void {
   statusElement.textContent = importing
-    ? `${importedBatches} batches and ${importedTransactions} transactions imported · ${importedBalances} balances imported · ${failedBatches} failed · ${skippedBatches} skipped${processingBatch ? ` · Processing ${processingBatch}` : ""}`
+    ? `${importedBatches} batches and ${importedTransactions} transactions imported | ${importedBalances} balances imported | ${failedBatches} failed | ${skippedBatches} skipped${processingBatch ? ` | Processing ${processingBatch}` : ""}`
     : statusElement.textContent;
 }
 
@@ -139,7 +139,7 @@ function showPreview(options: PlaidImportOption[]): void {
   accountList.hidden = false;
   importButton.disabled = work.length === 0;
   statusElement.textContent = work.length
-    ? `${groups.filter((group) => group.mapped).length} mapped accounts · ${groups.reduce((count, group) => count + group.transactionBatches.length, 0)} pending batches · ${groups.reduce((count, group) => count + group.pendingBalanceCount, 0)} pending balances. Confirm to import.`
+    ? `${groups.filter((group) => group.mapped).length} mapped accounts | ${groups.reduce((count, group) => count + group.transactionBatches.length, 0)} pending batches | ${groups.reduce((count, group) => count + group.pendingBalanceCount, 0)} pending balances. Confirm to import.`
     : "No mapped transactions or balances are waiting to import.";
 }
 
@@ -175,11 +175,11 @@ function runNextBatch(index: number): void {
   const operation = work[index];
   const group = operation.group;
   currentOperation = operation.type === "balance" ? "balance import" : "transaction batch";
-  processingBatch = `${group.institutionName} · ${group.accountLabel} · ${currentOperation} (${index + 1}/${work.length})`;
+  processingBatch = `${group.institutionName} | ${group.accountLabel} | ${currentOperation} (${index + 1}/${work.length})`;
   updateOverallTally();
   const complete = (detail: string, reference = "") => {
     const p = document.createElement("p");
-    p.textContent = `${group.institutionName} · ${group.accountLabel}${reference}: ${detail}`;
+    p.textContent = `${group.institutionName} | ${group.accountLabel}${reference}: ${detail}`;
     resultList.append(p);
     updateTally(group);
     processingBatch = "";
@@ -228,7 +228,7 @@ function runNextBatch(index: number): void {
       skippedBatches += 1;
       group.skips.push(`${batch.batchId}: ${result.message}`);
     }
-    complete(result.message, result.status === "failed" ? ` · ${batch.batchId}` : "");
+    complete(result.message, result.status === "failed" ? ` | ${batch.batchId}` : "");
   };
   runner
     .withSuccessHandler<BatchResult>(record)

@@ -104,14 +104,14 @@ function renderPairs(): void {
     const section = document.createElement("section");
     section.className = "manual-match-group";
     const heading = document.createElement("h2");
-    heading.textContent = `${group[0].manualDate} · ${group[0].manualDescription}`;
+    heading.textContent = `${group[0].manualDate} | ${group[0].manualDescription}`;
     section.appendChild(heading);
     for (const pair of group) {
       const card = document.createElement("article");
       card.className = "match-card";
       const details = document.createElement("p");
       const amount = amountFormatter.format(pair.amount);
-      details.textContent = `${pair.counterpartDate} · ${pair.counterpartDescription} · ${pair.account} · ${amount} · ${pair.counterpartSource}`;
+      details.textContent = `${pair.counterpartDate} | ${pair.counterpartDescription} | ${pair.account} | ${amount} | ${pair.counterpartSource}`;
       card.appendChild(details);
       if (pair.checkNumber) {
         const checkNumber = document.createElement("p");

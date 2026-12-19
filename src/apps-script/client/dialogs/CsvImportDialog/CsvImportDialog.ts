@@ -106,7 +106,7 @@ const renderPreview = (result: CsvImportPreview): void => {
     }
     previewRows.appendChild(tr);
   }
-  summary.textContent = `${result.newCount} New · ${result.duplicateCount} Duplicate · ${result.invalidCount} Invalid. ${result.message}`;
+  summary.textContent = `${result.newCount} New | ${result.duplicateCount} Duplicate | ${result.invalidCount} Invalid. ${result.message}`;
   statusElement.textContent = result.message;
   previewed = true;
   importButton.disabled = !result.canImport;

@@ -78,7 +78,7 @@ function loadOptions(): void {
       options.forEach((batch, index) =>
         select.add(
           new Option(
-            `${batch.institutionName} · ${batch.accountLabel} · ${new Date(batch.syncedAt).toLocaleString()}${batch.mapped ? "" : " · Map account first"}`,
+            `${batch.institutionName} | ${batch.accountLabel} | ${new Date(batch.syncedAt).toLocaleString()}${batch.mapped ? "" : " | Map account first"}`,
             String(index),
           ),
         ),

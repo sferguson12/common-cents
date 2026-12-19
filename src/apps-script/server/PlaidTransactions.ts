@@ -156,7 +156,7 @@ function getPlaidTransactionImportOptions(): {
             : (() => {
                 const label = plaidLabels.find((value) => value.accountId === batch.accountId);
                 return label
-                  ? `${label.name}${label.mask ? ` ···· ${label.mask}` : ""}`
+                  ? `${label.name}${label.mask ? ` ${label.mask}` : ""}`
                   : `Unmapped account ${batch.accountId}`;
               })(),
           syncedAt: batch.syncedAt,
@@ -273,7 +273,7 @@ function getPlaidTransactionImportAllOptions(): { accounts: PlaidBulkImportAccou
         .get(account.itemId)
         ?.find((value) => value.accountId === account.accountId);
       account.accountLabel = label
-        ? `${label.name}${label.mask ? ` ···· ${label.mask}` : ""}`
+        ? `${label.name}${label.mask ? ` ${label.mask}` : ""}`
         : `Unmapped account ${account.accountId}`;
     }
   }

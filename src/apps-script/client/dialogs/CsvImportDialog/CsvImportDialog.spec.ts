@@ -166,7 +166,7 @@ describe("CsvImportDialog", () => {
     expect(elements.previewRows.children[0].children.map(({ textContent }) => textContent)).toEqual(
       ["2", "New", "2026-12-01", "Coffee", "$12.50", "", ""],
     );
-    expect(elements.summary.textContent).toContain("1 New · 0 Duplicate · 0 Invalid.");
+    expect(elements.summary.textContent).toContain("1 New | 0 Duplicate | 0 Invalid.");
     expect(elements.importButton.disabled).toBe(false);
     expect(elements.account.disabled).toBe(false);
     expect(elements.file.disabled).toBe(false);

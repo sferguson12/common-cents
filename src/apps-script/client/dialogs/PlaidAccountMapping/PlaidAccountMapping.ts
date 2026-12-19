@@ -455,10 +455,10 @@ function plaidAccountLabels(accounts: PlaidMappingAccount[]): string[] {
   return accounts.map((account) => {
     const details = [
       account.name,
-      account.mask ? `•••• ${account.mask}` : "",
-      [account.type, account.subtype].filter(Boolean).join(" · "),
+      account.mask ?? "",
+      [account.type, account.subtype].filter(Boolean).join(" | "),
     ].filter(Boolean);
-    return details.join(" · ");
+    return details.join(" | ");
   });
 }
 
@@ -468,13 +468,13 @@ function commonCentsAccountLabels(accounts: PlaidMappingAccountChoice[]): string
   for (const label of baseLabels) counts.set(label, (counts.get(label) ?? 0) + 1);
   return accounts.map((account, index) =>
     (counts.get(baseLabels[index]) ?? 0) > 1
-      ? `${baseLabels[index]} · ${account.id}`
+      ? `${baseLabels[index]} | ${account.id}`
       : baseLabels[index],
   );
 }
 
 function commonCentsAccountLabel(account: PlaidMappingAccountChoice): string {
-  return [account.name, account.institution].filter(Boolean).join(" · ");
+  return [account.name, account.institution].filter(Boolean).join(" | ");
 }
 
 itemSelect.addEventListener("change", () => {
