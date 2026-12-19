@@ -98,7 +98,7 @@
         "id": "sourceConnectionId",
         "header": "Source Connection ID",
         "ownership": "input",
-        "widthPixels": 100,
+        "widthPixels": 150,
         "horizontalAlignment": "left"
       },
       {
@@ -140,7 +140,7 @@
         "horizontalAlignment": "left"
       }
     ],
-    "hiddenColumns": ["sourceAccountId", "sourceAccountType", "metadata"]
+    "hiddenColumns": ["sourceConnectionId", "sourceAccountId", "sourceAccountType", "metadata"]
   },
   "formulas": [
     {
