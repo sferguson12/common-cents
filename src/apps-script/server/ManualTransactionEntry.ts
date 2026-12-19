@@ -203,11 +203,14 @@ function validateManualTransactionInput_(data: ManualTransactionInput): ManualTr
   }
   const description = requiredText_(data.description, "Description is required.");
   const accountId = requiredText_(data.accountId, "Select an account.");
+  const category = requiredText_(data.category, "Select a category.");
+  let destinationCategory = "";
   if (data.type === "Transfer") {
     const destinationAccountId = requiredText_(
       data.destinationAccountId,
       "Select a destination account.",
     );
+    destinationCategory = requiredText_(data.destinationCategory, "Select a destination category.");
     if (accountId === destinationAccountId) {
       throw new Error("From and To accounts must differ.");
     }
@@ -217,9 +220,9 @@ function validateManualTransactionInput_(data: ManualTransactionInput): ManualTr
     date: data.date,
     amount: data.amount,
     accountId,
-    category: data.category,
+    category,
     destinationAccountId: data.destinationAccountId,
-    destinationCategory: data.destinationCategory,
+    destinationCategory,
     description,
     note: data.note,
     tags: data.tags,

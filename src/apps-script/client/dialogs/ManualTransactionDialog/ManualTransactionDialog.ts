@@ -73,10 +73,11 @@ function populateOptions(
 
 function updateTransferFields(): void {
   const isTransfer = typeSelect.value === "Transfer";
+  categorySelect.required = true;
   destinationAccountSelect.disabled = !isTransfer;
   destinationCategorySelect.disabled = !isTransfer;
   destinationAccountSelect.required = isTransfer;
-  destinationCategorySelect.required = false;
+  destinationCategorySelect.required = isTransfer;
 
   if (isTransfer && !destinationCategorySelect.value) {
     destinationCategorySelect.value = categorySelect.value;
@@ -147,6 +148,8 @@ form.addEventListener("submit", (event) => {
       showMessage(result.message, result.status !== "created");
       if (result.status === "created") {
         amountInput.value = "";
+        categorySelect.value = "";
+        destinationCategorySelect.value = "";
         descriptionInput.value = "";
         noteInput.value = "";
         tagsInput.value = "";

@@ -399,7 +399,12 @@ describe("manual transaction entry", () => {
     setById(app.accounts, 3, "visibility", "Show");
 
     const result = app.save(
-      input({ type: "Transfer", destinationAccountId: "savings-id", flaggedForMatching: true }),
+      input({
+        type: "Transfer",
+        destinationAccountId: "savings-id",
+        destinationCategory: "Savings",
+        flaggedForMatching: true,
+      }),
     );
 
     expect(result).toMatchObject({ status: "created", inserted: 2 });
@@ -491,6 +496,16 @@ describe("manual transaction entry", () => {
     expect(() => app.createRows(input({ type: "Transfer" }), account, null, date, date)).toThrow(
       "Select a destination account.",
     );
+  });
+
+  it("requires a category for transactions and a destination category for transfers", () => {
+    const app = makeEnvironment();
+    expect(app.save(input({ category: "" }))).toMatchObject({ status: "failed", inserted: 0 });
+    expect(
+      app.save(
+        input({ type: "Transfer", destinationAccountId: "savings-id", destinationCategory: "" }),
+      ),
+    ).toMatchObject({ status: "failed", inserted: 0 });
   });
 
   it("inserts a newer date at the top and an older date after existing rows", () => {

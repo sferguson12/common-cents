@@ -3,12 +3,10 @@ Holdings for investment accounts - create new epic
 Needs an "Intro/README" tab to indicate what to do next for setup
 
 Details:
-Accounts tab Source Connection Id can be hidden along with Source Account Id and Source Account Type
 Balances tab needs some work to clarify what the numbers are
 Balances tab is blank until balances have been imported
 Remove "Common Cents" from variable names and error messages - change to local
 Remove "uncertain" from manual account creation
-Unset Category on add transaction when a transaction is added
 Add npm command for type checking for server-side code
 Add conditional formatting on "Updated" Balances values based on how many days ago
 Vertical padding in all header rows
