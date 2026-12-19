@@ -3,7 +3,6 @@ Holdings for investment accounts - create new epic
 Needs an "Intro/README" tab to indicate what to do next for setup
 
 Details:
-Change Opening Balance Date and Opening Balance column width to 100
 Accounts tab Source Connection Id can be hidden along with Source Account Id and Source Account Type
 Balances tab needs some work to clarify what the numbers are
 Balances tab is blank until balances have been imported

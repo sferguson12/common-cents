@@ -68,7 +68,7 @@
         "id": "openingBalanceDate",
         "header": "Opening Balance Date",
         "ownership": "input",
-        "widthPixels": 150,
+        "widthPixels": 100,
         "horizontalAlignment": "left",
         "numberFormat": "m/d/yyyy"
       },
@@ -76,7 +76,7 @@
         "id": "openingBalance",
         "header": "Opening Balance",
         "ownership": "input",
-        "widthPixels": 140,
+        "widthPixels": 100,
         "horizontalAlignment": "right",
         "numberFormat": "$#,##0.00"
       },
