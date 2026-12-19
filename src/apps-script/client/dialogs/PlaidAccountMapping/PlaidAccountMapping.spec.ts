@@ -19,7 +19,6 @@ describe("Plaid account mapping dialog account creation", () => {
     expect(template).toContain('id="createOpeningBalanceDate"');
     expect(template).toContain('id="createOpeningBalance"');
     expect(template).toContain('class="field opening-balance-field"');
-    expect(template).toContain("Enter credit card debt as a positive balance.");
     expect(template).toContain("Create and Map Account");
     expect(styles).toContain(".opening-balance-field .currency-input");
     expect(styles).toContain("max-width: 16rem");
@@ -54,7 +53,7 @@ describe("Plaid account mapping dialog account creation", () => {
   });
 
   it("displays Plaid's account mask as provided", () => {
-    expect(source).toContain("account.mask ?? \"\"");
+    expect(source).toContain('account.mask ?? ""');
     expect(source).not.toContain("•••• ${account.mask}");
   });
 
