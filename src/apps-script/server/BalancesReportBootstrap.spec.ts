@@ -1,8 +1,12 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { loadAppsScriptGlobals } from "./shared/testing/testHarness";
 
+const source = readFileSync(new URL("./BalancesReportBootstrap.ts", import.meta.url), "utf8");
+
 const conditionalRuleBuilder = {
   whenFormulaSatisfied: () => conditionalRuleBuilder,
+  whenNumberGreaterThan: () => conditionalRuleBuilder,
   setBackground: () => conditionalRuleBuilder,
   setFontColor: () => conditionalRuleBuilder,
   setBold: (value: boolean) => {
@@ -58,9 +62,8 @@ describe("Balances report bootstrap formulas", () => {
     expect(formulas[1]).toContain("SUM(FILTER(CHOOSECOLS(rows,3),CHOOSECOLS(rows,5)=g))");
     expect(formulas[1]).not.toContain("SUMIF(CHOOSECOLS(rows");
     expect(formulas[1]).toContain('MAP(groups,LAMBDA(g,"Updated"))');
-    expect(formulas[1]).toContain('IF(updated=TODAY(),"today"');
-    expect(formulas[1]).toContain('" day ago"');
-    expect(formulas[1]).toContain('" days ago"');
+    expect(formulas[1]).toContain("IF(updated=TODAY(),0,TODAY()-updated)");
+    expect(formulas[1]).not.toContain('" days ago"');
     expect(formulas[1]).toContain("spacerRows");
     expect(formulas[1]).toContain('g&CHAR(1)&"1"&CHAR(1)&account');
     expect(formulas[1]).toContain("SORT(VSTACK(groupRows,accountRows,spacerRows),6,TRUE)");
@@ -201,6 +204,10 @@ describe("Balances report bootstrap formulas", () => {
     expect(fontSizeWrites).toContainEqual({ range: ["F3:I3"], size: 11 });
     expect(backgrounds).toContain("#164E63");
     expect(backgrounds).toContain("#14532D");
+    expect(reportRanges).toContainEqual(["B5:B"]);
+    expect(reportRanges).toContainEqual(["G5:G"]);
+    expect(source).toContain(".whenNumberGreaterThan(5)");
+    expect(source).toContain('[<1]"today";[=1]0" day ago";0" days ago"');
     expect(fontWeights).toContain("bold");
     expect(wrappedRanges).toBe(2);
   });
