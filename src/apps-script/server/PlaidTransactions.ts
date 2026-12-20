@@ -119,48 +119,19 @@ function getPlaidTransactionImportOptions(): {
       if (response.getResponseCode() !== HttpStatus.Ok)
         throw new Error("Could not load staged transactions.");
       const list = JSON.parse(response.getContentText()) as PlaidBatchList;
-      const unmappedBatches = list.batches.filter(
-        (batch) =>
-          !mapped.some(
-            (value) => value.itemId === item.itemId && value.plaidAccountId === batch.accountId,
-          ),
-      );
-      let plaidLabels: Array<{ accountId: string; name: string; mask: string | null }> = [];
-      if (unmappedBatches.length > 0) {
-        try {
-          const labelsResponse = plaidTransactionApiFetch_("POST", "/plaid/items/accounts", {
-            itemId: item.itemId,
-          });
-          if (labelsResponse.getResponseCode() === HttpStatus.Ok) {
-            plaidLabels = (
-              JSON.parse(labelsResponse.getContentText()) as {
-                accounts: Array<{ accountId: string; name: string; mask: string | null }>;
-              }
-            ).accounts;
-          }
-        } catch {
-          plaidLabels = [];
-        }
-      }
       for (const batch of list.batches) {
         const account = mapped.find(
           (value) => value.itemId === item.itemId && value.plaidAccountId === batch.accountId,
         );
+        if (!account) continue;
         batches.push({
           itemId: item.itemId,
           batchId: batch.batchId,
           accountId: batch.accountId,
           institutionName: item.institutionName ?? "Linked institution",
-          accountLabel: account
-            ? `${account.name} — ${account.institution}`
-            : (() => {
-                const label = plaidLabels.find((value) => value.accountId === batch.accountId);
-                return label
-                  ? `${label.name}${label.mask ? ` ${label.mask}` : ""}`
-                  : `Unmapped account ${batch.accountId}`;
-              })(),
+          accountLabel: `${account.name} — ${account.institution}`,
           syncedAt: batch.syncedAt,
-          mapped: account !== undefined,
+          mapped: true,
         });
       }
     }

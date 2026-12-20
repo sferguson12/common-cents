@@ -13,9 +13,6 @@ Define other tabs to provision from Tiller
 Define optional tabs to provision
 Add a transaction during the reconciliation flow?
 
-Test with unmapped accounts:
-Don't show unmapped accounts in transaction batch list
-
 Balances tab:
 Balances tab needs some work to clarify what the numbers are
 Top headers - add a blank row above and below and vertically join?

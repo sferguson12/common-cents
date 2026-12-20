@@ -250,6 +250,60 @@ describe("Plaid transaction row mapping", () => {
 });
 
 describe("Plaid transaction batch import", () => {
+  it("lists only mapped accounts in the single-batch import options", () => {
+    const fixture = createMappedSheetEnvironment();
+    const context = loadPlaidFunctions(
+      testGlobals(
+        fixture.spreadsheet,
+        (url) => {
+          if (url.endsWith("/plaid/items"))
+            return {
+              getResponseCode: () => HttpStatus.Ok,
+              getContentText: () =>
+                JSON.stringify({ items: [{ itemId: "item-id", institutionName: "Bank" }] }),
+            };
+          if (url.endsWith("/plaid/transactions/batches"))
+            return {
+              getResponseCode: () => HttpStatus.Ok,
+              getContentText: () =>
+                JSON.stringify({
+                  batches: [
+                    {
+                      batchId: "mapped-batch",
+                      accountId: "plaid-account-id",
+                      syncedAt: "2026-12-01T00:00:00Z",
+                    },
+                    {
+                      batchId: "unmapped-batch",
+                      accountId: "unmapped-account-id",
+                      syncedAt: "2026-12-02T00:00:00Z",
+                    },
+                  ],
+                }),
+            };
+          if (url.endsWith("/plaid/items/accounts"))
+            throw new Error("Single-batch options should not load unmapped labels");
+          return { getResponseCode: () => HttpStatus.Ok, getContentText: () => "{}" };
+        },
+        () => "uuid",
+      ),
+    );
+
+    const result = (
+      context.getPlaidTransactionImportOptions as () => {
+        batches: Array<{ batchId: string; accountLabel: string; mapped: boolean }>;
+      }
+    )();
+
+    expect(result.batches).toEqual([
+      expect.objectContaining({
+        batchId: "mapped-batch",
+        accountLabel: "Checking — Bank",
+        mapped: true,
+      }),
+    ]);
+  });
+
   it("imports scoped balances before transaction writes and preserves transaction success on balance failure", () => {
     const fixture = createMappedSheetEnvironment();
     const requests: string[] = [];
