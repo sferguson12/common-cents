@@ -5,6 +5,7 @@ Feature toggle for GCP if not using Plaid?
 Create a help file pointing to a persistent repository file and link to it on the menu
 Define other tabs to provision from Tiller (landing page with insights, tag report, balance history by day/month/year, unreconciled transactions by account, paycheck configuration and entry, cash flow projection)
 Define optional tabs to provision
+Paycheck wizard and configuration
 
 Balances tab:
 
@@ -14,6 +15,7 @@ Balances tab:
 
 Small:
 Improve visual aesthetics
+Styling on report headers for report tabs
 Should the Account Name and Institution name in the Transactions sheet be array formulas?
 Make the Type and Opening Balance Date inputs on Map Plaid Accounts narrower
 Default opening balance to zero or ensure it is a required input

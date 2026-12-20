@@ -9,7 +9,9 @@ const TRANSACTION_TRACKER_HEADERS = [
   "Tags",
   "Note",
 ];
-const TRANSACTION_TRACKER_HEADER_ROWS = 7;
+const TRANSACTION_TRACKER_HEADER_ROWS = 9;
+const TRANSACTION_TRACKER_DATE_FORMAT = "m/d/yyyy";
+const TRANSACTION_TRACKER_CURRENCY_FORMAT = "$#,##0.00;-$#,##0.00";
 
 // oxlint-disable-next-line no-unused-vars -- Called during initial report installation.
 function installTransactionTrackerReport_(
@@ -77,7 +79,7 @@ function installTransactionTrackerReport_(
   const reportSheet = plan.sheets[report.id]!;
   const transactionsSheet = plan.sheets.transactions!;
   const headerRows = TRANSACTION_TRACKER_HEADER_ROWS;
-  const helpRow = headerRows - 1;
+  const helpRow = 6;
   const resultHeaderRow = headerRows;
   const resultStartRow = resultHeaderRow + 1;
   const resultHeaderRange = `A${resultHeaderRow}:I${resultHeaderRow}`;
@@ -146,7 +148,7 @@ function installTransactionTrackerReport_(
       .setDataValidation(
         SpreadsheetApp.newDataValidation().requireDate().setAllowInvalid(false).build(),
       );
-    reportSheet.getRange(cell).setNumberFormat("m/d/yyyy");
+    reportSheet.getRange(cell).setNumberFormat(TRANSACTION_TRACKER_DATE_FORMAT);
   }
   const filters = [
     ["A3", "B3", "Group", "D"],
@@ -198,17 +200,38 @@ function installTransactionTrackerReport_(
           .setAllowInvalid(false)
           .build(),
       );
-    reportSheet.getRange(cell).setNumberFormat("$#,##0.00;-$#,##0.00");
+    reportSheet.getRange(cell).setNumberFormat(TRANSACTION_TRACKER_CURRENCY_FORMAT);
   }
   reportSheet
     .getRange(`A${helpRow}`)
     .setValue(
       "Choose any criteria. For Custom, enter both dates. Amount bounds use signed dollars. Add rows at the bottom if results exceed the available grid.",
     );
+  reportSheet.getRange("A7:F7").merge();
+  reportSheet.getRange("A8:F8").merge();
+  reportSheet.getRange("G7").setValue("Total Amount");
+  const state = "'Calc:Transaction Tracker'!$B$2";
+  const from = "'Calc:Transaction Tracker'!$B$4";
+  const to = "'Calc:Transaction Tracker'!$B$5";
+  reportSheet
+    .getRange("A7")
+    .setFormula(
+      `=IF(${state}<>"ready","",IF(AND(${from}="",${to}=""),"All dates",TEXT(${from},"${TRANSACTION_TRACKER_DATE_FORMAT}")&" through "&TEXT(${to},"${TRANSACTION_TRACKER_DATE_FORMAT}")))`,
+    );
+  reportSheet
+    .getRange("A8")
+    .setFormula(
+      `=IF(${state}<>"ready","",IF(ISERROR(A${resultStartRow}),A${resultStartRow},TEXT(COUNT(A${resultStartRow}:A),"#,##0")&IF(COUNT(A${resultStartRow}:A)=1," matching transaction"," matching transactions")))`,
+    );
+  reportSheet
+    .getRange("G8")
+    .setFormula(
+      `=IF(${state}<>"ready","",IF(ISERROR(A${resultStartRow}),A${resultStartRow},SUM(G${resultStartRow}:G)))`,
+    );
   reportSheet.getRange(resultHeaderRange).setValues([TRANSACTION_TRACKER_HEADERS]);
   reportSheet.getRange(`A${resultStartRow}`).setFormula(formula);
-  reportSheet.getRange(`A${resultStartRow}:A`).setNumberFormat("m/d/yyyy");
-  reportSheet.getRange(`G${resultStartRow}:G`).setNumberFormat("$#,##0.00;-$#,##0.00");
+  reportSheet.getRange(`A${resultStartRow}:A`).setNumberFormat(TRANSACTION_TRACKER_DATE_FORMAT);
+  reportSheet.getRange(`G${resultStartRow}:G`).setNumberFormat(TRANSACTION_TRACKER_CURRENCY_FORMAT);
   reportSheet.setColumnWidth(1, 100);
   reportSheet.setColumnWidth(2, 300);
   reportSheet.setColumnWidth(3, 150);
@@ -245,6 +268,16 @@ function installTransactionTrackerReport_(
     .setVerticalAlignment("middle")
     .setFontColor(definition.presentation.headerTextColor)
     .setFontWeight("bold");
+  reportSheet
+    .getRange("A7:I8")
+    .setBackground(definition.presentation.headerBackground)
+    .setFontSize(11)
+    .setVerticalAlignment("middle")
+    .setFontColor(definition.presentation.headerTextColor)
+    .setFontWeight("bold");
+  reportSheet.getRange("A7:F8").setHorizontalAlignment("center");
+  reportSheet.getRange("G8").setHorizontalAlignment("right");
+  reportSheet.getRange("G8").setNumberFormat(TRANSACTION_TRACKER_CURRENCY_FORMAT);
   for (const cell of [
     "A2",
     "C2",
@@ -270,6 +303,7 @@ function installTransactionTrackerReport_(
       .setFontWeight("bold");
   }
   for (const row of [1, 2, 3, 4, 5]) reportSheet.setRowHeight(row, 30);
+  for (const row of [7, 8]) reportSheet.setRowHeight(row, 30);
   reportSheet.getRange("A1:I5").setVerticalAlignment("middle");
   for (const cell of [
     "B2",

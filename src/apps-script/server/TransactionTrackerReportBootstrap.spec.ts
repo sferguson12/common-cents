@@ -167,7 +167,7 @@ describe("Transaction Tracker report bootstrap", () => {
     expect(options[2]).toContain('XLOOKUP(value,ARRAYFORMULA(LOWER(values)),values,"",0)');
   });
 
-  it("places filters and results below the title and provisions 5000 result rows", () => {
+  it("places summary, filters and results below the title and provisions 5000 result rows", () => {
     const operations: Array<[string, ...unknown[]]> = [];
     const writes: Array<[string, unknown[], ...unknown[]]> = [];
     const banding = {
@@ -346,7 +346,7 @@ describe("Transaction Tracker report bootstrap", () => {
 
     expect(writes).toContainEqual([
       "setValues",
-      ["A7:I7"],
+      ["A9:I9"],
       [
         [
           "Date",
@@ -361,7 +361,18 @@ describe("Transaction Tracker report bootstrap", () => {
         ],
       ],
     ]);
-    expect(writes).toContainEqual(["setFormula", ["A8"], expect.any(String)]);
+    expect(writes).toContainEqual(["setFormula", ["A10"], expect.any(String)]);
+    expect(writes).toContainEqual([
+      "setFormula",
+      ["A7"],
+      expect.stringContaining("'Calc:Transaction Tracker'!$B$2"),
+    ]);
+    expect(writes).toContainEqual([
+      "setFormula",
+      ["A8"],
+      expect.stringContaining('TEXT(COUNT(A10:A),"#,##0")'),
+    ]);
+    expect(writes).toContainEqual(["setFormula", ["G8"], expect.stringContaining("SUM(G10:G)")]);
     expect(writes).toContainEqual(["setValue", ["A3"], "Group"]);
     expect(writes).toContainEqual(["setValue", ["A4"], "Description"]);
     expect(writes).toContainEqual(["setValue", ["C4"], "Note"]);
@@ -376,7 +387,9 @@ describe("Transaction Tracker report bootstrap", () => {
     for (const cell of ["B5", "D5"]) {
       expect(writes).toContainEqual(["setNumberFormat", [cell], "$#,##0.00;-$#,##0.00"]);
     }
-    expect(writes).toContainEqual(["setBackground", ["A7:I7"], "#164E63"]);
+    expect(writes).toContainEqual(["setBackground", ["A7:I8"], "#164E63"]);
+    expect(writes).not.toContainEqual(["setHorizontalAlignment", ["G7"], "right"]);
+    expect(writes).toContainEqual(["setHorizontalAlignment", ["G8"], "right"]);
     expect(writes).toContainEqual(["setVerticalAlignment", ["A1:I5"], "middle"]);
     for (const labelCell of ["A2", "C2", "E2", "G2", "A3", "C3", "E3", "G3"]) {
       expect(writes).toContainEqual(["setBackground", [labelCell], "#164E63"]);
@@ -396,10 +409,10 @@ describe("Transaction Tracker report bootstrap", () => {
     }
     expect(writes).not.toContainEqual(["setBackground", ["B2:D2"], expect.any(String)]);
     expect(writes).not.toContainEqual(["setBackground", ["F2:H2"], expect.any(String)]);
-    expect(operations).toContainEqual(["setFrozenRows", 7]);
+    expect(operations).toContainEqual(["setFrozenRows", 9]);
     expect(operations).toContainEqual(["setHiddenGridlines", false]);
-    expect(operations).toContainEqual(["insertRowsAfter", 5005, 2]);
-    expect(operations).toContainEqual(["applyRowBanding", ["A7:I"], "LIGHT_GREY", true, false]);
+    expect(operations).toContainEqual(["insertRowsAfter", 5005, 4]);
+    expect(operations).toContainEqual(["applyRowBanding", ["A9:I"], "LIGHT_GREY", true, false]);
     expect(operations).toContainEqual(["setHeaderRowColor", "#164E63"]);
     expect(operations).toContainEqual(["setFirstRowColor", "#FFFFFF"]);
     expect(operations).toContainEqual(["setSecondRowColor", "#F1F5F9"]);
@@ -419,7 +432,7 @@ describe("Transaction Tracker report bootstrap", () => {
         "utf8",
       ),
     ) as { rows: number };
-    expect(definition.rows).toBe(5007);
+    expect(definition.rows).toBe(5009);
     expect(helperWrites).toContainEqual([
       "setValues",
       ["A1:B6"],
