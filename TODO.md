@@ -8,7 +8,6 @@ Define optional tabs to provision
 
 Transaction tracker
 
-- Define groups for categories
 - Uncategorized transactions
 - Unreconciled transactions
 - Other transaction tracker and account register settings
