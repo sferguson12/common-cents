@@ -2,10 +2,31 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { loadAppsScriptGlobals } from "./shared/testing/testHarness";
 
+function formulaFunctionArgumentCount(formula: string, callStart: number): number {
+  const open = formula.indexOf("(", callStart);
+  let depth = 0;
+  let insideString = false;
+  let commas = 0;
+  for (let index = open; index < formula.length; index += 1) {
+    const character = formula[index];
+    if (character === '"') {
+      insideString = !insideString;
+    } else if (!insideString && character === "(") {
+      depth += 1;
+    } else if (!insideString && character === ")") {
+      depth -= 1;
+      if (depth === 0) return commas + 1;
+    } else if (!insideString && depth === 1 && character === ",") {
+      commas += 1;
+    }
+  }
+  throw new Error("Formula call is not closed.");
+}
+
 describe("Transaction Tracker report bootstrap", () => {
   const globals = loadAppsScriptGlobals({}, ["TransactionTrackerReportBootstrap.ts"]);
 
-  it("builds the date criteria and mapped transaction report formula", () => {
+  it("builds all criteria and mapped transaction report formula", () => {
     const formula = globals.transactionTrackerFormula_ as (
       dates: string,
       descriptions: string,
@@ -17,6 +38,12 @@ describe("Transaction Tracker report bootstrap", () => {
       institutions: string,
       categoryNames: string,
       groups: string,
+      accountIds: string,
+      selectedGroup: string,
+      selectedCategory: string,
+      selectedInstitution: string,
+      selectedAccountId: string,
+      selectedAccount: string,
     ) => string;
     const value = formula(
       "dates",
@@ -29,12 +56,40 @@ describe("Transaction Tracker report bootstrap", () => {
       "institutions",
       'COLUMN_REF("categories","category")',
       'COLUMN_REF("categories","group")',
+      "accountIds",
+      "selectedGroup",
+      "selectedCategory",
+      "selectedInstitution",
+      "selectedAccountId",
+      "selectedAccount",
     );
 
     expect(value).toContain("state,'Calc:Transaction Tracker'!$B$2");
-    expect(value).toContain('mask,MAP(dates,LAMBDA(date,N(AND(date<>"",');
+    expect(
+      formulaFunctionArgumentCount(value, value.indexOf('IF(state="reversed-custom-dates"')),
+    ).toBe(3);
+    expect(value).toContain(
+      "mask,MAP(dates,storedCategory,inst,accountIds,LAMBDA(date,category,institution,accountId",
+    );
     expect(value).toContain('IF(AND(from="",to=""),TRUE,AND(date>=from,date<=to))');
     expect(value).toContain("FILTER(source,mask)");
+    expect(value).toContain(
+      'IF(selectedAccount="",TRUE,AND(selectedAccountId<>"",accountId=selectedAccountId))',
+    );
+    expect(value).toContain(
+      'SUMPRODUCT((categoryNames<>"")*(ARRAYFORMULA(LOWER(groups))=LOWER(selectedGroup)))=0',
+    );
+    expect(value).toContain(
+      'AND(category<>"",SUMPRODUCT(ARRAYFORMULA(LOWER(groupCategories))=LOWER(category))>0)',
+    );
+    expect(value).toContain(
+      '(categoryNames<>"")*(ARRAYFORMULA(LOWER(groups))=LOWER(selectedGroup))',
+    );
+    expect(value).toContain('XLOOKUP(LOWER(value),ARRAYFORMULA(LOWER(categoryNames)),groups,"",0)');
+    expect(value).toContain(
+      "XLOOKUP(LOWER(value),ARRAYFORMULA(LOWER(categoryNames)),categoryNames,value,0)",
+    );
+    expect(value).toContain('>0)),IF(selectedCategory="",TRUE');
     expect(value).toContain(
       'HSTACK("","Select criteria to see transactions.","","","","","","","")',
     );
@@ -57,7 +112,9 @@ describe("Transaction Tracker report bootstrap", () => {
   it("builds helper state and date formulas from the visible criteria", () => {
     const helperFormulas = globals.transactionTrackerHelperFormulas_ as () => string[];
     const formulas = helperFormulas();
-    expect(formulas[0]).toContain('IF(\'Transaction Tracker\'!B2="","none"');
+    expect(formulas[0]).toContain(
+      'IF(AND(\'Transaction Tracker\'!B2="",\'Transaction Tracker\'!B3="",\'Transaction Tracker\'!D3="",\'Transaction Tracker\'!F3="",\'Transaction Tracker\'!H3=""),"none"',
+    );
     expect(formulas[0]).toContain('"missing-custom-dates"');
     expect(formulas[0]).toContain('"reversed-custom-dates"');
     expect(formulas[0]).toContain('"ready"');
@@ -65,11 +122,38 @@ describe("Transaction Tracker report bootstrap", () => {
     expect(formulas[2]).toContain("EDATE");
     expect(formulas[2]).toContain("EOMONTH");
     expect(formulas[3]).toContain("EOMONTH");
+    const optionFormulas = globals.transactionTrackerOptionFormulas_ as () => string[];
+    const options = optionFormulas();
+    expect(options[2]).toContain('COLUMN_REF("transactions","institution")');
+    expect(options[3]).toContain('COLUMN_REF("transactions","accountId")');
+    expect(options[3]).not.toContain('COLUMN_REF("accounts"');
+    expect(options[3]).toContain("Account ID");
+    expect(options[0]).toContain('COUNTIFS(category,"<>",group,"<>")=0');
+    expect(options[3]).toContain('IF(name="",bank,IF(bank="",name,name&" — "&bank))');
+    expect(options[0]).toContain("UNIQUE(ARRAYFORMULA(LOWER(values)))");
+    expect(options[0]).toContain('XLOOKUP(value,ARRAYFORMULA(LOWER(values)),values,"",0)');
+    expect(options[0]).toContain('VSTACK("Group",');
+    expect(options[2]).toContain("UNIQUE(ARRAYFORMULA(LOWER(values)))");
+    expect(options[2]).toContain('XLOOKUP(value,ARRAYFORMULA(LOWER(values)),values,"",0)');
   });
 
-  it("places the result header and output at row 4 and below", () => {
+  it("places filters and results below the title and provisions 5000 result rows", () => {
     const operations: Array<[string, ...unknown[]]> = [];
     const writes: Array<[string, unknown[], ...unknown[]]> = [];
+    const banding = {
+      setHeaderRowColor: (color: string) => {
+        operations.push(["setHeaderRowColor", color]);
+        return banding;
+      },
+      setFirstRowColor: (color: string) => {
+        operations.push(["setFirstRowColor", color]);
+        return banding;
+      },
+      setSecondRowColor: (color: string) => {
+        operations.push(["setSecondRowColor", color]);
+        return banding;
+      },
+    };
     const makeRange = (address: unknown[]) => {
       const write = (method: string, ...values: unknown[]) => {
         writes.push([method, address, ...values]);
@@ -119,6 +203,18 @@ describe("Transaction Tracker report bootstrap", () => {
           write("setFontWeight", weight);
           return range;
         },
+        setWrap: (wrap: boolean) => {
+          write("setWrap", wrap);
+          return range;
+        },
+        merge: () => {
+          operations.push(["merge", address]);
+          return range;
+        },
+        applyRowBanding: (...args: unknown[]) => {
+          operations.push(["applyRowBanding", address, ...args]);
+          return banding;
+        },
       };
       return range;
     };
@@ -128,11 +224,12 @@ describe("Transaction Tracker report bootstrap", () => {
         reportRanges.push(args);
         return makeRange(args);
       },
-      getMaxRows: () => 1004,
+      getMaxRows: () => 5005,
       insertRowsAfter: (...args: unknown[]) => operations.push(["insertRowsAfter", ...args]),
       setColumnWidth: () => undefined,
+      setRowHeight: (row: number, height: number) => operations.push(["setRowHeight", row, height]),
       setFrozenRows: (rows: number) => operations.push(["setFrozenRows", rows]),
-      setHiddenGridlines: () => undefined,
+      setHiddenGridlines: (hidden: boolean) => operations.push(["setHiddenGridlines", hidden]),
     };
     const helperWrites: Array<[string, unknown[], ...unknown[]]> = [];
     const helperRange = (...address: unknown[]) => {
@@ -155,15 +252,18 @@ describe("Transaction Tracker report bootstrap", () => {
     };
     const helperSheet = {
       getRange: (...address: unknown[]) => helperRange(...address),
-      getMaxRows: () => 5,
-      getMaxColumns: () => 2,
+      getMaxRows: () => 251,
+      getMaxColumns: () => 8,
+      insertRowsAfter: (...args: number[]) => operations.push(["insertRowsAfter", ...args]),
       hideSheet: () => operations.push(["hideSheet"]),
     };
     const scriptGlobals = loadAppsScriptGlobals(
       {
         SpreadsheetApp: {
+          BandingTheme: { LIGHT_GREY: "LIGHT_GREY" },
           newDataValidation: () => ({
             requireValueInList: () => validation,
+            requireValueInRange: () => validation,
             requireDate: () => validation,
           }),
         },
@@ -203,13 +303,14 @@ describe("Transaction Tracker report bootstrap", () => {
           "transaction-tracker": reportSheet,
           "calc-transaction-tracker": helperSheet,
           transactions: { getMaxRows: () => 1501 },
+          categories: { getMaxRows: () => 401 },
         },
       },
     );
 
     expect(writes).toContainEqual([
       "setValues",
-      ["A4:I4"],
+      ["A5:I5"],
       [
         [
           "Date",
@@ -224,38 +325,53 @@ describe("Transaction Tracker report bootstrap", () => {
         ],
       ],
     ]);
-    expect(writes).toContainEqual(["setFormula", ["A5"], expect.any(String)]);
-    expect(writes).toContainEqual(["setBackground", ["A4:I4"], "#164E63"]);
-    for (const labelCell of ["A2", "C2", "E2", "G2"]) {
+    expect(writes).toContainEqual(["setFormula", ["A6"], expect.any(String)]);
+    expect(writes).toContainEqual(["setValue", ["A3"], "Group"]);
+    expect(writes).toContainEqual(["setBackground", ["A5:I5"], "#164E63"]);
+    expect(writes).toContainEqual(["setVerticalAlignment", ["A1:I3"], "middle"]);
+    for (const labelCell of ["A2", "C2", "E2", "G2", "A3", "C3", "E3", "G3"]) {
       expect(writes).toContainEqual(["setBackground", [labelCell], "#164E63"]);
       expect(writes).toContainEqual(["setFontSize", [labelCell], 11]);
       expect(writes).toContainEqual(["setVerticalAlignment", [labelCell], "middle"]);
       expect(writes).toContainEqual(["setFontColor", [labelCell], "#FFFFFF"]);
       expect(writes).toContainEqual(["setFontWeight", [labelCell], "bold"]);
     }
-    for (const inputCell of ["B2", "D2", "F2", "H2"]) {
+    for (const inputCell of ["B2", "D2", "F2", "H2", "B3", "D3", "F3", "H3:I3"]) {
       expect(writes).toContainEqual(["setBackground", [inputCell], "#DCFCE7"]);
     }
     expect(writes).not.toContainEqual(["setBackground", ["B2:D2"], expect.any(String)]);
     expect(writes).not.toContainEqual(["setBackground", ["F2:H2"], expect.any(String)]);
-    expect(operations).toContainEqual(["setFrozenRows", 4]);
-    expect(operations).toContainEqual(["insertRowsAfter", 1004, 500]);
+    expect(operations).toContainEqual(["setFrozenRows", 5]);
+    expect(operations).toContainEqual(["setHiddenGridlines", false]);
+    expect(operations).toContainEqual(["applyRowBanding", ["A5:I"], "LIGHT_GREY", true, false]);
+    expect(operations).toContainEqual(["setHeaderRowColor", "#164E63"]);
+    expect(operations).toContainEqual(["setFirstRowColor", "#FFFFFF"]);
+    expect(operations).toContainEqual(["setSecondRowColor", "#F1F5F9"]);
+    expect(operations).toContainEqual(["insertRowsAfter", 251, 150]);
+    expect(operations).toContainEqual(["merge", ["H3:I3"]]);
+    for (const row of [1, 2, 3]) {
+      expect(operations).toContainEqual(["setRowHeight", row, 30]);
+    }
+    for (const cell of ["B3", "D3", "F3", "H3:I3"]) {
+      expect(writes).toContainEqual(["setDataValidation", [cell]]);
+    }
     const definition = JSON.parse(
       readFileSync(
         new URL("./config/reports/transaction-tracker-definition.json", import.meta.url),
         "utf8",
       ),
     ) as { rows: number };
-    expect(definition.rows).toBe(1004);
+    expect(definition.rows).toBe(5005);
     expect(helperWrites).toContainEqual([
       "setValues",
-      ["A1:B5"],
+      ["A1:B6"],
       [
         ["Calculation", "Value"],
         ["Criteria state", ""],
         ["Today", ""],
         ["Effective From", ""],
         ["Effective To", ""],
+        ["Selected Account ID", ""],
       ],
     ]);
     expect(
@@ -270,14 +386,26 @@ describe("Transaction Tracker report bootstrap", () => {
     expect(
       helperWrites.some(([method, address]) => method === "setFormula" && address[0] === "B5"),
     ).toBe(true);
-    expect(helperWrites).toContainEqual(["setFontFamily", [1, 1, 5, 2], "Overpass"]);
-    expect(helperWrites).toContainEqual(["setFontSize", [1, 1, 5, 2], 10]);
-    expect(helperWrites).toContainEqual(["setFontColor", [1, 1, 5, 2], "#1F2937"]);
+    expect(helperWrites).toContainEqual([
+      "setFormula",
+      ["B6"],
+      '=IF(\'Transaction Tracker\'!H3="","",XLOOKUP(\'Transaction Tracker\'!H3,G2:G,H2:H,"",0))',
+    ]);
+    expect(helperWrites).toContainEqual(["setFontFamily", [1, 1, 251, 8], "Overpass"]);
+    expect(helperWrites).toContainEqual(["setFontSize", [1, 1, 251, 8], 10]);
+    expect(helperWrites).toContainEqual(["setFontColor", [1, 1, 251, 8], "#1F2937"]);
     expect(helperWrites).toContainEqual(["setBackground", ["A1:B1"], "#164E63"]);
+    expect(helperWrites).toContainEqual(["setBackground", ["D1:H1"], "#164E63"]);
     expect(helperWrites).toContainEqual(["setFontSize", ["A1:B1"], 11]);
+    expect(helperWrites).toContainEqual(["setFontSize", ["D1:H1"], 11]);
+    expect(helperWrites).toContainEqual(["setVerticalAlignment", ["D1:H1"], "middle"]);
+    expect(helperWrites).toContainEqual(["setHorizontalAlignment", ["D1:H1"], "left"]);
     expect(helperWrites).toContainEqual(["setVerticalAlignment", ["A1:B1"], "middle"]);
     expect(helperWrites).toContainEqual(["setHorizontalAlignment", ["A1:B1"], "left"]);
     expect(helperWrites).toContainEqual(["setFontColor", ["A1:B1"], "#FFFFFF"]);
+    expect(helperWrites).toContainEqual(["setFontColor", ["D1:H1"], "#FFFFFF"]);
+    expect(helperWrites).toContainEqual(["setFontWeight", ["D1:H1"], "bold"]);
+    expect(helperWrites).toContainEqual(["setWrap", ["D1:H1"], true]);
     expect(helperWrites).toContainEqual(["setFontWeight", ["A1:B1"], "bold"]);
     expect(helperWrites).toContainEqual(["setWrap", ["A1:B1"], true]);
 
@@ -307,6 +435,7 @@ describe("Transaction Tracker report bootstrap", () => {
           "transaction-tracker": reportSheet,
           "calc-transaction-tracker": helperSheet,
           transactions: { getMaxRows: () => 1501 },
+          categories: { getMaxRows: () => 401 },
         },
       },
     );
@@ -339,6 +468,7 @@ describe("Transaction Tracker report bootstrap", () => {
           "transaction-tracker": reportSheet,
           "calc-transaction-tracker": helperSheet,
           transactions: { getMaxRows: () => 1501 },
+          categories: { getMaxRows: () => 401 },
         },
       },
     );
