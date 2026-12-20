@@ -79,6 +79,7 @@ describe("Balances report bootstrap formulas", () => {
     const backgrounds: string[] = [];
     const fontWeights: string[] = [];
     const fontSizeWrites: Array<{ range: unknown[]; size: number }> = [];
+    const verticalAlignmentWrites: Array<{ range: unknown[]; alignment: string }> = [];
     const formulaWrites: Array<{ range: unknown[]; formula: string }> = [];
     let currentReportRange: unknown[] = [];
     let wrappedRanges = 0;
@@ -111,6 +112,10 @@ describe("Balances report bootstrap formulas", () => {
         return reportRange;
       },
       setHorizontalAlignment: () => reportRange,
+      setVerticalAlignment: (alignment: string) => {
+        verticalAlignmentWrites.push({ range: currentReportRange, alignment });
+        return reportRange;
+      },
       setWrap: () => {
         wrappedRanges += 1;
         return reportRange;
@@ -134,6 +139,7 @@ describe("Balances report bootstrap formulas", () => {
       ...reportSheet,
       getRange: (...args: unknown[]) => {
         calculationRanges.push(args);
+        currentReportRange = args;
         return reportRange;
       },
       getMaxRows: () => 51,
@@ -202,6 +208,13 @@ describe("Balances report bootstrap formulas", () => {
     expect(fontSizeWrites).toContainEqual({ range: ["A1:I1"], size: 11 });
     expect(fontSizeWrites).toContainEqual({ range: ["A3:D3"], size: 11 });
     expect(fontSizeWrites).toContainEqual({ range: ["F3:I3"], size: 11 });
+    expect(fontSizeWrites).toContainEqual({ range: ["A1:G1"], size: 11 });
+    expect(fontSizeWrites).toContainEqual({ range: ["J1:K1"], size: 11 });
+    expect(verticalAlignmentWrites).toContainEqual({ range: ["A1:I1"], alignment: "middle" });
+    expect(verticalAlignmentWrites).toContainEqual({ range: ["A3:D3"], alignment: "middle" });
+    expect(verticalAlignmentWrites).toContainEqual({ range: ["F3:I3"], alignment: "middle" });
+    expect(verticalAlignmentWrites).toContainEqual({ range: ["A1:G1"], alignment: "middle" });
+    expect(verticalAlignmentWrites).toContainEqual({ range: ["J1:K1"], alignment: "middle" });
     expect(backgrounds).toContain("#164E63");
     expect(backgrounds).toContain("#14532D");
     expect(reportRanges).toContainEqual(["B5:B"]);

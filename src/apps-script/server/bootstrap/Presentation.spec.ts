@@ -78,5 +78,7 @@ describe("bootstrap Presentation operation", () => {
     expect(sheet.setFrozenColumns).toHaveBeenCalledWith(0);
     expect(sheet.setColumnWidth).toHaveBeenCalledWith(1, 140);
     expect(range.setFontFamily).toHaveBeenCalledWith("Overpass");
+    expect(range.setFontSize).toHaveBeenCalledWith(11);
+    expect(range.setVerticalAlignment).toHaveBeenCalledWith("middle");
   });
 });

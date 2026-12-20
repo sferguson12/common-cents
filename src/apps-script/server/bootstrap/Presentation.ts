@@ -14,6 +14,7 @@ function installPresentation_(definition: WorkbookDefinition, plan: WorkbookPlan
       sheet.setFrozenRows(presentation.frozenHeaderRows);
       sheet.setFrozenColumns(0);
       header
+        .setFontSize(11)
         .setFontWeight("bold")
         .setBackground(presentation.headerBackground)
         .setFontColor(presentation.headerTextColor)

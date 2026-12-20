@@ -113,18 +113,21 @@ function installBalancesReport_(definition: WorkbookDefinition, plan: WorkbookPl
     .getRange("A1:I1")
     .setBackground(definition.presentation.accentBackground)
     .setFontSize(11)
+    .setVerticalAlignment("middle")
     .setFontColor(definition.presentation.headerTextColor)
     .setFontWeight("bold");
   reportSheet
     .getRange("A3:D3")
     .setBackground(definition.presentation.headerBackground)
     .setFontSize(11)
+    .setVerticalAlignment("middle")
     .setFontColor(definition.presentation.headerTextColor)
     .setFontWeight("bold");
   reportSheet
     .getRange("F3:I3")
     .setBackground(definition.presentation.headerBackground)
     .setFontSize(11)
+    .setVerticalAlignment("middle")
     .setFontColor(definition.presentation.headerTextColor)
     .setFontWeight("bold");
   calculationSheet
@@ -135,6 +138,8 @@ function installBalancesReport_(definition: WorkbookDefinition, plan: WorkbookPl
   for (const headerRange of ["A1:G1", "J1:K1"]) {
     calculationSheet
       .getRange(headerRange)
+      .setFontSize(11)
+      .setVerticalAlignment("middle")
       .setBackground(definition.presentation.headerBackground)
       .setFontColor(definition.presentation.headerTextColor)
       .setFontWeight("bold")
