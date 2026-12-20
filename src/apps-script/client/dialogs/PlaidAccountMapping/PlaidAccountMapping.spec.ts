@@ -13,7 +13,10 @@ describe("Plaid account mapping dialog account creation", () => {
     expect(template).toMatch(/id="createAccountSource"[^>]*disabled/);
     expect(template).toContain('id="createAccountType" name="type" required');
     expect(template).toContain('id="createOpeningBalanceDate"');
-    expect(template).toContain('id="createOpeningBalance"');
+    expect(template).toMatch(
+      /<label for="createOpeningBalance">Opening balance<\/label>/,
+    );
+    expect(template).toMatch(/id="createOpeningBalance"[\s\S]*?required/);
     expect(template).toContain('class="field opening-balance-field"');
     expect(template).toContain("Create and Map Account");
   });

@@ -11,7 +11,7 @@ In the **Create Account** form within **Map Plaid Accounts**, Type and Opening b
 ## Proposed changes
 
 - In `PlaidAccountMapping.scss`, apply the existing Opening balance control's width of 100% with a maximum of `16rem` to the Type selector and Opening balance date input as well. Match the full currency control width, including the dollar symbol.
-- In `PlaidAccountMapping.html`, label the amount **Opening balance (required)**. Retain its existing HTML `required` attribute and the form's `reportValidity()` check, which uses the browser's validation and feedback. [HTML required attribute](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/required) · [Form validation](https://developer.mozilla.org/en-US/docs/Web/API/HTMLFormElement/reportValidity)
+- Keep the label **Opening balance**. Retain the input's existing HTML `required` attribute and the form's `reportValidity()` check, which uses the browser's validation and feedback. [HTML required attribute](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/required) · [Form validation](https://developer.mozilla.org/en-US/docs/Web/API/HTMLFormElement/reportValidity)
 - Retain the existing server validation in `AccountCreation.ts`. It rejects blank or invalid opening balances before writing to Accounts and accepts an explicitly entered zero.
 
 The dialog uses its existing account creation request and spreadsheet write process. Mapping to an existing account continues to use the existing account selector. The proposal requires only local dialog presentation changes and introduces no new data access or permissions.
