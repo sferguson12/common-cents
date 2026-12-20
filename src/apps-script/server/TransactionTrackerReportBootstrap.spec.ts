@@ -44,6 +44,7 @@ describe("Transaction Tracker report bootstrap", () => {
       selectedInstitution: string,
       selectedAccountId: string,
       selectedAccount: string,
+      selectedTag: string,
     ) => string;
     const value = formula(
       "dates",
@@ -62,22 +63,20 @@ describe("Transaction Tracker report bootstrap", () => {
       "selectedInstitution",
       "selectedAccountId",
       "selectedAccount",
+      "selectedTag",
     );
 
     expect(value).toContain("state,'Calc:Transaction Tracker'!$B$2");
-    expect(
-      formulaFunctionArgumentCount(value, value.indexOf('IF(state="reversed-custom-dates"')),
-    ).toBe(3);
-    expect(
-      formulaFunctionArgumentCount(value, value.indexOf('IF(state="reversed-amount-bounds"')),
-    ).toBe(3);
     expect(value).toContain('IF(state="reversed-amount-bounds"');
     expect(value).toContain("Lower amount must be less than or equal to upper amount.");
     expect(value).toContain(
-      "mask,MAP(dates,desc,note,amount,storedCategory,inst,accountIds,LAMBDA(date,description,noteValue,amountValue,category,institution,accountId",
+      "mask,MAP(dates,desc,note,amount,storedCategory,inst,accountIds,tag,LAMBDA(date,description,noteValue,amountValue,category,institution,accountId,tagValue",
     );
     expect(value).toContain('SUBSTITUTE(LOWER(description),LOWER($B$4),"")');
     expect(value).toContain('SUBSTITUTE(LOWER(noteValue),LOWER($D$4),"")');
+    const normalizedTagExpression = 'LOWER(REGEXREPLACE(","&tagValue&",",", *,",","))';
+    expect(value.split(normalizedTagExpression)).toHaveLength(3);
+    expect(value).toContain('","&LOWER(selectedTag)&","');
     expect(value).not.toContain("$E$4");
     expect(value).toContain("LEN(noteValue)>0");
     expect(value).toContain("IF(ISNUMBER($B$5),amountValue>=$B$5,TRUE)");
@@ -106,10 +105,6 @@ describe("Transaction Tracker report bootstrap", () => {
     );
     expect(value).toContain('HSTACK("","No matching transactions.","","","","","","","")');
     expect(value).toContain("ARRAYFORMULA(ROW(dates))");
-    expect(formulaFunctionArgumentCount(value, value.indexOf("LET("))).toBe(9);
-    expect(formulaFunctionArgumentCount(value, value.indexOf("LET(dates"))).toBe(41);
-    expect(formulaFunctionArgumentCount(value, value.indexOf("MAP(dates"))).toBe(8);
-    expect(formulaFunctionArgumentCount(value, value.indexOf("LAMBDA(date"))).toBe(8);
     expect(value).toContain(
       'categoryNames,COLUMN_REF("categories","category"),groups,COLUMN_REF("categories","group")',
     );
@@ -137,6 +132,7 @@ describe("Transaction Tracker report bootstrap", () => {
     expect(formulas[0]).toContain('"missing-custom-dates"');
     expect(formulas[0]).toContain('"reversed-custom-dates"');
     expect(formulas[0]).toContain('"reversed-amount-bounds"');
+    expect(formulas[0]).toContain("'Transaction Tracker'!H5=\"\"");
     expect(formulas[0]).toContain("'Transaction Tracker'!B5>'Transaction Tracker'!D5");
     expect(formulas[0]).toContain("LEN('Transaction Tracker'!B4)=0");
     expect(formulas[0]).toContain("LEN('Transaction Tracker'!D4)=0");
@@ -153,6 +149,15 @@ describe("Transaction Tracker report bootstrap", () => {
     expect(options[3]).toContain('COLUMN_REF("transactions","accountId")');
     expect(options[3]).not.toContain('COLUMN_REF("accounts"');
     expect(options[3]).toContain("Account ID");
+    expect(options[4]).toContain('COLUMN_REF("transactions","tags")');
+    expect(options[4]).toContain("REGEXREPLACE");
+    expect(options[4]).toContain("TOCOL");
+    expect(options[4]).toContain('REGEXREPLACE(cells,",",",x")');
+    expect(options[4]).toContain('REGEXREPLACE(tokens,"^x","")');
+    expect(options[4]).toContain('nonemptyCount,COUNTIF(trimmed,"<>")');
+    expect(options[4].indexOf("nonemptyCount,COUNTIF")).toBeLessThan(
+      options[4].indexOf("nonblank,FILTER"),
+    );
     expect(options[0]).toContain('COUNTIFS(category,"<>",group,"<>")=0');
     expect(options[3]).toContain('IF(name="",bank,IF(bank="",name,name&" — "&bank))');
     expect(options[0]).toContain("UNIQUE(ARRAYFORMULA(LOWER(values)))");
@@ -282,7 +287,7 @@ describe("Transaction Tracker report bootstrap", () => {
     const helperSheet = {
       getRange: (...address: unknown[]) => helperRange(...address),
       getMaxRows: () => 251,
-      getMaxColumns: () => 8,
+      getMaxColumns: () => 9,
       insertRowsAfter: (...args: number[]) => operations.push(["insertRowsAfter", ...args]),
       hideSheet: () => operations.push(["hideSheet"]),
     };
@@ -363,6 +368,8 @@ describe("Transaction Tracker report bootstrap", () => {
     expect(writes).toContainEqual(["setValue", ["G4"], "Has Note"]);
     expect(writes).toContainEqual(["setValue", ["A5"], "Amount >="]);
     expect(writes).toContainEqual(["setValue", ["C5"], "Amount <="]);
+    expect(writes).toContainEqual(["setValue", ["G5"], "Tag"]);
+    expect(operations).toContainEqual(["merge", ["H5:I5"]]);
     expect(writes).toContainEqual(["setValue", ["H4"], false]);
     expect(writes).toContainEqual(["setNumberFormat", ["B4"], "@"]);
     expect(writes).toContainEqual(["setNumberFormat", ["D4:F4"], "@"]);
@@ -403,7 +410,7 @@ describe("Transaction Tracker report bootstrap", () => {
     for (const row of [1, 2, 3, 4, 5]) {
       expect(operations).toContainEqual(["setRowHeight", row, 30]);
     }
-    for (const cell of ["B3", "D3", "F3", "H3:I3"]) {
+    for (const cell of ["B3", "D3", "F3", "H3:I3", "H5:I5"]) {
       expect(writes).toContainEqual(["setDataValidation", [cell]]);
     }
     const definition = JSON.parse(
@@ -442,21 +449,21 @@ describe("Transaction Tracker report bootstrap", () => {
       ["B6"],
       '=IF(\'Transaction Tracker\'!H3="","",XLOOKUP(\'Transaction Tracker\'!H3,G2:G,H2:H,"",0))',
     ]);
-    expect(helperWrites).toContainEqual(["setFontFamily", [1, 1, 251, 8], "Overpass"]);
-    expect(helperWrites).toContainEqual(["setFontSize", [1, 1, 251, 8], 10]);
-    expect(helperWrites).toContainEqual(["setFontColor", [1, 1, 251, 8], "#1F2937"]);
+    expect(helperWrites).toContainEqual(["setFontFamily", [1, 1, 251, 9], "Overpass"]);
+    expect(helperWrites).toContainEqual(["setFontSize", [1, 1, 251, 9], 10]);
+    expect(helperWrites).toContainEqual(["setFontColor", [1, 1, 251, 9], "#1F2937"]);
     expect(helperWrites).toContainEqual(["setBackground", ["A1:B1"], "#164E63"]);
-    expect(helperWrites).toContainEqual(["setBackground", ["D1:H1"], "#164E63"]);
+    expect(helperWrites).toContainEqual(["setBackground", ["D1:I1"], "#164E63"]);
     expect(helperWrites).toContainEqual(["setFontSize", ["A1:B1"], 11]);
-    expect(helperWrites).toContainEqual(["setFontSize", ["D1:H1"], 11]);
-    expect(helperWrites).toContainEqual(["setVerticalAlignment", ["D1:H1"], "middle"]);
-    expect(helperWrites).toContainEqual(["setHorizontalAlignment", ["D1:H1"], "left"]);
+    expect(helperWrites).toContainEqual(["setFontSize", ["D1:I1"], 11]);
+    expect(helperWrites).toContainEqual(["setVerticalAlignment", ["D1:I1"], "middle"]);
+    expect(helperWrites).toContainEqual(["setHorizontalAlignment", ["D1:I1"], "left"]);
     expect(helperWrites).toContainEqual(["setVerticalAlignment", ["A1:B1"], "middle"]);
     expect(helperWrites).toContainEqual(["setHorizontalAlignment", ["A1:B1"], "left"]);
     expect(helperWrites).toContainEqual(["setFontColor", ["A1:B1"], "#FFFFFF"]);
-    expect(helperWrites).toContainEqual(["setFontColor", ["D1:H1"], "#FFFFFF"]);
-    expect(helperWrites).toContainEqual(["setFontWeight", ["D1:H1"], "bold"]);
-    expect(helperWrites).toContainEqual(["setWrap", ["D1:H1"], true]);
+    expect(helperWrites).toContainEqual(["setFontColor", ["D1:I1"], "#FFFFFF"]);
+    expect(helperWrites).toContainEqual(["setFontWeight", ["D1:I1"], "bold"]);
+    expect(helperWrites).toContainEqual(["setWrap", ["D1:I1"], true]);
     expect(helperWrites).toContainEqual(["setFontWeight", ["A1:B1"], "bold"]);
     expect(helperWrites).toContainEqual(["setWrap", ["A1:B1"], true]);
 

@@ -27,15 +27,15 @@ Use the available space next to the amount bounds on row 5 of the current report
 | ----- | ------------------------------------------- |
 | A1:I4 | Existing title and criteria                 |
 | A5:D5 | Existing Amount >= and Amount <= controls   |
-| E5    | Tag label                                   |
-| F5:I5 | Merged Tag dropdown, selection stored in F5 |
+| G5    | Tag label                                   |
+| H5:I5 | Merged Tag dropdown, selection stored in H5 |
 | A6:I6 | Existing help text                          |
 | A7:I7 | Existing nine result headers                |
 | A8:I  | Results or message                          |
 
-Apply the existing label style to E5 and green input style to F5:I5. Keep row 5 at its current height with middle vertical alignment. Format the dropdown as plain text to preserve tag spelling, including numeric-looking values. The selection starts blank.
+Apply the existing label style to G5 and green input style to H5:I5. Keep row 5 at its current height with middle vertical alignment. Format the dropdown as plain text to preserve tag spelling, including numeric-looking values. The selection starts blank.
 
-Use a native range-backed dropdown, following the existing Group and Institution controls. Build the validation with `requireValueInRange` referencing the open-ended range I2:I on Calc:Transaction Tracker. Show the dropdown and reject entries outside the list. The owner can clear F5 to remove the criterion. The range reference allows the options to grow as tags are added. [Apps Script data validation builder](https://developers.google.com/apps-script/reference/spreadsheet/data-validation-builder)
+Use a native range-backed dropdown, following the existing Group and Institution controls. Build the validation with `requireValueInRange` referencing the open-ended range I2:I on Calc:Transaction Tracker. Show the dropdown and reject entries outside the list. The owner can clear H5 to remove the criterion. The range reference allows the options to grow as tags are added. [Apps Script data validation builder](https://developers.google.com/apps-script/reference/spreadsheet/data-validation-builder)
 
 If source edits remove a selected value from the available choices, leave the response to Sheets' ordinary data validation behavior and the owner.
 
@@ -97,7 +97,7 @@ Date order and custom date values retained with Time range blank continue to hav
 
 Extend the existing native result array formula at A8, installed by `TransactionTrackerReportBootstrap.ts`. The formula continues to read the helper readiness state and only performs the result calculations in the ready branch.
 
-Read the selected tag from F5 and normalize it to lowercase once. The current formula already binds the mapped Tags column. Add that column to the aligned `MAP` inputs used to calculate the combined row selection mask. Each row must have a populated Date and satisfy every active criterion, including Tag. Blank Tag contributes true for every row.
+Read the selected tag from H5 and normalize it to lowercase once. The current formula already binds the mapped Tags column. Add that column to the aligned `MAP` inputs used to calculate the combined row selection mask. Each row must have a populated Date and satisfy every active criterion, including Tag. Blank Tag contributes true for every row.
 
 For an active Tag, one way to implement the whole-value comparison without building a separate array for every transaction is to frame the source text with commas on both ends, then replace each comma and its adjacent ordinary spaces with a single comma using the fixed regular expression ` *, *`. This normalization is equivalent to splitting and trimming the individual tags for the membership check. The first and last tag now have the same boundaries as every other tag. Use the lowercase comparison text and check for the selected tag surrounded by commas. For example, `seafood, food ,home` becomes `,seafood,food,home,` for comparison.
 
@@ -117,7 +117,7 @@ An empty tag list is a normal condition. Report feedback continues to distinguis
 
 ## Decisions for human review
 
-The issue and owner establish comma separation, space trimming, exact tag membership, a local calculation sheet choice list and integration with all existing criteria. Approval is needed for the proposed case-insensitive tag identity, first encountered display spelling, alphabetical choice order, ignoring empty segments, treatment of commas as unconditional delimiters, preserving internal spaces, and the E5/F5:I5 and I1:I layout. Case-sensitive identity would preserve separate options for case variants at the cost of a longer choice list and different behavior from the existing Group and Institution controls. The proposed rules favor consistency with those controls.
+The issue and owner establish comma separation, space trimming, exact tag membership, a local calculation sheet choice list and integration with all existing criteria. The owner specified the G5/H5:I5 layout. Approval is needed for the proposed case-insensitive tag identity, first encountered display spelling, alphabetical choice order, ignoring empty segments, treatment of commas as unconditional delimiters, preserving internal spaces, and the I1:I calculation sheet layout. Case-sensitive identity would preserve separate options for case variants at the cost of a longer choice list and different behavior from the existing Group and Institution controls. The proposed rules favor consistency with those controls.
 
 Using native formulas follows the existing live Transaction Tracker approach and keeps parsing local to the report. The option formula must handle the variable number of tags on each transaction and has an intermediate array whose size grows with tagged rows and their tag counts. Its performance and formula behavior need confirmation with representative ledger data. A separate Apps Script report calculation or reusable tag function adds another calculation path without an established cross-report requirement.
 
