@@ -1,7 +1,7 @@
 {
   "$schema": "../schema/workbook-manifest.schema.json",
   "formatVersion": 1,
-  "revision": "initial-25",
+  "revision": "initial-26",
   "presentation": {
     "fontFamily": "Overpass",
     "fontSize": 10,
@@ -31,6 +31,7 @@
   "tabOrder": [
     "balances",
     "transactions",
+    "transaction-tracker",
     "balance-history",
     "reconciliation-history",
     "accounts",
@@ -51,5 +52,5 @@
     "csv-imports",
     "settings"
   ],
-  "reportDefinitions": ["balances"]
+  "reportDefinitions": ["balances", "transaction-tracker"]
 }

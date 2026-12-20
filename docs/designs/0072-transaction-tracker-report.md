@@ -28,7 +28,7 @@ The owner has selected live native Sheets formulas as the report's calculation a
 
 ## Report layout and interaction
 
-Use one visible tab named **Transaction Tracker** with logical report ID `transaction-tracker`. Place it after **Balances** in the initial workbook order so the reporting tabs sit together.
+Use one visible tab named **Transaction Tracker** with logical report ID `transaction-tracker`. Place **Transaction Tracker** immediately after **Transactions**, so the report sits beside the ledger it uses.
 
 | Range | Content                                                                        |
 | ----- | ------------------------------------------------------------------------------ |
@@ -136,7 +136,7 @@ The remaining filter behavior, selectable values and any supporting calculation 
 
 ## Validation considerations
 
-Implementation should include colocated Vitest specs for report bootstrap and formula construction according to the repository's test-first convention. Verify that bootstrap registers one visible report, installs the expected criteria, headers, formats and formula, and preserves existing report content on unrelated revisions. Verify mapping references are logical and that no additional source fields, hidden transaction staging sheet or Tab Layout rows are introduced.
+Implementation should include colocated Vitest specs for report bootstrap and formula construction according to the repository's test-first convention. Verify that bootstrap registers one visible report, installs the expected criteria, headers, formats and formula, and preserves existing report content on unrelated revisions. Verify mapping references are logical and that no additional source fields, unnecessary transaction staging sheet or Tab Layout rows are introduced.
 
 Confirm the actual formula in the owner's spreadsheet during the normal implementation validation workflow, because Vitest does not execute the Google Sheets formula engine. Use representative transactions and test the following behavior.
 
