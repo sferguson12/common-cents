@@ -650,7 +650,12 @@ describe("manual transaction entry", () => {
 describe("manual transaction menu", () => {
   it("adds the transaction dialog to the Common Cents menu", async () => {
     vi.resetModules();
-    const menu = { addItem: vi.fn(() => menu), addToUi: vi.fn() };
+    const menu = {
+      addItem: vi.fn(() => menu),
+      addSeparator: vi.fn(() => menu),
+      addSubMenu: vi.fn(() => menu),
+      addToUi: vi.fn(),
+    };
     const createMenu = vi.fn(() => menu);
     const onOpenSource = readFileSync(
       new URL("./SpreadsheetBootstrap.ts", import.meta.url),
@@ -660,10 +665,9 @@ describe("manual transaction menu", () => {
     runInContext(transformSync(onOpenSource, { loader: "ts", target: "es2020" }).code, globals);
     (globals as { onOpen: () => void }).onOpen();
 
-    expect(menu.addItem).toHaveBeenCalledWith("Add Transaction…", "showManualTransactionDialog");
     expect(menu.addItem).toHaveBeenCalledWith(
-      "Match Transactions…",
-      "showTransactionMatchingDialog",
+      "Add Manual Transaction",
+      "showManualTransactionDialog",
     );
   });
 });

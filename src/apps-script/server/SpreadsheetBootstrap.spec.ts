@@ -26,30 +26,55 @@ describe("SpreadsheetBootstrap entry points", () => {
     isInitialized = environment.serverGlobals.hasSpreadsheetInitializationRecord_ as () => boolean;
   });
 
-  it("adds the manual account action to the Common Cents menu", () => {
-    const menu = { addItem: vi.fn(() => menu), addToUi: vi.fn() };
-    const createMenu = vi.fn(() => menu);
+  it("groups Common Cents actions into task menus with setup last", () => {
+    const makeMenu = () => {
+      const menu = {
+        addItem: vi.fn(() => menu),
+        addSeparator: vi.fn(() => menu),
+        addSubMenu: vi.fn(() => menu),
+        addToUi: vi.fn(),
+      };
+      return menu;
+    };
+    const menu = makeMenu();
+    const importsMenu = makeMenu();
+    const reviewMenu = makeMenu();
+    const accountsMenu = makeMenu();
+    const menus = new Map([
+      ["Common Cents", menu],
+      ["Imports", importsMenu],
+      ["Review & Reconcile", reviewMenu],
+      ["Accounts", accountsMenu],
+    ]);
+    const createMenu = vi.fn((name: string) => menus.get(name)!);
     serverGlobals.SpreadsheetApp = { getUi: () => ({ createMenu }) };
 
     const onOpen = serverGlobals.onOpen as () => void;
     onOpen();
 
     expect(createMenu).toHaveBeenCalledWith("Common Cents");
-    expect(menu.addItem).toHaveBeenCalledWith("Update Balance…", "showManualBalanceDialog");
-    expect(menu.addItem).toHaveBeenCalledWith("Import Plaid Balances", "importPlaidBalances");
-    expect(menu.addItem).toHaveBeenCalledWith(
-      "Import All Plaid Transactions…",
-      "showPlaidTransactionImportAllDialog",
-    );
-    expect(menu.addItem).toHaveBeenCalledWith("Add Account…", "showAccountCreationDialog");
-    expect(menu.addItem).toHaveBeenCalledWith(
-      "Reconcile Account…",
-      "showAccountReconciliationDialog",
-    );
-    expect(menu.addItem).toHaveBeenCalledWith(
-      "Connect Plaid Institution…",
-      "showPlaidInstitutionConnectionDialog",
-    );
+    expect(menu.addItem.mock.calls).toEqual([
+      ["Add Manual Transaction", "showManualTransactionDialog"],
+      ["Update Manual Balance", "showManualBalanceDialog"],
+      ["Initialize spreadsheet", "showSpreadsheetInitializationDialog"],
+    ]);
+    expect(importsMenu.addItem.mock.calls).toEqual([
+      ["Import CSV", "showCsvImportDialog"],
+      ["Import Plaid Transaction Batch", "showPlaidTransactionImportDialog"],
+      ["Import Plaid Balances", "importPlaidBalances"],
+      ["Import All Plaid Transactions and Balances", "showPlaidTransactionImportAllDialog"],
+    ]);
+    expect(reviewMenu.addItem.mock.calls).toEqual([
+      ["Match Transactions…", "showTransactionMatchingDialog"],
+      ["Reconcile Account", "showAccountReconciliationDialog"],
+    ]);
+    expect(accountsMenu.addItem.mock.calls).toEqual([
+      ["Add Account", "showAccountCreationDialog"],
+      ["Connect Plaid Institution", "showPlaidInstitutionConnectionDialog"],
+      ["Map Plaid Accounts", "showPlaidAccountMappingDialog"],
+    ]);
+    expect(menu.addSubMenu.mock.calls).toEqual([[importsMenu], [reviewMenu], [accountsMenu]]);
+    expect(menu.addSeparator).toHaveBeenCalledTimes(2);
   });
 
   it("opens the Plaid connection dialog without requiring workbook initialization", () => {

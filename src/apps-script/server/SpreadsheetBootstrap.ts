@@ -1,19 +1,31 @@
 // oxlint-disable-next-line no-unused-vars -- Apps Script runs this spreadsheet trigger by name.
 function onOpen(): void {
-  SpreadsheetApp.getUi()
-    .createMenu("Common Cents")
-    .addItem("Update Balance…", "showManualBalanceDialog")
+  const ui = SpreadsheetApp.getUi();
+  const importsMenu = ui
+    .createMenu("Imports")
+    .addItem("Import CSV", "showCsvImportDialog")
+    .addItem("Import Plaid Transaction Batch", "showPlaidTransactionImportDialog")
     .addItem("Import Plaid Balances", "importPlaidBalances")
-    .addItem("Add Transaction…", "showManualTransactionDialog")
+    .addItem("Import All Plaid Transactions and Balances", "showPlaidTransactionImportAllDialog");
+  const reviewMenu = ui
+    .createMenu("Review & Reconcile")
     .addItem("Match Transactions…", "showTransactionMatchingDialog")
-    .addItem("Import CSV…", "showCsvImportDialog")
-    .addItem("Add Account…", "showAccountCreationDialog")
-    .addItem("Reconcile Account…", "showAccountReconciliationDialog")
-    .addItem("Connect Plaid Institution…", "showPlaidInstitutionConnectionDialog")
-    .addItem("Map Plaid Accounts…", "showPlaidAccountMappingDialog")
-    .addItem("Import Plaid Transactions…", "showPlaidTransactionImportDialog")
-    .addItem("Import All Plaid Transactions…", "showPlaidTransactionImportAllDialog")
-    .addItem("Initialize spreadsheet…", "showSpreadsheetInitializationDialog")
+    .addItem("Reconcile Account", "showAccountReconciliationDialog");
+  const accountsMenu = ui
+    .createMenu("Accounts")
+    .addItem("Add Account", "showAccountCreationDialog")
+    .addItem("Connect Plaid Institution", "showPlaidInstitutionConnectionDialog")
+    .addItem("Map Plaid Accounts", "showPlaidAccountMappingDialog");
+
+  ui.createMenu("Common Cents")
+    .addItem("Add Manual Transaction", "showManualTransactionDialog")
+    .addItem("Update Manual Balance", "showManualBalanceDialog")
+    .addSeparator()
+    .addSubMenu(importsMenu)
+    .addSubMenu(reviewMenu)
+    .addSubMenu(accountsMenu)
+    .addSeparator()
+    .addItem("Initialize spreadsheet", "showSpreadsheetInitializationDialog")
     .addToUi();
 }
 
