@@ -275,6 +275,19 @@ function installTransactionTrackerReport_(
     .setVerticalAlignment("middle")
     .setFontColor(definition.presentation.headerTextColor)
     .setFontWeight("bold");
+  const amountRange = reportSheet.getRange(`G${resultStartRow}:G`);
+  reportSheet.setConditionalFormatRules([
+    SpreadsheetApp.newConditionalFormatRule()
+      .whenNumberGreaterThan(0)
+      .setFontColor(definition.presentation.transactionColors.positiveAmountText)
+      .setRanges([amountRange])
+      .build(),
+    SpreadsheetApp.newConditionalFormatRule()
+      .whenNumberLessThan(0)
+      .setFontColor(definition.presentation.transactionColors.negativeAmountText)
+      .setRanges([amountRange])
+      .build(),
+  ]);
   reportSheet.getRange("A7:F8").setHorizontalAlignment("center");
   reportSheet.getRange("G8").setHorizontalAlignment("right");
   reportSheet.getRange("G8").setNumberFormat(TRANSACTION_TRACKER_CURRENCY_FORMAT);

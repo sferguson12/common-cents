@@ -189,6 +189,7 @@ describe("Transaction Tracker report bootstrap", () => {
         writes.push([method, address, ...values]);
       };
       const range = {
+        address,
         setValue: (value: unknown) => {
           write("setValue", value);
           return range;
@@ -253,6 +254,7 @@ describe("Transaction Tracker report bootstrap", () => {
       return range;
     };
     const reportRanges: unknown[][] = [];
+    const conditionalRules: Array<Record<string, unknown>> = [];
     const reportSheet = {
       getRange: (...args: unknown[]) => {
         reportRanges.push(args);
@@ -264,6 +266,8 @@ describe("Transaction Tracker report bootstrap", () => {
       setRowHeight: (row: number, height: number) => operations.push(["setRowHeight", row, height]),
       setFrozenRows: (rows: number) => operations.push(["setFrozenRows", rows]),
       setHiddenGridlines: (hidden: boolean) => operations.push(["setHiddenGridlines", hidden]),
+      setConditionalFormatRules: (rules: unknown[]) =>
+        operations.push(["setConditionalFormatRules", rules]),
     };
     const helperWrites: Array<[string, unknown[], ...unknown[]]> = [];
     const helperRange = (...address: unknown[]) => {
@@ -295,6 +299,32 @@ describe("Transaction Tracker report bootstrap", () => {
       {
         SpreadsheetApp: {
           BandingTheme: { LIGHT_GREY: "LIGHT_GREY" },
+          newConditionalFormatRule: () => {
+            const rule: Record<string, unknown> = {};
+            const builder = {
+              whenNumberGreaterThan: (value: number) => {
+                rule.condition = ["greaterThan", value];
+                return builder;
+              },
+              whenNumberLessThan: (value: number) => {
+                rule.condition = ["lessThan", value];
+                return builder;
+              },
+              setFontColor: (color: string) => {
+                rule.fontColor = color;
+                return builder;
+              },
+              setRanges: (ranges: unknown[]) => {
+                rule.ranges = ranges;
+                return builder;
+              },
+              build: () => {
+                conditionalRules.push(rule);
+                return rule;
+              },
+            };
+            return builder;
+          },
           newDataValidation: () => ({
             requireValueInList: () => validation,
             requireValueInRange: () => validation,
@@ -331,6 +361,10 @@ describe("Transaction Tracker report bootstrap", () => {
           headerBackground: "#164E63",
           headerTextColor: "#FFFFFF",
           rowColors: ["#FFFFFF", "#F1F5F9"],
+          transactionColors: {
+            positiveAmountText: "#15803D",
+            negativeAmountText: "#DC2626",
+          },
         },
       },
       {
@@ -388,6 +422,19 @@ describe("Transaction Tracker report bootstrap", () => {
       expect(writes).toContainEqual(["setNumberFormat", [cell], "$#,##0.00;-$#,##0.00"]);
     }
     expect(writes).toContainEqual(["setBackground", ["A7:I8"], "#164E63"]);
+    expect(conditionalRules).toEqual([
+      {
+        condition: ["greaterThan", 0],
+        fontColor: "#15803D",
+        ranges: [expect.objectContaining({ address: ["G10:G"] })],
+      },
+      {
+        condition: ["lessThan", 0],
+        fontColor: "#DC2626",
+        ranges: [expect.objectContaining({ address: ["G10:G"] })],
+      },
+    ]);
+    expect(reportRanges).toContainEqual(["G10:G"]);
     expect(writes).not.toContainEqual(["setHorizontalAlignment", ["G7"], "right"]);
     expect(writes).toContainEqual(["setHorizontalAlignment", ["G8"], "right"]);
     expect(writes).toContainEqual(["setVerticalAlignment", ["A1:I5"], "middle"]);
@@ -498,6 +545,10 @@ describe("Transaction Tracker report bootstrap", () => {
           headerBackground: "#164E63",
           headerTextColor: "#FFFFFF",
           rowColors: ["#FFFFFF", "#F1F5F9"],
+          transactionColors: {
+            positiveAmountText: "#15803D",
+            negativeAmountText: "#DC2626",
+          },
         },
       },
       {
@@ -531,6 +582,10 @@ describe("Transaction Tracker report bootstrap", () => {
           headerBackground: "#164E63",
           headerTextColor: "#FFFFFF",
           rowColors: ["#FFFFFF", "#F1F5F9"],
+          transactionColors: {
+            positiveAmountText: "#15803D",
+            negativeAmountText: "#DC2626",
+          },
         },
       },
       {

@@ -4,8 +4,13 @@ Holdings for investment accounts - create new epic
 Needs an "Intro/README" tab to indicate what to do next for setup
 Feature toggle for GCP if not using Plaid?
 Create a help file pointing to a persistent repository file and link to it on the menu
-Define other tabs to provision from Tiller (landing page with insights, tag report, balance history by day/month/year, unreconciled transactions by account, paycheck configuration and entry, cash flow projection)
 Define optional tabs to provision
+
+New Tabs:
+
+- Landing page with insights
+- Balance history by day/month/year
+- Cash flow projection
 
 Small:
 Improve visual aesthetics
