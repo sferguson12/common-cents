@@ -1,0 +1,16 @@
+{
+  "id": "transaction-tracker",
+  "name": "Transaction Tracker",
+  "tabColorGroup": "report",
+  "rows": 1004,
+  "columns": 9,
+  "internalSheets": [
+    {
+      "id": "calc-transaction-tracker",
+      "name": "Calc:Transaction Tracker",
+      "tabColorGroup": "internal",
+      "rows": 5,
+      "columns": 2
+    }
+  ]
+}

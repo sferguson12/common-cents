@@ -65,6 +65,7 @@ function runSpreadsheetBootstrap_(
     reportProgress?.("Installing workbook formulas…");
     installFormulas_(definition, plan);
     installBalancesReport_(definition, plan);
+    installTransactionTrackerReport_(definition, plan);
 
     activeOperation = "validation installation";
     reportProgress?.("Applying validation rules…");

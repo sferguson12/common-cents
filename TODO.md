@@ -19,6 +19,9 @@ Balances tab:
 - Balances tab is blank until balances have been imported
 
 Small:
+Improve visual aesthetics
+Make the Type and Opening Balance Date inputs on Map Plaid Accounts narrower
+Default opening balance to zero or ensure it is a required input
 Can we put focus into the first input after a form loads?
 Can we store all durable auth tokens in one secret to save cost?
 Alternate light/dark gray rows? Default light gray background?

@@ -308,6 +308,7 @@ describe("bootstrap Tabs operation", () => {
     expect(configuration.tabOrder).toEqual([
       "balances",
       "transactions",
+      "transaction-tracker",
       "balance-history",
       "reconciliation-history",
       "accounts",
