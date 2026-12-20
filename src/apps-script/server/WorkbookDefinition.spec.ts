@@ -20,6 +20,7 @@ describe("workbook definition reports", () => {
         headerTextColor: "#FFFFFF",
         rowColors: ["#FFFFFF", "#F1F5F9"],
         frozenHeaderRows: 0,
+        frozenColumns: 0,
         bandedRows: false,
       },
       tabOrder: ["balances", "balance-history"],

@@ -4,6 +4,9 @@
     "id": "transactions",
     "name": "Transactions",
     "initialDataRows": 1000,
+    "presentation": {
+      "frozenColumns": 2
+    },
     "columns": [
       {
         "id": "date",

@@ -38,6 +38,7 @@ type WorkbookPresentation = {
   headerTextColor: string;
   rowColors: [string, string];
   frozenHeaderRows: number;
+  frozenColumns: number;
   bandedRows: boolean;
 };
 type WorkbookSettingDefinition = {

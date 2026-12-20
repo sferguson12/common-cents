@@ -13,6 +13,7 @@ const installPresentation = serverGlobals.installPresentation_ as (
       headerTextColor: string;
       rowColors: [string, string];
       frozenHeaderRows: number;
+      frozenColumns: number;
       bandedRows: boolean;
     };
     tabs: Array<{
@@ -61,6 +62,7 @@ describe("bootstrap Presentation operation", () => {
           headerTextColor: "#FFFFFF",
           rowColors: ["#FFFFFF", "#F1F5F9"],
           frozenHeaderRows: 1,
+          frozenColumns: 0,
           bandedRows: false,
         },
         tabs: [
@@ -68,6 +70,7 @@ describe("bootstrap Presentation operation", () => {
             id: "settings",
             initialDataRows: 3,
             columns: [{ horizontalAlignment: "left", widthPixels: 140 }],
+            presentation: { frozenColumns: 2 },
           },
         ],
       },
@@ -75,7 +78,7 @@ describe("bootstrap Presentation operation", () => {
     );
 
     expect(sheet.setFrozenRows).toHaveBeenCalledWith(1);
-    expect(sheet.setFrozenColumns).toHaveBeenCalledWith(0);
+    expect(sheet.setFrozenColumns).toHaveBeenCalledWith(2);
     expect(sheet.setColumnWidth).toHaveBeenCalledWith(1, 140);
     expect(range.setFontFamily).toHaveBeenCalledWith("Overpass");
     expect(range.setFontSize).toHaveBeenCalledWith(11);

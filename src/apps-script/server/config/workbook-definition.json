@@ -11,6 +11,7 @@
     "headerTextColor": "#FFFFFF",
     "rowColors": ["#FFFFFF", "#F1F5F9"],
     "frozenHeaderRows": 1,
+    "frozenColumns": 0,
     "bandedRows": true
   },
   "tabOrder": [

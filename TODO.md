@@ -4,6 +4,7 @@ Needs an "Intro/README" tab to indicate what to do next for setup
 
 Details:
 Balances tab needs some work to clarify what the numbers are
+Top headers - add a blank row above and below and vertically join?
 Balances tab is blank until balances have been imported
 Remove "Common Cents" from variable names and error messages - change to local
 Remove "uncertain" from manual account creation
@@ -13,9 +14,10 @@ Can we store all durable auth tokens in one secret to save cost?
 Alternate light/dark gray rows? Default light gray background?
 Add grayish color for future-dated transactions
 Use named constants for HTTP status codes
-Don't show unmapped accounts in transaction batch list
 Reorganize the main dropdown menu
 Define other tabs to provision from Tiller
 Define optional tabs to provision
-Can we configure a "freeze columns" default after the Description on the Transactions tab?
 Add a transaction during the reconciliation flow?
+
+Test with unmapped accounts:
+Don't show unmapped accounts in transaction batch list
