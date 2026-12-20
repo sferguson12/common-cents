@@ -1,19 +1,20 @@
 Large:
+Paycheck wizard and configuration
 Holdings for investment accounts - create new epic
 Needs an "Intro/README" tab to indicate what to do next for setup
 Feature toggle for GCP if not using Plaid?
 Create a help file pointing to a persistent repository file and link to it on the menu
-Define other tabs to provision from Tiller (landing page with insights, tag report, balance history by day/month/year, unreconciled transactions by account, paycheck configuration and entry, cash flow projection)
 Define optional tabs to provision
 
-Balances tab:
+New Tabs:
 
-- Balances tab needs some work to clarify what the numbers are
-- Top headers - add a blank row above and below and vertically join?
-- Balances tab is blank until balances have been imported
+- Landing page with insights
+- Balance history by day/month/year
+- Cash flow projection
 
 Small:
 Improve visual aesthetics
+Styling on report headers for report tabs
 Should the Account Name and Institution name in the Transactions sheet be array formulas?
 Make the Type and Opening Balance Date inputs on Map Plaid Accounts narrower
 Default opening balance to zero or ensure it is a required input
