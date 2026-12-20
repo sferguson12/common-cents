@@ -2,7 +2,7 @@
   "id": "balances",
   "name": "Balances",
   "tabColorGroup": "report",
-  "rows": 110,
+  "rows": 112,
   "columns": 9,
   "internalSheets": [
     {

@@ -64,30 +64,36 @@ function installBalancesReport_(definition: WorkbookDefinition, plan: WorkbookPl
   const data = "'Calc:Balances'!A2:G";
   const write = (cell: string, value: string) => reportSheet.getRange(cell).setValue(value);
   write("A1", "NET WORTH");
-  reportSheet.getRange("H1").setFormula("=C3-H3");
-  reportSheet.getRange("I1").setFormula("=D3-I3");
-  write("A3", "ASSETS");
-  write("F3", "LIABILITIES");
+  write("H1", "Current");
+  write("I1", "Projected");
+  reportSheet.getRange("H2").setFormula("=C$5-H$5");
+  reportSheet.getRange("I2").setFormula("=D$5-I$5");
+  write("C4", "Current");
+  write("D4", "Projected");
+  write("H4", "Current");
+  write("I4", "Projected");
+  write("A5", "ASSETS");
+  write("F5", "LIABILITIES");
   reportSheet
-    .getRange("C3")
+    .getRange("C5")
     .setFormula("=SUMIF('Calc:Balances'!C2:C,\"Asset\",'Calc:Balances'!F2:F)");
   reportSheet
-    .getRange("D3")
+    .getRange("D5")
     .setFormula("=SUMIF('Calc:Balances'!C2:C,\"Asset\",'Calc:Balances'!G2:G)");
   reportSheet
-    .getRange("H3")
+    .getRange("H5")
     .setFormula("=SUMIF('Calc:Balances'!C2:C,\"Liability\",'Calc:Balances'!F2:F)");
   reportSheet
-    .getRange("I3")
+    .getRange("I5")
     .setFormula("=SUMIF('Calc:Balances'!C2:C,\"Liability\",'Calc:Balances'!G2:G)");
-  reportSheet.getRange("A5").setFormula(groupedBalancePanelFormula_(data, "Asset"));
-  reportSheet.getRange("F5").setFormula(groupedBalancePanelFormula_(data, "Liability"));
-  reportSheet.getRange("H1:I1").setNumberFormat("$#,##0.00;-$#,##0.00");
-  reportSheet.getRange("C3:D3").setNumberFormat("$#,##0.00;-$#,##0.00");
-  reportSheet.getRange("H3:I3").setNumberFormat("$#,##0.00;-$#,##0.00");
-  reportSheet.getRange("C5:D").setNumberFormat("$#,##0.00;-$#,##0.00");
-  reportSheet.getRange("H5:I").setNumberFormat("$#,##0.00;-$#,##0.00");
-  const updatedRanges = [reportSheet.getRange("B5:B"), reportSheet.getRange("G5:G")];
+  reportSheet.getRange("A7").setFormula(groupedBalancePanelFormula_(data, "Asset"));
+  reportSheet.getRange("F7").setFormula(groupedBalancePanelFormula_(data, "Liability"));
+  reportSheet.getRange("H2:I2").setNumberFormat("$#,##0.00;-$#,##0.00");
+  reportSheet.getRange("C5:D5").setNumberFormat("$#,##0.00;-$#,##0.00");
+  reportSheet.getRange("H5:I5").setNumberFormat("$#,##0.00;-$#,##0.00");
+  reportSheet.getRange("C7:D").setNumberFormat("$#,##0.00;-$#,##0.00");
+  reportSheet.getRange("H7:I").setNumberFormat("$#,##0.00;-$#,##0.00");
+  const updatedRanges = [reportSheet.getRange("B7:B"), reportSheet.getRange("G7:G")];
   for (const range of updatedRanges) {
     range.setNumberFormat('[<1]"today";[=1]0" day ago";0" days ago"');
   }
@@ -110,26 +116,29 @@ function installBalancesReport_(definition: WorkbookDefinition, plan: WorkbookPl
     .setFontSize(definition.presentation.fontSize)
     .setFontColor(definition.presentation.textColor);
   reportSheet
-    .getRange("A1:I1")
+    .getRange("A1:I2")
     .setBackground(definition.presentation.accentBackground)
     .setFontSize(11)
     .setVerticalAlignment("middle")
     .setFontColor(definition.presentation.headerTextColor)
     .setFontWeight("bold");
   reportSheet
-    .getRange("A3:D3")
+    .getRange("A4:D5")
     .setBackground(definition.presentation.headerBackground)
     .setFontSize(11)
     .setVerticalAlignment("middle")
     .setFontColor(definition.presentation.headerTextColor)
     .setFontWeight("bold");
   reportSheet
-    .getRange("F3:I3")
+    .getRange("F4:I5")
     .setBackground(definition.presentation.headerBackground)
     .setFontSize(11)
     .setVerticalAlignment("middle")
     .setFontColor(definition.presentation.headerTextColor)
     .setFontWeight("bold");
+  reportSheet.getRange("H1:I1").setHorizontalAlignment("center");
+  reportSheet.getRange("C4:D4").setHorizontalAlignment("center");
+  reportSheet.getRange("H4:I4").setHorizontalAlignment("center");
   calculationSheet
     .getRange(1, 1, calculationSheet.getMaxRows(), calculationSheet.getMaxColumns())
     .setFontFamily(definition.presentation.fontFamily)
@@ -146,18 +155,18 @@ function installBalancesReport_(definition: WorkbookDefinition, plan: WorkbookPl
       .setWrap(true);
   }
   const groupRule = SpreadsheetApp.newConditionalFormatRule()
-    .whenFormulaSatisfied('=AND($A5<>"",$B5="Updated")')
+    .whenFormulaSatisfied('=AND($A7<>"",$B7="Updated")')
     .setBackground(definition.presentation.headerBackground)
     .setFontColor(definition.presentation.headerTextColor)
     .setBold(true)
-    .setRanges([reportSheet.getRange(5, 1, reportSheet.getMaxRows() - 4, 4)])
+    .setRanges([reportSheet.getRange(7, 1, reportSheet.getMaxRows() - 6, 4)])
     .build();
   const liabilityGroupRule = SpreadsheetApp.newConditionalFormatRule()
-    .whenFormulaSatisfied('=AND($F5<>"",$G5="Updated")')
+    .whenFormulaSatisfied('=AND($F7<>"",$G7="Updated")')
     .setBackground(definition.presentation.headerBackground)
     .setFontColor(definition.presentation.headerTextColor)
     .setBold(true)
-    .setRanges([reportSheet.getRange(5, 6, reportSheet.getMaxRows() - 4, 4)])
+    .setRanges([reportSheet.getRange(7, 6, reportSheet.getMaxRows() - 6, 4)])
     .build();
   const staleBalanceRule = SpreadsheetApp.newConditionalFormatRule()
     .whenNumberGreaterThan(5)

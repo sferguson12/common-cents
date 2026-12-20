@@ -80,6 +80,7 @@ describe("Balances report bootstrap formulas", () => {
     const fontWeights: string[] = [];
     const fontSizeWrites: Array<{ range: unknown[]; size: number }> = [];
     const verticalAlignmentWrites: Array<{ range: unknown[]; alignment: string }> = [];
+    const horizontalAlignmentWrites: Array<{ range: unknown[]; alignment: string }> = [];
     const formulaWrites: Array<{ range: unknown[]; formula: string }> = [];
     let currentReportRange: unknown[] = [];
     let wrappedRanges = 0;
@@ -111,7 +112,10 @@ describe("Balances report bootstrap formulas", () => {
         fontSizeWrites.push({ range: currentReportRange, size });
         return reportRange;
       },
-      setHorizontalAlignment: () => reportRange,
+      setHorizontalAlignment: (alignment: string) => {
+        horizontalAlignmentWrites.push({ range: currentReportRange, alignment });
+        return reportRange;
+      },
       setVerticalAlignment: (alignment: string) => {
         verticalAlignmentWrites.push({ range: currentReportRange, alignment });
         return reportRange;
@@ -128,7 +132,7 @@ describe("Balances report bootstrap formulas", () => {
         currentReportRange = args;
         return reportRange;
       },
-      getMaxRows: () => 110,
+      getMaxRows: () => 112,
       getMaxColumns: () => 9,
       setColumnWidth: () => undefined,
       setFrozenRows: (value: number) => frozenRows.push(value),
@@ -187,15 +191,31 @@ describe("Balances report bootstrap formulas", () => {
       },
     );
 
-    expect(reportRanges).not.toContainEqual(["A4:D4"]);
-    expect(reportRanges).not.toContainEqual(["F4:I4"]);
-    expect(reportRanges).toContainEqual(["A3:D3"]);
-    expect(reportRanges).toContainEqual(["F3:I3"]);
+    expect(reportRanges).toContainEqual(["A4:D5"]);
+    expect(reportRanges).toContainEqual(["F4:I5"]);
+    expect(reportRanges).not.toContainEqual(["A3:D3"]);
+    expect(reportRanges).not.toContainEqual(["F3:I3"]);
     expect(reportRanges).not.toContainEqual(["A3:I3"]);
-    expect(reportRanges).toContainEqual(["A5"]);
-    expect(reportRanges).toContainEqual(["F5"]);
-    expect(formulaWrites).toContainEqual({ range: ["H1"], formula: "=C3-H3" });
-    expect(formulaWrites).toContainEqual({ range: ["I1"], formula: "=D3-I3" });
+    expect(reportRanges).toContainEqual(["A7"]);
+    expect(reportRanges).toContainEqual(["F7"]);
+    expect(formulaWrites).toContainEqual({ range: ["H2"], formula: "=C$5-H$5" });
+    expect(formulaWrites).toContainEqual({ range: ["I2"], formula: "=D$5-I$5" });
+    expect(formulaWrites).toContainEqual({
+      range: ["C5"],
+      formula: "=SUMIF('Calc:Balances'!C2:C,\"Asset\",'Calc:Balances'!F2:F)",
+    });
+    expect(formulaWrites).toContainEqual({
+      range: ["D5"],
+      formula: "=SUMIF('Calc:Balances'!C2:C,\"Asset\",'Calc:Balances'!G2:G)",
+    });
+    expect(formulaWrites).toContainEqual({
+      range: ["H5"],
+      formula: "=SUMIF('Calc:Balances'!C2:C,\"Liability\",'Calc:Balances'!F2:F)",
+    });
+    expect(formulaWrites).toContainEqual({
+      range: ["I5"],
+      formula: "=SUMIF('Calc:Balances'!C2:C,\"Liability\",'Calc:Balances'!G2:G)",
+    });
     expect(formulaWrites).not.toContainEqual({ range: ["C1"], formula: "=C3-H3" });
     expect(frozenRows).toEqual([0]);
     expect(hiddenGridlines).toEqual([true]);
@@ -204,21 +224,28 @@ describe("Balances report bootstrap formulas", () => {
     expect(conditionalBoldValues).toEqual([true, true]);
     expect(fontFamilies).toEqual(["Overpass", "Overpass"]);
     expect(fontColors).toContain("#FDFDFD");
-    expect(fontColorWrites).toContainEqual({ range: ["A1:I1"], color: "#FDFDFD" });
-    expect(fontSizeWrites).toContainEqual({ range: ["A1:I1"], size: 11 });
-    expect(fontSizeWrites).toContainEqual({ range: ["A3:D3"], size: 11 });
-    expect(fontSizeWrites).toContainEqual({ range: ["F3:I3"], size: 11 });
+    expect(fontColorWrites).toContainEqual({ range: ["A1:I2"], color: "#FDFDFD" });
+    expect(fontSizeWrites).toContainEqual({ range: ["A1:I2"], size: 11 });
+    expect(fontSizeWrites).toContainEqual({ range: ["A4:D5"], size: 11 });
+    expect(fontSizeWrites).toContainEqual({ range: ["F4:I5"], size: 11 });
     expect(fontSizeWrites).toContainEqual({ range: ["A1:G1"], size: 11 });
     expect(fontSizeWrites).toContainEqual({ range: ["J1:K1"], size: 11 });
-    expect(verticalAlignmentWrites).toContainEqual({ range: ["A1:I1"], alignment: "middle" });
-    expect(verticalAlignmentWrites).toContainEqual({ range: ["A3:D3"], alignment: "middle" });
-    expect(verticalAlignmentWrites).toContainEqual({ range: ["F3:I3"], alignment: "middle" });
+    expect(verticalAlignmentWrites).toContainEqual({ range: ["A1:I2"], alignment: "middle" });
+    expect(verticalAlignmentWrites).toContainEqual({ range: ["A4:D5"], alignment: "middle" });
+    expect(verticalAlignmentWrites).toContainEqual({ range: ["F4:I5"], alignment: "middle" });
+    expect(horizontalAlignmentWrites).toContainEqual({ range: ["H1:I1"], alignment: "center" });
+    expect(horizontalAlignmentWrites).toContainEqual({ range: ["C4:D4"], alignment: "center" });
+    expect(horizontalAlignmentWrites).toContainEqual({ range: ["H4:I4"], alignment: "center" });
     expect(verticalAlignmentWrites).toContainEqual({ range: ["A1:G1"], alignment: "middle" });
     expect(verticalAlignmentWrites).toContainEqual({ range: ["J1:K1"], alignment: "middle" });
     expect(backgrounds).toContain("#164E63");
     expect(backgrounds).toContain("#14532D");
-    expect(reportRanges).toContainEqual(["B5:B"]);
-    expect(reportRanges).toContainEqual(["G5:G"]);
+    expect(reportRanges).toContainEqual(["B7:B"]);
+    expect(reportRanges).toContainEqual(["G7:G"]);
+    expect(source).toContain('=AND($A7<>"",$B7="Updated")');
+    expect(source).toContain('=AND($F7<>"",$G7="Updated")');
+    expect(reportRanges).toContainEqual([7, 1, 106, 4]);
+    expect(reportRanges).toContainEqual([7, 6, 106, 4]);
     expect(source).toContain(".whenNumberGreaterThan(5)");
     expect(source).toContain('[<1]"today";[=1]0" day ago";0" days ago"');
     expect(fontWeights).toContain("bold");
