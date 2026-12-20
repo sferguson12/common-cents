@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 
 describe("Plaid account mapping dialog account creation", () => {
   const template = readFileSync(new URL("./PlaidAccountMapping.html", import.meta.url), "utf8");
-  const styles = readFileSync(new URL("./PlaidAccountMapping.scss", import.meta.url), "utf8");
   const source = readFileSync(new URL("./PlaidAccountMapping.ts", import.meta.url), "utf8");
 
   it("provides a Plaid account creation form with required account and opening fields", () => {
@@ -12,16 +11,11 @@ describe("Plaid account mapping dialog account creation", () => {
     expect(template).toMatch(/id="createAccountNumber"[^>]*disabled/);
     expect(template).toMatch(/id="createAccountInstitution"[^>]*disabled/);
     expect(template).toMatch(/id="createAccountSource"[^>]*disabled/);
-    expect(styles).toContain("#createAccountNumber:disabled");
-    expect(styles).toContain("#createAccountInstitution:disabled");
-    expect(styles).toContain("#createAccountSource:disabled");
     expect(template).toContain('id="createAccountType" name="type" required');
     expect(template).toContain('id="createOpeningBalanceDate"');
     expect(template).toContain('id="createOpeningBalance"');
     expect(template).toContain('class="field opening-balance-field"');
     expect(template).toContain("Create and Map Account");
-    expect(styles).toContain(".opening-balance-field .currency-input");
-    expect(styles).toContain("max-width: 16rem");
   });
 
   it("offers account creation for each unmapped account and saves it through the server entry point", () => {

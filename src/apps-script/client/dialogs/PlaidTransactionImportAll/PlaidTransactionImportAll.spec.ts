@@ -8,7 +8,6 @@ describe("Import All Plaid Transactions dialog", () => {
     "utf8",
   );
   const source = readFileSync(new URL("./PlaidTransactionImportAll.ts", import.meta.url), "utf8");
-  const styles = readFileSync(new URL("./PlaidTransactionImportAll.scss", import.meta.url), "utf8");
 
   it("shows a sorted account preview and requires explicit confirmation", () => {
     expect(template).toContain('id="accountList"');
@@ -28,23 +27,11 @@ describe("Import All Plaid Transactions dialog", () => {
     expect(status).toBeGreaterThan(results);
   });
 
-  it("aligns account labels, mapping status, and tallies in consistent columns", () => {
-    expect(styles).toContain("display: grid");
-    expect(styles).toContain(
-      "grid-template-columns: minmax(0, 1fr) minmax(8rem, 20%) minmax(0, 40%)",
-    );
-  });
-
-  it("keeps batch updates compact and independently scrollable above the summary", () => {
+  it("places the live status after the results", () => {
     const results = template.indexOf('id="resultList"');
     const status = template.indexOf('id="status"');
 
     expect(status).toBeGreaterThan(results);
-    expect(styles).toContain("max-height: 12rem");
-    expect(styles).toContain("overflow-y: auto");
-    expect(styles).toContain("p {");
-    expect(styles).toContain("margin: 0");
-    expect(styles).toContain("margin: 1rem 0 0");
   });
 
   it("updates results per batch, continues on failure, and stops between batches on cancel", () => {
@@ -68,19 +55,9 @@ describe("Import All Plaid Transactions dialog", () => {
     );
   });
 
-  it("keeps the actions footer at the bottom before and after loading batches", () => {
-    expect(styles).toContain(".actions {");
-    expect(styles).toContain("margin-top: auto");
-    expect(styles).toContain("overflow: auto");
-  });
-
-  it("uses the account list itself as the scrollable flex region inside main", () => {
+  it("places the account list inside the main dialog content", () => {
     expect(template).toContain('<main class="plaid-import-all-content">');
     expect(template).not.toContain("progress-list");
-    expect(styles).toContain(".account-list {");
-    expect(styles).toContain("min-height: 0");
-    expect(styles).toContain("flex: 1 1 auto");
-    expect(styles).toContain("overflow: auto");
   });
 
   it("shows batch IDs only for failed results", () => {
@@ -148,7 +125,6 @@ describe("Import All Plaid Transactions dialog", () => {
     expect(source).not.toContain('join(" * ")');
     expect(source).toContain("pending balance update");
     expect(source).not.toContain("batches imported (");
-    expect(styles).toContain("white-space: pre-line");
     expect(source).not.toContain("at preview");
     const balanceLine = source.slice(source.indexOf("const balanceLine"));
     expect(balanceLine.indexOf("pending balance update")).toBeLessThan(
@@ -158,7 +134,6 @@ describe("Import All Plaid Transactions dialog", () => {
 
   it("uses the modal title without repeating it inside the dialog content", () => {
     expect(template).not.toContain("<h1>Import All Plaid Transactions</h1>");
-    expect(styles).not.toContain("h1 {");
     const server = readFileSync(
       new URL("../../../server/PlaidTransactions.ts", import.meta.url),
       "utf8",

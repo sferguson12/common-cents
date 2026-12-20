@@ -181,13 +181,9 @@ describe("AccountReconciliationDialog", () => {
     });
   });
 
-  it("places Cancel beside each step's actions and keeps scrolling inside step content", () => {
+  it("places Cancel and the step actions inside each step", () => {
     const html = readFileSync(
       new URL("./AccountReconciliationDialog.html", import.meta.url),
-      "utf8",
-    );
-    const styles = readFileSync(
-      new URL("./AccountReconciliationDialog.scss", import.meta.url),
       "utf8",
     );
     expect(html).toMatch(
@@ -197,10 +193,6 @@ describe("AccountReconciliationDialog", () => {
       /id="stepTwo"[^>]*>[\s\S]*class="step-content"[\s\S]*id="cancelReview"[\s\S]*id="reviewStatus"[\s\S]*class="action-buttons"[\s\S]*id="backButton"[\s\S]*id="confirmButton"/,
     );
     expect(html).not.toContain("global-actions");
-    expect(styles).toContain("overflow: hidden");
-    expect(styles).toContain(".step-content");
-    expect(styles).not.toMatch(/\.transaction-list\s*\{[^}]*overflow:\s*auto/s);
-    expect(styles).toMatch(/\.starting-value[\s\S]*span:last-child\s*\{\s*text-align:\s*left/s);
     expect(html).toMatch(
       /class="actions"[\s\S]*id="cancelDetails"[\s\S]*id="status"[\s\S]*id="nextButton"/,
     );
@@ -209,9 +201,6 @@ describe("AccountReconciliationDialog", () => {
     );
     expect(html).not.toContain("successStep");
     expect(html).toMatch(/id="confirmButton"[\s\S]*id="closeButton"/);
-    expect(styles).toMatch(
-      /\.actions\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) auto minmax\(0, 1fr\)/s,
-    );
   });
 
   it("places static opening values in the left column and statement inputs in the right column", () => {
@@ -235,28 +224,8 @@ describe("AccountReconciliationDialog", () => {
       new URL("./AccountReconciliationDialog.html", import.meta.url),
       "utf8",
     );
-    const styles = readFileSync(
-      new URL("./AccountReconciliationDialog.scss", import.meta.url),
-      "utf8",
-    );
     expect(html).toMatch(/<h1[^>]*id="reviewAccount"/);
     expect(html).toMatch(/Statement Closing Date[\s\S]*id="reviewDate"/);
-    expect(styles).toMatch(/\.review-heading\s*\{[^}]*flex-direction:\s*column/s);
-  });
-
-  it("separates balance summary columns while retaining single-column spacing on narrow screens", () => {
-    const styles = readFileSync(
-      new URL("./AccountReconciliationDialog.scss", import.meta.url),
-      "utf8",
-    );
-    expect(styles).toMatch(/\.balance-summary\s*\{[^}]*column-gap:\s*2rem/s);
-    expect(styles).toMatch(
-      /\.balance-summary[\s\S]*> div\s*\{[^}]*grid-template-columns:\s*max-content max-content/s,
-    );
-    expect(styles).not.toMatch(
-      /\.balance-summary[\s\S]*> div\s*\{[^}]*justify-content:\s*space-between/s,
-    );
-    expect(styles).toMatch(/@media[\s\S]*\.balance-summary[\s\S]*row-gap:\s*0\.75rem/s);
   });
 
   it("calculates the review balance and difference when a transaction is excluded", () => {

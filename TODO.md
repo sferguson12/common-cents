@@ -1,19 +1,26 @@
 Large:
 Holdings for investment accounts - create new epic
 Needs an "Intro/README" tab to indicate what to do next for setup
-Uncategorized transaction tab/report?
 Feature toggle for GCP if not using Plaid?
 Create a help file pointing to a persistent repository file and link to it on the menu
-Define other tabs to provision from Tiller (landing page with insights, tag report, balance history by day/month/year, unreconciled transactions by account, paycheck configuration and entry, cash flow projection, transaction tracker for searching -- combine with account register?)
+Define other tabs to provision from Tiller (landing page with insights, tag report, balance history by day/month/year, unreconciled transactions by account, paycheck configuration and entry, cash flow projection)
 Define optional tabs to provision
+
+Transaction tracker
+
+- Define groups for categories
+- Uncategorized transactions
+- Unreconciled transactions
+- Other transaction tracker and account register settings
+
+Balances tab:
+
+- Balances tab needs some work to clarify what the numbers are
+- Top headers - add a blank row above and below and vertically join?
+- Balances tab is blank until balances have been imported
 
 Small:
 Can we put focus into the first input after a form loads?
 Can we store all durable auth tokens in one secret to save cost?
 Alternate light/dark gray rows? Default light gray background?
 Add a transaction during the reconciliation flow?
-
-Balances tab:
-Balances tab needs some work to clarify what the numbers are
-Top headers - add a blank row above and below and vertically join?
-Balances tab is blank until balances have been imported
