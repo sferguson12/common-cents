@@ -20,6 +20,7 @@ Balances tab:
 
 Small:
 Improve visual aesthetics
+Should the Account Name and Institution name in the Transactions sheet be array formulas?
 Make the Type and Opening Balance Date inputs on Map Plaid Accounts narrower
 Default opening balance to zero or ensure it is a required input
 Can we put focus into the first input after a form loads?
