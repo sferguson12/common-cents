@@ -4,13 +4,12 @@ import { transformSync } from "esbuild";
 import { describe, expect, it, vi } from "vitest";
 import { HttpStatus } from "../../cloud-run/shared/http-status.js";
 
-const smokeSource = readFileSync(new URL("./PrivateApiSmokeTest.ts", import.meta.url), "utf8");
 const httpStatusSource = readFileSync(new URL("./shared/HttpStatus.ts", import.meta.url), "utf8");
 const connectionSource = readFileSync(
   new URL("./PlaidInstitutionConnection.ts", import.meta.url),
   "utf8",
 );
-const script = [httpStatusSource, smokeSource, connectionSource]
+const script = [httpStatusSource, connectionSource]
   .map((source) => transformSync(source, { loader: "ts", target: "es2020" }).code)
   .join("\n");
 

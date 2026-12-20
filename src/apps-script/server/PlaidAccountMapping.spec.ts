@@ -4,7 +4,6 @@ import { transformSync } from "esbuild";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { HttpStatus } from "../../cloud-run/shared/http-status.js";
 
-const smokeSource = readFileSync(new URL("./PrivateApiSmokeTest.ts", import.meta.url), "utf8");
 const httpStatusSource = readFileSync(new URL("./shared/HttpStatus.ts", import.meta.url), "utf8");
 const spreadsheetValuesSource = readFileSync(
   new URL("./shared/SpreadsheetValues.ts", import.meta.url),
@@ -21,7 +20,6 @@ const textValidationSource = readFileSync(
 const mappingSource = readFileSync(new URL("./PlaidAccountMapping.ts", import.meta.url), "utf8");
 const script = [
   httpStatusSource,
-  smokeSource,
   spreadsheetValuesSource,
   textValidationSource,
   connectionSource,

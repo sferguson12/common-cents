@@ -1,16 +1,10 @@
 import { http, type Response } from "@google-cloud/functions-framework";
-import { handlePrivateApiRequest as handleHelloRequest } from "./hello";
 import { handlePrivateApiRequest as handlePlaidApiRequest } from "./private-api";
 import { createPrivateApiRuntime } from "./google-services";
 
 const runtime = createPrivateApiRuntime();
 
 http("privateApi", async (request, response) => {
-  if (request.path === "/hello") {
-    const result = handleHelloRequest(request.method ?? "", request.path);
-    send(response, result.statusCode, result.headers, result.body);
-    return;
-  }
   const result = await handlePlaidApiRequest(
     {
       method: request.method ?? "",

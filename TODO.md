@@ -11,7 +11,6 @@ Add grayish color for future-dated transactions
 Define other tabs to provision from Tiller
 Define optional tabs to provision
 Add a transaction during the reconciliation flow?
-Remove hello function
 
 Test with unmapped accounts:
 Don't show unmapped accounts in transaction batch list

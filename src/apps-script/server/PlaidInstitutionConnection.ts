@@ -8,6 +8,7 @@ type PlaidConnectionStatus =
     }
   | { status: "check_error"; message: string };
 
+const PRIVATE_API_ORIGIN_PROPERTY = "PRIVATE_API_ORIGIN";
 const PLAID_CONNECTION_API_PATH = "/plaid/link-sessions";
 const PLAID_CONNECTION_CHECK_ERROR = "Could not check the connection. Try again.";
 
@@ -154,4 +155,10 @@ function parsePlaidConnectionStatus_(body: string): PlaidConnectionStatus | null
 
 function isPlaidConnectionObject_(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function isPrivateApiOrigin_(value: string | null): value is string {
+  return (
+    value !== null && /^https:\/\/(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+run\.app$/i.test(value)
+  );
 }
