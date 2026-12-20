@@ -36,7 +36,7 @@ Report-specific setup is kept in its own bootstrap function. For Balances, `inst
 
 ## Balances as the example
 
-The visible **Balances** sheet contains the Net Worth row and separate Assets and Liabilities panels. Its report formulas read the calculation sheet through ordinary references because those helper ranges have a fixed layout. The Net Worth values sit at the far right of the green bar. The panels use columns A:D and F:I, leaving E as the center gap. Each group heading includes its subtotal; account rows stay together, with a spacer after each group. The visible sheet uses the workbook font and color scheme, hides gridlines, leaves blank rows between major headings and group sections, and has no frozen rows or columns beyond the report layout.
+The visible **Balances** sheet contains a two-row Net Worth summary and separate two-row Assets and Liabilities panels. Row 1 shows the Net Worth label and the centered Current and Projected labels; row 2 shows the computed values at the far right of the green bar. Rows 4 and 5 show the centered Current and Projected labels above the class totals. The panels use columns A:D and F:I, leaving E as the center gap. Account groups begin at row 7. Each group heading includes its subtotal; account rows stay together, with a spacer after each group. The visible sheet uses the workbook font and color scheme, hides gridlines, leaves blank rows between major headings and group sections, and has no frozen rows or columns beyond the report layout.
 
 The hidden **Calc:Balances** sheet contains two calculation areas:
 
