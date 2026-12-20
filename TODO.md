@@ -10,14 +10,11 @@ New Tabs:
 
 - Landing page with insights
 - Balance history by day/month/year
-- Cash flow projection
 
 Small:
 Improve visual aesthetics
 Styling on report headers for report tabs
 Should the Account Name and Institution name in the Transactions sheet be array formulas?
-Make the Type and Opening Balance Date inputs on Map Plaid Accounts narrower
-Default opening balance to zero or ensure it is a required input
 Can we put focus into the first input after a form loads?
 Can we store all durable auth tokens in one secret to save cost?
 Alternate light/dark gray rows? Default light gray background?
