@@ -17,6 +17,7 @@ The existing report already calculates the effective date boundaries on its hidd
 - Place the Total Amount label and currency value in the Amount column above its header. Use the workbook's usual header styling, including its header font color.
 - The existing [report](0072-transaction-tracker-report.md), [category and account filters](0073-transaction-tracker-category-account-filters.md), [description, note and amount filters](0074-transaction-tracker-description-note-amount-filters.md), and [tag filter](0075-transaction-tracker-tag-filter.md) establish the combined selection criteria, inclusive date boundaries, and one result row per matching transaction. Dates are native Sheets dates. Amounts are signed numbers in dollars.
 - The report's effective date range comes from the criteria. All dates, or a blank Time range when another criterion is active, means unrestricted dates. The existing criteria state distinguishes inactive criteria, invalid criteria and a valid search.
+- In a follow-up to #79, the owner requested the existing red and green Amount formatting on the Transaction Tracker result column.
 
 The layout and summary behavior below are proposed for approval.
 
@@ -48,6 +49,8 @@ Use the existing workbook header background and header text color from the prese
 
 Freeze rows 1–9 so the controls, summary and result headers remain visible while scrolling. Move result banding to A9:I and the date and currency formats to A10:A and G10:G respectively. Keep the two summary rows at ordinary header height and retain the existing column order and widths. [Apps Script Range reference](https://developers.google.com/apps-script/reference/spreadsheet/range) · [Apps Script Sheet reference](https://developers.google.com/apps-script/reference/spreadsheet/sheet)
 
+Apply the Transactions tab's Amount color convention to the open-ended result range G10:G. Conditional formatting lets Sheets set the text color according to each cell's value as the report results change. Positive amounts use `presentation.transactionColors.positiveAmountText` (green), negative amounts use `presentation.transactionColors.negativeAmountText` (red), and zero and blank amounts retain the normal report text color. Use two rules with strict numeric comparisons against zero (`whenNumberGreaterThan(0)` and `whenNumberLessThan(0)`). The Total Amount value in G8 retains its header text color. [Apps Script ConditionalFormatRuleBuilder reference](https://developers.google.com/apps-script/reference/spreadsheet/conditional-format-rule-builder)
+
 ## Summary calculations
 
 The report's native array formula (a formula that fills a rectangular range with its results) moves from A8 to A10. It continues to read source columns through the logical mappings in **Tab Layout**, combine all active criteria and return matching transactions in the selected date order. Each result has one populated Date and its signed Amount. When there are no results to display, the existing formula returns a single row with its message in Description and empty Date and Amount cells.
@@ -78,6 +81,8 @@ For instance, if three transactions on the same date have amounts of -$20.00, $5
 
 Extend `TransactionTrackerReportBootstrap.ts` to install the two summary rows, their formulas and presentation when creating the visible report. Update the fixed header row count from seven to nine. Derive the help row from its own position (row 6), since it now sits three rows above the result headers. Derive the result formula, banding, aggregate column references, numeric formats, frozen rows and capacity calculation from the new result positions.
 
+Install the two Amount conditional formatting rules during creation of the visible report, using the result start row and the workbook's configured colors. This follows the existing creation lifecycle.
+
 Update `config/reports/transaction-tracker-definition.json` to 5,009 rows. Preserve the existing rule that the report has space for the larger of 5,000 result rows or the allocated Transactions data rows, plus the nine rows above results. The existing helper sheet layout and effective date formulas suffice. Advance the workbook revision in `config/workbook-definition.json`.
 
 Follow the [existing report bootstrap lifecycle](../reporting-tabs.md#updating-an-installed-report). Bootstrap sets up a newly created visible report. During development the owner can recreate both report sheets through the established bootstrap workflow. A workbook revision change alone does not install a new layout on an existing report. Bootstrap service failures follow the existing failure reporting.
@@ -90,11 +95,15 @@ The proposed layout uses two additional frozen rows to retain the summary direct
 
 Reading the displayed result columns keeps one matching calculation for both the list and its aggregates. A separate formula that recalculates the source criteria and sums the ledger would repeat the matching logic and increase the work required each time the criteria change. The chosen design adds only two open-ended column aggregates and does not increase the helper sheet's size.
 
-No material requirements questions remain open. The proposed layout, date and count wording, and empty-state behavior require human approval. Formula behavior and presentation in the deployed workbook need validation during implementation.
+The proposed result Amount colors reuse the workbook palette and the existing conditional formatting mechanism so the signs of the individual results are recognizable as the report recalculates. The summary total remains part of the header styling.
+
+No material requirements questions remain open. The proposed layout, date and count wording, empty-state behavior and result Amount formatting require human approval. Formula behavior and presentation in the deployed workbook need validation during implementation.
 
 ## Validation considerations
 
 Follow the repository's test-first convention for TypeScript changes. Extend the colocated bootstrap and formula construction tests to cover the summary ranges and merges, formulas' effective date and state references, count and sum of the correct open-ended output ranges, currency formatting and header text color, new help and result positions, date formatting, banding, frozen rows, default and enlarged result capacity, and the existing creation-only lifecycle. Verify that the existing selection and result formula still uses the same fields, matching rules and sort order. Run the full test suite after implementation.
+
+Cover installation of both Amount conditional formatting rules, their strict sign comparisons, the configured text colors and the result-only G10:G range.
 
 Verify the native formulas and presentation in Google Sheets.
 
@@ -102,3 +111,4 @@ Verify the native formulas and presentation in Google Sheets.
 - Change the existing report criteria and underlying transaction data, including Tag. Confirm both aggregates track the result rows, including a transition from many matches to one, to no matches, and back to many. Include duplicate dates, zero amounts, and mixed positive and negative amounts, and confirm the signs, currency symbol and decimal display.
 - Check the inactive and invalid criteria states, a valid search with an empty ledger, and ordinary no-match behavior. Confirm that the range label, count and total follow the summary-state table. Verify that result errors appear in the count and total.
 - Confirm the summary layout, header styling, frozen rows and vertical alignment of the total above Amount, with the existing controls and result fields accessible. Confirm totals and counts remain correct when changing sort order and after adding result grid rows.
+- Confirm positive and negative result amounts use the configured green and red text colors, including after the result set changes and the grid expands. Verify the default text color for zero amounts and the header text color for the total.
