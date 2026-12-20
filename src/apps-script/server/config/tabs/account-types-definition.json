@@ -4,6 +4,7 @@
     "id": "account-types",
     "name": "Account Types",
     "initialDataRows": 50,
+    "tabColorGroup": "reference",
     "columns": [
       {
         "id": "type",

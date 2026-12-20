@@ -4,6 +4,7 @@
     "id": "accounts",
     "name": "Accounts",
     "initialDataRows": 50,
+    "tabColorGroup": "reference",
     "columns": [
       {
         "id": "name",

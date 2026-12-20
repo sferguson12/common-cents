@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { makeSpreadsheetBootstrapEngineEnvironment } from "../shared/testing/testHarness";
 
@@ -19,6 +20,7 @@ const ensureTab = serverGlobals.ensureTab_ as (
     id: string;
     name: string;
     initialDataRows: number;
+    tabColorGroup?: "report" | "activity" | "reference" | "configuration" | "internal";
     columns: Array<{ id: string; header: string }>;
   },
   plan: {
@@ -30,6 +32,7 @@ const ensureTab = serverGlobals.ensureTab_ as (
     getSheetByName: (name: string) => ReturnType<typeof makeSheet> | null;
     insertSheet: (name: string) => ReturnType<typeof makeSheet>;
   },
+  tabColors: Record<"report" | "activity" | "reference" | "configuration" | "internal", string>,
 ) => ReturnType<typeof makeSheet>;
 const ensureReportSheets = serverGlobals.ensureReportSheets_ as (
   report: {
@@ -37,7 +40,14 @@ const ensureReportSheets = serverGlobals.ensureReportSheets_ as (
     name: string;
     rows: number;
     columns: number;
-    internalSheets: Array<{ id: string; name: string; rows: number; columns: number }>;
+    tabColorGroup?: "report" | "activity" | "reference" | "configuration" | "internal";
+    internalSheets: Array<{
+      id: string;
+      name: string;
+      rows: number;
+      columns: number;
+      tabColorGroup?: "report" | "activity" | "reference" | "configuration" | "internal";
+    }>;
   },
   plan: {
     sheets: Record<string, ReturnType<typeof makeSheet> | null>;
@@ -47,7 +57,15 @@ const ensureReportSheets = serverGlobals.ensureReportSheets_ as (
     getSheetByName: (name: string) => ReturnType<typeof makeSheet> | null;
     insertSheet: (name: string) => ReturnType<typeof makeSheet>;
   },
+  tabColors: Record<"report" | "activity" | "reference" | "configuration" | "internal", string>,
 ) => void;
+const tabColors = {
+  report: "#166534",
+  activity: "#2563EB",
+  reference: "#B45309",
+  configuration: "#64748B",
+  internal: "#9CA3AF",
+};
 
 function makeSheet(initialRows: number, columns: number) {
   let rows = initialRows;
@@ -66,6 +84,7 @@ function makeSheet(initialRows: number, columns: number) {
     deleteColumns: vi.fn(),
     getRange: vi.fn(() => headerRange),
     hideSheet: vi.fn(),
+    setTabColor: vi.fn(),
   };
 }
 
@@ -85,10 +104,20 @@ describe("bootstrap Tabs operation", () => {
         name: "Balances",
         rows: 100,
         columns: 9,
-        internalSheets: [{ id: "calc-balances", name: "Calc:Balances", rows: 51, columns: 11 }],
+        tabColorGroup: "report",
+        internalSheets: [
+          {
+            id: "calc-balances",
+            name: "Calc:Balances",
+            rows: 51,
+            columns: 11,
+            tabColorGroup: "internal",
+          },
+        ],
       },
       plan,
       spreadsheet,
+      tabColors,
     );
 
     expect(spreadsheet.insertSheet.mock.calls).toEqual([["Balances"], ["Calc:Balances"]]);
@@ -98,6 +127,8 @@ describe("bootstrap Tabs operation", () => {
     expect(report.deleteColumns).toHaveBeenCalledWith(10, 17);
     expect(calculation.deleteColumns).toHaveBeenCalledWith(12, 15);
     expect(calculation.hideSheet).toHaveBeenCalledOnce();
+    expect(report.setTabColor).toHaveBeenCalledWith("#166534");
+    expect(calculation.setTabColor).toHaveBeenCalledWith("#9CA3AF");
   });
 
   it("leaves an existing report sheet unchanged", () => {
@@ -108,6 +139,7 @@ describe("bootstrap Tabs operation", () => {
       { id: "balances", name: "Balances", rows: 110, columns: 9, internalSheets: [] },
       plan,
       { getSheetByName: vi.fn(() => null), insertSheet: vi.fn() },
+      tabColors,
     );
 
     expect(report.deleteColumns).not.toHaveBeenCalled();
@@ -136,6 +168,7 @@ describe("bootstrap Tabs operation", () => {
       },
       plan,
       spreadsheet,
+      tabColors,
     );
 
     expect(spreadsheet.getSheetByName.mock.calls).toEqual([["Balances"], ["Calc:Balances"]]);
@@ -159,14 +192,17 @@ describe("bootstrap Tabs operation", () => {
         id: "accounts",
         name: "Accounts",
         initialDataRows: 50,
+        tabColorGroup: "reference",
         columns: [{ id: "name", header: "Name" }],
       },
       plan,
       spreadsheet,
+      tabColors,
     );
 
     expect(sheet.deleteRows).toHaveBeenCalledWith(52, 949);
     expect(sheet.getMaxRows()).toBe(51);
+    expect(sheet.setTabColor).toHaveBeenCalledWith("#B45309");
   });
 
   it("reuses a named table sheet when bootstrap state has been cleared", () => {
@@ -186,6 +222,7 @@ describe("bootstrap Tabs operation", () => {
       },
       plan,
       spreadsheet,
+      tabColors,
     );
 
     expect(result).toBe(sheet);
@@ -217,6 +254,7 @@ describe("bootstrap Tabs operation", () => {
       },
       plan,
       spreadsheet,
+      tabColors,
     );
 
     expect(result).toBe(sheet);
@@ -238,6 +276,7 @@ describe("bootstrap Tabs operation", () => {
       },
       plan,
       { getSheetByName: vi.fn(() => null), insertSheet: vi.fn() },
+      tabColors,
     );
 
     expect(sheet.getMaxRows()).toBe(20);
@@ -260,6 +299,24 @@ describe("bootstrap Tabs operation", () => {
     expect(second.activate).toHaveBeenCalledOnce();
     expect(spreadsheet.moveActiveSheet.mock.calls).toEqual([[1], [2]]);
     expect(spreadsheet.setActiveSheet).toHaveBeenCalledWith(first);
+  });
+
+  it("defines the proposed workbook tab order", () => {
+    const configuration = JSON.parse(
+      readFileSync(new URL("../config/workbook-definition.json", import.meta.url), "utf8"),
+    ) as { tabOrder: string[] };
+    expect(configuration.tabOrder).toEqual([
+      "balances",
+      "transactions",
+      "balance-history",
+      "reconciliation-history",
+      "accounts",
+      "account-types",
+      "categories",
+      "csv-imports",
+      "settings",
+      "tab-layout",
+    ]);
   });
 
   it("hides tabs configured as hidden", () => {

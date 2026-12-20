@@ -12,16 +12,23 @@
     "rowColors": ["#FFFFFF", "#F1F5F9"],
     "frozenHeaderRows": 1,
     "frozenColumns": 0,
-    "bandedRows": true
+    "bandedRows": true,
+    "tabColors": {
+      "report": "#166534",
+      "activity": "#2563EB",
+      "reference": "#B45309",
+      "configuration": "#64748B",
+      "internal": "#9CA3AF"
+    }
   },
   "tabOrder": [
+    "balances",
     "transactions",
-    "categories",
-    "accounts",
-    "account-types",
     "balance-history",
     "reconciliation-history",
-    "balances",
+    "accounts",
+    "account-types",
+    "categories",
     "csv-imports",
     "settings",
     "tab-layout"

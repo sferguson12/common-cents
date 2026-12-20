@@ -5,6 +5,7 @@
     "name": "Tab Layout",
     "initialDataRows": 500,
     "hidden": true,
+    "tabColorGroup": "internal",
     "columns": [
       {
         "id": "tab",

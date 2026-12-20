@@ -15,6 +15,7 @@ const installPresentation = serverGlobals.installPresentation_ as (
       frozenHeaderRows: number;
       frozenColumns: number;
       bandedRows: boolean;
+      tabColors: Record<string, string>;
     };
     tabs: Array<{
       id: string;
@@ -64,6 +65,13 @@ describe("bootstrap Presentation operation", () => {
           frozenHeaderRows: 1,
           frozenColumns: 0,
           bandedRows: false,
+          tabColors: {
+            report: "#166534",
+            activity: "#2563EB",
+            reference: "#B45309",
+            configuration: "#64748B",
+            internal: "#9CA3AF",
+          },
         },
         tabs: [
           {

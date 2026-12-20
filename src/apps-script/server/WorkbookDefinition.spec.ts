@@ -22,16 +22,40 @@ describe("workbook definition reports", () => {
         frozenHeaderRows: 0,
         frozenColumns: 0,
         bandedRows: false,
+        tabColors: {
+          report: "#166534",
+          activity: "#2563EB",
+          reference: "#B45309",
+          configuration: "#64748B",
+          internal: "#9CA3AF",
+        },
       },
       tabOrder: ["balances", "balance-history"],
-      tabs: [{ id: "balance-history", name: "Balance History", initialDataRows: 10, columns: [] }],
+      tabs: [
+        {
+          id: "balance-history",
+          name: "Balance History",
+          initialDataRows: 10,
+          tabColorGroup: "activity",
+          columns: [],
+        },
+      ],
       reports: [
         {
           id: "balances",
           name: "Balances",
           rows: 100,
           columns: 9,
-          internalSheets: [{ id: "calc-balances", name: "Calc:Balances", rows: 51, columns: 11 }],
+          tabColorGroup: "report",
+          internalSheets: [
+            {
+              id: "calc-balances",
+              name: "Calc:Balances",
+              rows: 51,
+              columns: 11,
+              tabColorGroup: "internal",
+            },
+          ],
         },
       ],
       settings: [],

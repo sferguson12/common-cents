@@ -4,6 +4,7 @@
     "id": "settings",
     "name": "Settings",
     "initialDataRows": 50,
+    "tabColorGroup": "configuration",
     "columns": [
       {
         "id": "setting",

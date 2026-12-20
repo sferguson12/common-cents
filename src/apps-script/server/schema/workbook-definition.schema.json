@@ -74,7 +74,8 @@
         "rowColors",
         "frozenHeaderRows",
         "frozenColumns",
-        "bandedRows"
+        "bandedRows",
+        "tabColors"
       ],
       "properties": {
         "fontFamily": {
@@ -115,6 +116,18 @@
         },
         "bandedRows": {
           "type": "boolean"
+        },
+        "tabColors": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["report", "activity", "reference", "configuration", "internal"],
+          "properties": {
+            "report": { "$ref": "#/$defs/color" },
+            "activity": { "$ref": "#/$defs/color" },
+            "reference": { "$ref": "#/$defs/color" },
+            "configuration": { "$ref": "#/$defs/color" },
+            "internal": { "$ref": "#/$defs/color" }
+          }
         }
       }
     },
@@ -141,6 +154,9 @@
         },
         "hidden": {
           "type": "boolean"
+        },
+        "tabColorGroup": {
+          "enum": ["report", "activity", "reference", "configuration", "internal"]
         },
         "columns": {
           "type": "array",
@@ -203,6 +219,9 @@
         "name": { "type": "string", "minLength": 1 },
         "rows": { "type": "integer", "minimum": 1 },
         "columns": { "type": "integer", "minimum": 1 },
+        "tabColorGroup": {
+          "enum": ["report", "activity", "reference", "configuration", "internal"]
+        },
         "internalSheets": {
           "type": "array",
           "items": { "$ref": "#/$defs/internalSheet" }
@@ -217,7 +236,10 @@
         "id": { "type": "string", "minLength": 1 },
         "name": { "type": "string", "minLength": 1 },
         "rows": { "type": "integer", "minimum": 1 },
-        "columns": { "type": "integer", "minimum": 1 }
+        "columns": { "type": "integer", "minimum": 1 },
+        "tabColorGroup": {
+          "enum": ["report", "activity", "reference", "configuration", "internal"]
+        }
       }
     },
     "presentationOverride": {

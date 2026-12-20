@@ -4,6 +4,7 @@
     "id": "categories",
     "name": "Categories",
     "initialDataRows": 250,
+    "tabColorGroup": "reference",
     "columns": [
       {
         "id": "category",

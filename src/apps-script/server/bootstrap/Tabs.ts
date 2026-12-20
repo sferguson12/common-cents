@@ -18,12 +18,17 @@ function ensureTab_(
   tab: WorkbookTabDefinition,
   plan: WorkbookPlan,
   spreadsheet: GoogleAppsScript.Spreadsheet.Spreadsheet,
+  tabColors: WorkbookTabColors,
 ): GoogleAppsScript.Spreadsheet.Sheet {
   let sheet = plan.sheets[tab.id];
-  if (sheet) return sheet;
+  if (sheet) {
+    if (tab.tabColorGroup) sheet.setTabColor(tabColors[tab.tabColorGroup]);
+    return sheet;
+  }
 
   sheet = spreadsheet.getSheetByName(tab.name);
   if (sheet) {
+    if (tab.tabColorGroup) sheet.setTabColor(tabColors[tab.tabColorGroup]);
     plan.sheets[tab.id] = sheet;
     return sheet;
   }
@@ -33,6 +38,7 @@ function ensureTab_(
   if (extraColumns > 0) sheet.deleteColumns(tab.columns.length + 1, extraColumns);
   plan.sheets[tab.id] = sheet;
   plan.createdTabs.push(tab.id);
+  if (tab.tabColorGroup) sheet.setTabColor(tabColors[tab.tabColorGroup]);
   ensureInitialGrid_(sheet, tab.initialDataRows + 1, tab.columns.length);
   const headers = tab.columns.map((column) => literalValue_(column.header));
   sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
@@ -44,16 +50,28 @@ function ensureReportSheets_(
   report: WorkbookReportDefinition,
   plan: WorkbookPlan,
   spreadsheet: GoogleAppsScript.Spreadsheet.Spreadsheet,
+  tabColors: WorkbookTabColors,
 ): void {
   for (const internal of [
-    { id: report.id, name: report.name, rows: report.rows, columns: report.columns, hidden: false },
+    {
+      id: report.id,
+      name: report.name,
+      rows: report.rows,
+      columns: report.columns,
+      hidden: false,
+      tabColorGroup: report.tabColorGroup,
+    },
     ...report.internalSheets.map((sheet) => ({ ...sheet, hidden: true })),
   ]) {
     let sheet = plan.sheets[internal.id];
-    if (sheet) continue;
+    if (sheet) {
+      if (internal.tabColorGroup) sheet.setTabColor(tabColors[internal.tabColorGroup]);
+      continue;
+    }
 
     sheet = spreadsheet.getSheetByName(internal.name);
     if (sheet) {
+      if (internal.tabColorGroup) sheet.setTabColor(tabColors[internal.tabColorGroup]);
       plan.sheets[internal.id] = sheet;
       continue;
     }
@@ -61,6 +79,7 @@ function ensureReportSheets_(
     sheet = spreadsheet.insertSheet(internal.name);
     plan.sheets[internal.id] = sheet;
     plan.createdTabs.push(internal.id);
+    if (internal.tabColorGroup) sheet.setTabColor(tabColors[internal.tabColorGroup]);
     const extraColumns = sheet.getMaxColumns() - internal.columns;
     if (extraColumns > 0) sheet.deleteColumns(internal.columns + 1, extraColumns);
     ensureInitialGrid_(sheet, internal.rows, internal.columns);

@@ -6,12 +6,15 @@ type WorkbookColumnDefinition = {
   widthPixels: number;
   horizontalAlignment: "left" | "center" | "right";
 };
+type WorkbookTabColorGroup = "report" | "activity" | "reference" | "configuration" | "internal";
+type WorkbookTabColors = Record<WorkbookTabColorGroup, string>;
 type WorkbookTabDefinition = {
   id: string;
   name: string;
   initialDataRows: number;
   columns: WorkbookColumnDefinition[];
   hidden?: boolean;
+  tabColorGroup?: WorkbookTabColorGroup;
   hiddenColumns?: string[];
   seedRows?: Array<{ key: string; values: Record<string, string | number | boolean | null> }>;
   presentation?: Partial<WorkbookPresentation>;
@@ -21,6 +24,7 @@ type WorkbookReportDefinition = {
   name: string;
   rows: number;
   columns: number;
+  tabColorGroup?: WorkbookTabColorGroup;
   internalSheets: WorkbookInternalSheetDefinition[];
 };
 type WorkbookInternalSheetDefinition = {
@@ -28,6 +32,7 @@ type WorkbookInternalSheetDefinition = {
   name: string;
   rows: number;
   columns: number;
+  tabColorGroup?: WorkbookTabColorGroup;
 };
 type WorkbookPresentation = {
   fontFamily: string;
@@ -40,6 +45,7 @@ type WorkbookPresentation = {
   frozenHeaderRows: number;
   frozenColumns: number;
   bandedRows: boolean;
+  tabColors: WorkbookTabColors;
 };
 type WorkbookSettingDefinition = {
   name: string;
