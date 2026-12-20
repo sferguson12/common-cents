@@ -29,6 +29,13 @@ describe("workbook definition reports", () => {
           configuration: "#64748B",
           internal: "#9CA3AF",
         },
+        transactionColors: {
+          futureDatedText: "#94A3B8",
+          positiveAmountText: "#15803D",
+          negativeAmountText: "#DC2626",
+          missingCategoryBackground: "#F4CCCC",
+        },
+        transactionConditionalFormattingRows: 100,
       },
       tabOrder: ["balances", "balance-history"],
       tabs: [

@@ -46,6 +46,13 @@ type WorkbookPresentation = {
   frozenColumns: number;
   bandedRows: boolean;
   tabColors: WorkbookTabColors;
+  transactionColors: {
+    futureDatedText: string;
+    positiveAmountText: string;
+    negativeAmountText: string;
+    missingCategoryBackground: string;
+  };
+  transactionConditionalFormattingRows: number;
 };
 type WorkbookSettingDefinition = {
   name: string;

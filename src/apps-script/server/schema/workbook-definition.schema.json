@@ -75,7 +75,8 @@
         "frozenHeaderRows",
         "frozenColumns",
         "bandedRows",
-        "tabColors"
+        "tabColors",
+        "transactionColors"
       ],
       "properties": {
         "fontFamily": {
@@ -128,6 +129,26 @@
             "configuration": { "$ref": "#/$defs/color" },
             "internal": { "$ref": "#/$defs/color" }
           }
+        },
+        "transactionColors": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "futureDatedText",
+            "positiveAmountText",
+            "negativeAmountText",
+            "missingCategoryBackground"
+          ],
+          "properties": {
+            "futureDatedText": { "$ref": "#/$defs/color" },
+            "positiveAmountText": { "$ref": "#/$defs/color" },
+            "negativeAmountText": { "$ref": "#/$defs/color" },
+            "missingCategoryBackground": { "$ref": "#/$defs/color" }
+          }
+        },
+        "transactionConditionalFormattingRows": {
+          "type": "integer",
+          "minimum": 1
         }
       }
     },
