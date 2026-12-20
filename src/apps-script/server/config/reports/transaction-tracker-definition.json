@@ -2,7 +2,7 @@
   "id": "transaction-tracker",
   "name": "Transaction Tracker",
   "tabColorGroup": "report",
-  "rows": 5005,
+  "rows": 5007,
   "columns": 9,
   "internalSheets": [
     {
