@@ -1,6 +1,7 @@
 import type { PlaidAccountSnapshot } from "../shared/plaid-client";
 import type { LinkFailureReason, LinkTaskSession } from "../shared/link-session";
 import { PlaidExchangeRejectedError } from "../shared/plaid-errors";
+import { HttpStatus } from "../shared/http-status.js";
 
 export type LinkTaskPayload = { sessionRef: string; temporarySecretName: string };
 
@@ -25,7 +26,10 @@ export type LinkCompletionDependencies = {
 };
 
 export type LinkCompletionResponse = {
-  statusCode: 204 | 400 | 503;
+  statusCode:
+    | typeof HttpStatus.NoContent
+    | typeof HttpStatus.BadRequest
+    | typeof HttpStatus.ServiceUnavailable;
   body: string;
 };
 
@@ -52,7 +56,7 @@ export async function handleLinkCompletionTask(
   transactionSyncTaskUrl: string,
 ): Promise<LinkCompletionResponse> {
   if (!Number.isInteger(request.retryCount) || request.retryCount < 0) {
-    return response(400, "Invalid task.");
+    return response(HttpStatus.BadRequest, "Invalid task.");
   }
 
   let session: LinkTaskSession | null;
@@ -62,21 +66,22 @@ export async function handleLinkCompletionTask(
     return retryOrFail(request.body.sessionRef, request.retryCount, dependencies);
   }
 
-  if (session === null || session.plaidSessionId === null) return response(204, "");
+  if (session === null || session.plaidSessionId === null)
+    return response(HttpStatus.NoContent, "");
   const expectedTemporarySecret = temporarySecretName(
     dependencies.projectId,
     dependencies.linkSecretPrefix,
     session.plaidSessionId,
   );
   if (request.body.temporarySecretName !== expectedTemporarySecret) {
-    return response(400, "Invalid task.");
+    return response(HttpStatus.BadRequest, "Invalid task.");
   }
-  if (dependencies.now() >= session.expiresAtMs) return response(204, "");
+  if (dependencies.now() >= session.expiresAtMs) return response(HttpStatus.NoContent, "");
 
   if (session.status === "succeeded") {
     return cleanupTemporarySecret(request.body.temporarySecretName, dependencies);
   }
-  if (session.status !== "processing") return response(204, "");
+  if (session.status !== "processing") return response(HttpStatus.NoContent, "");
 
   try {
     let itemId: string;
@@ -85,36 +90,36 @@ export async function handleLinkCompletionTask(
       itemId = session.itemId;
       if (!(await itemRecordIsCompatible(itemId, dependencies))) {
         await dependencies.markFailure(request.body.sessionRef, "processing_failed");
-        return response(204, "");
+        return response(HttpStatus.NoContent, "");
       }
       try {
         const storedAccessToken = await dependencies.readItemAccessToken(itemId);
         if (storedAccessToken === null) {
-          return response(503, "Processing is temporarily unavailable.");
+          return response(HttpStatus.ServiceUnavailable, "Processing is temporarily unavailable.");
         }
         accessToken = storedAccessToken;
       } catch {
-        return response(503, "Processing is temporarily unavailable.");
+        return response(HttpStatus.ServiceUnavailable, "Processing is temporarily unavailable.");
       }
     } else {
       let publicToken: string;
       try {
         publicToken = await dependencies.readTemporaryToken(request.body.temporarySecretName);
       } catch {
-        return response(503, "Processing is temporarily unavailable.");
+        return response(HttpStatus.ServiceUnavailable, "Processing is temporarily unavailable.");
       }
       const exchanged = await dependencies.exchangePublicToken(publicToken);
       itemId = exchanged.itemId;
       accessToken = exchanged.accessToken;
       if (!(await itemRecordIsCompatible(itemId, dependencies))) {
         await dependencies.markFailure(request.body.sessionRef, "processing_failed");
-        return response(204, "");
+        return response(HttpStatus.NoContent, "");
       }
       await dependencies.checkpointItemId(request.body.sessionRef, itemId);
       try {
         await dependencies.writeItemAccessToken(itemId, exchanged.accessToken);
       } catch {
-        return response(503, "Processing is temporarily unavailable.");
+        return response(HttpStatus.ServiceUnavailable, "Processing is temporarily unavailable.");
       }
     }
     const snapshot = await dependencies.getAccountSnapshot(accessToken);
@@ -127,7 +132,7 @@ export async function handleLinkCompletionTask(
     const completion = await dependencies.completeSession(request.body.sessionRef, itemId);
     if (completion === "conflict") {
       await dependencies.markFailure(request.body.sessionRef, "processing_failed");
-      return response(204, "");
+      return response(HttpStatus.NoContent, "");
     }
     return cleanupTemporarySecret(request.body.temporarySecretName, dependencies);
   } catch (error) {
@@ -159,9 +164,9 @@ async function cleanupTemporarySecret(
 ): Promise<LinkCompletionResponse> {
   try {
     await dependencies.deleteTemporarySecret(secretName);
-    return response(204, "");
+    return response(HttpStatus.NoContent, "");
   } catch {
-    return response(503, "Temporary cleanup is unavailable.");
+    return response(HttpStatus.ServiceUnavailable, "Temporary cleanup is unavailable.");
   }
 }
 
@@ -170,7 +175,8 @@ async function retryOrFail(
   retryCount: number,
   dependencies: LinkCompletionDependencies,
 ): Promise<LinkCompletionResponse> {
-  if (retryCount < 2) return response(503, "Processing is temporarily unavailable.");
+  if (retryCount < 2)
+    return response(HttpStatus.ServiceUnavailable, "Processing is temporarily unavailable.");
   return recordFailure(sessionRef, "processing_failed", dependencies);
 }
 
@@ -181,9 +187,9 @@ async function recordFailure(
 ): Promise<LinkCompletionResponse> {
   try {
     await dependencies.markFailure(sessionRef, reason);
-    return response(204, "");
+    return response(HttpStatus.NoContent, "");
   } catch {
-    return response(503, "Processing is temporarily unavailable.");
+    return response(HttpStatus.ServiceUnavailable, "Processing is temporarily unavailable.");
   }
 }
 

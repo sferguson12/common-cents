@@ -1,4 +1,5 @@
 import { status as grpcStatus } from "@grpc/grpc-js";
+import { HttpStatus } from "../shared/http-status.js";
 import type { LinkFailureReason, StoredLinkSession } from "../shared/link-session";
 import type { PrivateApiRuntime } from "./link-session-service";
 
@@ -11,7 +12,13 @@ export type PrivateApiRequest = {
 };
 
 export type PrivateApiResponse = {
-  statusCode: 200 | 400 | 404 | 409 | 500 | 503;
+  statusCode:
+    | typeof HttpStatus.Ok
+    | typeof HttpStatus.BadRequest
+    | typeof HttpStatus.NotFound
+    | typeof HttpStatus.Conflict
+    | typeof HttpStatus.InternalServerError
+    | typeof HttpStatus.ServiceUnavailable;
   headers: Record<string, string>;
   body: string;
 };
@@ -32,112 +39,114 @@ export async function handlePrivateApiRequest(
 ): Promise<PrivateApiResponse> {
   if (request.method === "GET" && request.path === balanceBatchesPath) {
     try {
-      return jsonResponse(200, await dependencies.listBalanceBatches());
+      return jsonResponse(HttpStatus.Ok, await dependencies.listBalanceBatches());
     } catch {
-      return jsonResponse(503, { error: "service_unavailable" });
+      return jsonResponse(HttpStatus.ServiceUnavailable, { error: "service_unavailable" });
     }
   }
   if (request.method === "POST" && request.path === acknowledgeBalanceBatchesPath) {
     const batchIds = parseBalanceBatchIds(request.body);
-    if (batchIds === null) return jsonResponse(400, { error: "invalid_request" });
+    if (batchIds === null) return jsonResponse(HttpStatus.BadRequest, { error: "invalid_request" });
     try {
-      return jsonResponse(200, await dependencies.acknowledgeBalanceBatches(batchIds));
+      return jsonResponse(HttpStatus.Ok, await dependencies.acknowledgeBalanceBatches(batchIds));
     } catch (error) {
       if (error instanceof Error && error.name === "BalanceAcknowledgmentIntegrityError")
-        return jsonResponse(409, { error: "balance_acknowledgment_integrity_error" });
+        return jsonResponse(HttpStatus.Conflict, {
+          error: "balance_acknowledgment_integrity_error",
+        });
       if (isTemporaryStorageError(error))
-        return jsonResponse(503, { error: "service_unavailable" });
-      return jsonResponse(500, { error: "internal_error" });
+        return jsonResponse(HttpStatus.ServiceUnavailable, { error: "service_unavailable" });
+      return jsonResponse(HttpStatus.InternalServerError, { error: "internal_error" });
     }
   }
   if (request.method === "GET" && request.path === itemPath) {
     try {
-      return jsonResponse(200, { items: await dependencies.listItems() });
+      return jsonResponse(HttpStatus.Ok, { items: await dependencies.listItems() });
     } catch (error) {
       logFirestoreReadFailure("Item list", error);
-      return jsonResponse(503, { error: "service_unavailable" });
+      return jsonResponse(HttpStatus.ServiceUnavailable, { error: "service_unavailable" });
     }
   }
 
   if (request.method === "POST" && request.path === itemAccountsPath) {
     const itemId = parseItemAccountsRequest(request.body);
-    if (itemId === null) return jsonResponse(400, { error: "invalid_request" });
+    if (itemId === null) return jsonResponse(HttpStatus.BadRequest, { error: "invalid_request" });
     try {
       const accounts = await dependencies.getItemAccounts(itemId);
-      if (accounts === null) return jsonResponse(404, { error: "not_found" });
-      return jsonResponse(200, { accounts });
+      if (accounts === null) return jsonResponse(HttpStatus.NotFound, { error: "not_found" });
+      return jsonResponse(HttpStatus.Ok, { accounts });
     } catch (error) {
       logFirestoreReadFailure("Item accounts", error);
-      return jsonResponse(503, { error: "service_unavailable" });
+      return jsonResponse(HttpStatus.ServiceUnavailable, { error: "service_unavailable" });
     }
   }
 
   if (request.method === "POST" && request.path === transactionBatchesPath) {
     const itemId = parseIds(request.body, ["itemId"]);
-    if (itemId === null) return jsonResponse(400, { error: "invalid_request" });
+    if (itemId === null) return jsonResponse(HttpStatus.BadRequest, { error: "invalid_request" });
     try {
       const result = await dependencies.listTransactionBatches(itemId.itemId);
-      if (result === null) return jsonResponse(404, { error: "not_found" });
-      return jsonResponse(200, result);
+      if (result === null) return jsonResponse(HttpStatus.NotFound, { error: "not_found" });
+      return jsonResponse(HttpStatus.Ok, result);
     } catch {
-      return jsonResponse(503, { error: "service_unavailable" });
+      return jsonResponse(HttpStatus.ServiceUnavailable, { error: "service_unavailable" });
     }
   }
 
   if (request.method === "POST" && request.path === stagedTransactionsPath) {
     const ids = parseIds(request.body, ["itemId", "batchId"]);
-    if (ids === null) return jsonResponse(400, { error: "invalid_request" });
+    if (ids === null) return jsonResponse(HttpStatus.BadRequest, { error: "invalid_request" });
     try {
       const result = await dependencies.getStagedTransactionBatch(ids.itemId, ids.batchId);
-      if (result === null) return jsonResponse(404, { error: "not_found" });
-      return jsonResponse(200, result);
+      if (result === null) return jsonResponse(HttpStatus.NotFound, { error: "not_found" });
+      return jsonResponse(HttpStatus.Ok, result);
     } catch {
-      return jsonResponse(503, { error: "service_unavailable" });
+      return jsonResponse(HttpStatus.ServiceUnavailable, { error: "service_unavailable" });
     }
   }
 
   if (request.method === "POST" && request.path === acknowledgeTransactionsPath) {
     const ids = parseIds(request.body, ["itemId", "batchId"]);
-    if (ids === null) return jsonResponse(400, { error: "invalid_request" });
+    if (ids === null) return jsonResponse(HttpStatus.BadRequest, { error: "invalid_request" });
     try {
       const result = await dependencies.acknowledgeTransactionBatch(ids.itemId, ids.batchId);
-      if (result === null) return jsonResponse(404, { error: "not_found" });
-      return jsonResponse(200, result);
+      if (result === null) return jsonResponse(HttpStatus.NotFound, { error: "not_found" });
+      return jsonResponse(HttpStatus.Ok, result);
     } catch {
-      return jsonResponse(503, { error: "service_unavailable" });
+      return jsonResponse(HttpStatus.ServiceUnavailable, { error: "service_unavailable" });
     }
   }
 
   if (request.method === "POST" && request.path === sessionPath) {
     try {
       const result = await dependencies.createSession();
-      return jsonResponse(200, result);
+      return jsonResponse(HttpStatus.Ok, result);
     } catch {
-      return jsonResponse(503, { error: "service_unavailable" });
+      return jsonResponse(HttpStatus.ServiceUnavailable, { error: "service_unavailable" });
     }
   }
 
   if (request.method === "GET" && request.path.startsWith(`${sessionPath}/`)) {
     const sessionRef = request.path.slice(sessionPath.length + 1);
     if (!/^[0-9a-f]{64}$/.test(sessionRef)) {
-      return jsonResponse(400, { error: "invalid_request" });
+      return jsonResponse(HttpStatus.BadRequest, { error: "invalid_request" });
     }
 
     try {
       const session = await dependencies.getSession(sessionRef);
       if (session === null || dependencies.now() >= session.expiresAtMs) {
-        return jsonResponse(404, { error: "not_found" });
+        return jsonResponse(HttpStatus.NotFound, { error: "not_found" });
       }
-      return jsonResponse(200, toPublicStatus(session, dependencies.now()));
+      return jsonResponse(HttpStatus.Ok, toPublicStatus(session, dependencies.now()));
     } catch {
-      return jsonResponse(503, { error: "service_unavailable" });
+      return jsonResponse(HttpStatus.ServiceUnavailable, { error: "service_unavailable" });
     }
   }
 
   if (request.method === "POST" || request.method === "GET") {
-    return jsonResponse(404, { error: "not_found" });
+    return jsonResponse(HttpStatus.NotFound, { error: "not_found" });
   }
-  return jsonResponse(400, { error: "invalid_request" });
+  return jsonResponse(HttpStatus.BadRequest, { error: "invalid_request" });
 }
 
 function isTemporaryStorageError(error: unknown): boolean {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { HttpStatus } from "../shared/http-status.js";
 import { handlePrivateApiRequest } from "./hello";
 
 describe("private API hello endpoint", () => {
@@ -6,7 +7,7 @@ describe("private API hello endpoint", () => {
     const response = handlePrivateApiRequest("GET", "/hello");
 
     expect(response).toEqual({
-      statusCode: 200,
+      statusCode: HttpStatus.Ok,
       headers: {
         "Content-Type": "text/plain; charset=utf-8",
         "Cache-Control": "no-store",
@@ -20,7 +21,7 @@ describe("private API hello endpoint", () => {
     ["POST", "/hello"],
   ] as const)("returns 404 for %s %s", (method, path) => {
     expect(handlePrivateApiRequest(method, path)).toEqual({
-      statusCode: 404,
+      statusCode: HttpStatus.NotFound,
       headers: {},
       body: "",
     });

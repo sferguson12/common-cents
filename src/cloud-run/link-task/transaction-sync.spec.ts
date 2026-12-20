@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { HttpStatus } from "../shared/http-status.js";
 import { handleTransactionSyncTask, type TransactionSyncDependencies } from "./transaction-sync";
 
 function dependencies(
@@ -63,7 +64,7 @@ describe("transaction sync task", () => {
 
     const response = await handleTransactionSyncTask({ itemId: "item-1" }, deps);
 
-    expect(response.statusCode).toBe(204);
+    expect(response.statusCode).toBe(HttpStatus.NoContent);
     expect(fetchPage).toHaveBeenNthCalledWith(1, "token", null);
     expect(fetchPage).toHaveBeenNthCalledWith(2, "token", "page-1");
     expect(deps.stageAndAdvance).toHaveBeenCalledWith(
@@ -110,7 +111,7 @@ describe("transaction sync task", () => {
 
     const response = await handleTransactionSyncTask({ itemId: "item-1" }, deps);
 
-    expect(response.statusCode).toBe(503);
+    expect(response.statusCode).toBe(HttpStatus.ServiceUnavailable);
     expect(deps.stageAndAdvance).not.toHaveBeenCalled();
     expect(deps.recordSyncError).toHaveBeenCalledWith("item-1", "retryable");
   });
@@ -122,7 +123,7 @@ describe("transaction sync task", () => {
       }),
     });
     const response = await handleTransactionSyncTask({ itemId: "item-1" }, deps);
-    expect(response.statusCode).toBe(204);
+    expect(response.statusCode).toBe(HttpStatus.NoContent);
     expect(deps.recordSyncError).toHaveBeenCalledWith("item-1", "item_login_required");
     expect(deps.stageAndAdvance).not.toHaveBeenCalled();
   });

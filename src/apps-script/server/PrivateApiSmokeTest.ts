@@ -34,7 +34,7 @@ function testPrivateApiHello(): void {
   }
 
   const status = response.getResponseCode();
-  if (status !== 200 || response.getContentText() !== PRIVATE_API_HELLO_BODY) {
+  if (status !== HttpStatus.Ok || response.getContentText() !== PRIVATE_API_HELLO_BODY) {
     throw new Error(`Unexpected response from the private API (HTTP ${status}).`);
   }
 

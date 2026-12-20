@@ -8,10 +8,10 @@ Can we put focus into the first input after a form loads?
 Can we store all durable auth tokens in one secret to save cost?
 Alternate light/dark gray rows? Default light gray background?
 Add grayish color for future-dated transactions
-Use named constants for HTTP status codes
 Define other tabs to provision from Tiller
 Define optional tabs to provision
 Add a transaction during the reconciliation flow?
+Remove hello function
 
 Test with unmapped accounts:
 Don't show unmapped accounts in transaction batch list

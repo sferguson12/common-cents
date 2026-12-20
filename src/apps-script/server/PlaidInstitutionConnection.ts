@@ -36,7 +36,7 @@ function startPlaidInstitutionConnection(): PlaidConnectionStart {
     throw new Error("Could not start a connection. Check setup and try again.");
   }
 
-  if (response.getResponseCode() !== 200) {
+  if (response.getResponseCode() !== HttpStatus.Ok) {
     throw new Error("Could not start a connection. Check setup and try again.");
   }
   const result = parsePlaidConnectionStart_(response.getContentText());
@@ -60,9 +60,9 @@ function getPlaidInstitutionConnectionStatus(sessionRef: string): PlaidConnectio
       validateHttpsCertificates: true,
       muteHttpExceptions: true,
     });
-    if (response.getResponseCode() === 404) return { status: "unconfirmed" };
+    if (response.getResponseCode() === HttpStatus.NotFound) return { status: "unconfirmed" };
     const statusCode = response.getResponseCode();
-    if (statusCode !== 200) {
+    if (statusCode !== HttpStatus.Ok) {
       return {
         status: "check_error",
         message: `Status check failed (HTTP ${statusCode}). Try again.`,

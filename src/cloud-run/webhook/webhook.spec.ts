@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { HttpStatus } from "../shared/http-status.js";
 import {
   handlePlaidWebhookRequest,
   type PlaidLinkEvent,
@@ -44,7 +45,7 @@ describe("Plaid webhook request", () => {
       dependencies,
     );
 
-    expect(response.statusCode).toBe(200);
+    expect(response.statusCode).toBe(HttpStatus.Ok);
     expect(dependencies.verifyRequest).toHaveBeenCalledWith(rawBody, "signed-token");
     expect(dependencies.processLinkEvent).toHaveBeenCalledWith(event);
     expect(dependencies.recordEvent).toHaveBeenCalledWith({
@@ -73,7 +74,7 @@ describe("Plaid webhook request", () => {
       dependencies,
     );
 
-    expect(response.statusCode).toBe(400);
+    expect(response.statusCode).toBe(HttpStatus.BadRequest);
     expect(dependencies.processLinkEvent).not.toHaveBeenCalled();
     expect(dependencies.recordEvent).not.toHaveBeenCalled();
   });
@@ -121,7 +122,7 @@ describe("Plaid webhook request", () => {
       dependencies,
     );
 
-    expect(response.statusCode).toBe(200);
+    expect(response.statusCode).toBe(HttpStatus.Ok);
     expect(dependencies.processLinkEvent).not.toHaveBeenCalled();
     expect(dependencies.enqueueTransactionSync).toHaveBeenCalledWith("item-123");
   });
@@ -140,7 +141,7 @@ describe("Plaid webhook request", () => {
       dependencies,
     );
 
-    expect(response.statusCode).toBe(400);
+    expect(response.statusCode).toBe(HttpStatus.BadRequest);
     expect(dependencies.enqueueTransactionSync).not.toHaveBeenCalled();
   });
 
@@ -155,7 +156,7 @@ describe("Plaid webhook request", () => {
       dependencies,
     );
 
-    expect(response.statusCode).toBe(200);
+    expect(response.statusCode).toBe(HttpStatus.Ok);
     expect(dependencies.processLinkEvent).not.toHaveBeenCalled();
     expect(dependencies.enqueueTransactionSync).not.toHaveBeenCalled();
     expect(dependencies.recordEvent).toHaveBeenCalledWith(
@@ -220,7 +221,7 @@ describe("Plaid webhook request", () => {
       dependencies,
     );
 
-    expect(response.statusCode).toBe(503);
+    expect(response.statusCode).toBe(HttpStatus.ServiceUnavailable);
     expect(response.body).not.toContain("sensitive provider response");
     expect(dependencies.recordEvent).not.toHaveBeenCalled();
   });
@@ -345,7 +346,7 @@ describe("Plaid webhook request", () => {
       },
       dependencies,
     );
-    expect(response.statusCode).toBe(200);
+    expect(response.statusCode).toBe(HttpStatus.Ok);
   });
 
   it("records a verified processing failure as received without a task name", async () => {
@@ -365,7 +366,7 @@ describe("Plaid webhook request", () => {
       },
       dependencies,
     );
-    expect(response.statusCode).toBe(503);
+    expect(response.statusCode).toBe(HttpStatus.ServiceUnavailable);
     expect(dependencies.recordEvent).toHaveBeenCalledWith(
       expect.objectContaining({ status: "received", taskName: null }),
     );

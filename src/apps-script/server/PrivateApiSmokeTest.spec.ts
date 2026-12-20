@@ -2,14 +2,18 @@ import { readFileSync } from "node:fs";
 import { createContext, runInContext } from "node:vm";
 import { transformSync } from "esbuild";
 import { describe, expect, it, vi } from "vitest";
+import { HttpStatus } from "../../cloud-run/shared/http-status.js";
 
 const source = readFileSync(new URL("./PrivateApiSmokeTest.ts", import.meta.url), "utf8");
-const script = transformSync(source, { loader: "ts", target: "es2020" }).code;
+const httpStatusSource = readFileSync(new URL("./shared/HttpStatus.ts", import.meta.url), "utf8");
+const script = [httpStatusSource, source]
+  .map((source) => transformSync(source, { loader: "ts", target: "es2020" }).code)
+  .join("\n");
 
 describe("private API hello smoke test", () => {
   it("accepts a Cloud Run origin without relying on the URL constructor", () => {
     const fetch = vi.fn(() => ({
-      getResponseCode: () => 200,
+      getResponseCode: () => HttpStatus.Ok,
       getContentText: () => "Hello from Common Cents",
     }));
     const context = createContext({

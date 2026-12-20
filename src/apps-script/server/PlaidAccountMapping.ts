@@ -59,7 +59,7 @@ function showPlaidAccountMappingDialog(): void {
 // oxlint-disable-next-line no-unused-vars -- Called from the dialog through google.script.run.
 function getPlaidMappingItems(): PlaidMappingItem[] {
   const response = plaidMappingApiFetch_("GET", "/plaid/items");
-  if (response.getResponseCode() !== 200) {
+  if (response.getResponseCode() !== HttpStatus.Ok) {
     throw new Error("Could not load connected institutions. Try again.");
   }
   return (JSON.parse(response.getContentText()) as { items: PlaidMappingItem[] }).items;
@@ -68,7 +68,7 @@ function getPlaidMappingItems(): PlaidMappingItem[] {
 // oxlint-disable-next-line no-unused-vars -- Called from the dialog through google.script.run.
 function getPlaidMappingAccounts(itemId: string): PlaidMappingAccountsResult {
   const response = plaidMappingApiFetch_("POST", "/plaid/items/accounts", { itemId });
-  if (response.getResponseCode() !== 200) {
+  if (response.getResponseCode() !== HttpStatus.Ok) {
     throw new Error("Could not load the accounts for this institution. Try again.");
   }
   const accounts = (

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { createContext, runInContext } from "node:vm";
 import { transformSync } from "esbuild";
 import { describe, expect, it } from "vitest";
+import { HttpStatus } from "../../cloud-run/shared/http-status.js";
 import { transactionColumnCount } from "./shared/testing/transactionSchema";
 
 const transactionFields = [
@@ -64,6 +65,7 @@ const changes = [
 function loadPlaidFunctions(globals: Record<string, unknown>) {
   const context = createContext(globals);
   for (const file of [
+    "shared/HttpStatus.ts",
     "shared/TextValidation.ts",
     "shared/SpreadsheetValues.ts",
     "shared/TabLayout.ts",
@@ -258,13 +260,16 @@ describe("Plaid transaction batch import", () => {
           requests.push(url);
           if (url.endsWith("/transactions/staged"))
             return {
-              getResponseCode: () => 200,
+              getResponseCode: () => HttpStatus.Ok,
               getContentText: () =>
                 JSON.stringify({ accountId: "plaid-account-id", batchId: "batch-id", changes }),
             };
           if (url.endsWith("/balances/batches"))
-            return { getResponseCode: () => 503, getContentText: () => "{}" };
-          return { getResponseCode: () => 200, getContentText: () => "{}" };
+            return {
+              getResponseCode: () => HttpStatus.ServiceUnavailable,
+              getContentText: () => "{}",
+            };
+          return { getResponseCode: () => HttpStatus.Ok, getContentText: () => "{}" };
         },
         () => "uuid",
       ),
@@ -293,13 +298,13 @@ describe("Plaid transaction batch import", () => {
         (url) => {
           if (url.endsWith("/plaid/items"))
             return {
-              getResponseCode: () => 200,
+              getResponseCode: () => HttpStatus.Ok,
               getContentText: () =>
                 JSON.stringify({ items: [{ itemId: "item-id", institutionName: "Bank" }] }),
             };
           if (url.endsWith("/plaid/transactions/batches"))
             return {
-              getResponseCode: () => 200,
+              getResponseCode: () => HttpStatus.Ok,
               getContentText: () =>
                 JSON.stringify({
                   batches: [
@@ -313,7 +318,7 @@ describe("Plaid transaction batch import", () => {
             };
           if (url.endsWith("/plaid/balances/batches"))
             return {
-              getResponseCode: () => 200,
+              getResponseCode: () => HttpStatus.Ok,
               getContentText: () =>
                 JSON.stringify({
                   batches: [
@@ -340,13 +345,13 @@ describe("Plaid transaction batch import", () => {
             };
           if (url.endsWith("/plaid/items/accounts"))
             return {
-              getResponseCode: () => 200,
+              getResponseCode: () => HttpStatus.Ok,
               getContentText: () =>
                 JSON.stringify({
                   accounts: [{ accountId: "plaid-account-only", name: "Savings", mask: "9876" }],
                 }),
             };
-          return { getResponseCode: () => 404, getContentText: () => "{}" };
+          return { getResponseCode: () => HttpStatus.NotFound, getContentText: () => "{}" };
         },
         () => "uuid",
       ),
@@ -382,13 +387,13 @@ describe("Plaid transaction batch import", () => {
         (url) => {
           if (url.endsWith("/plaid/items"))
             return {
-              getResponseCode: () => 200,
+              getResponseCode: () => HttpStatus.Ok,
               getContentText: () =>
                 JSON.stringify({ items: [{ itemId: "item-id", institutionName: "Bank" }] }),
             };
           if (url.endsWith("/plaid/transactions/batches"))
             return {
-              getResponseCode: () => 200,
+              getResponseCode: () => HttpStatus.Ok,
               getContentText: () =>
                 JSON.stringify({
                   batches: [
@@ -402,11 +407,11 @@ describe("Plaid transaction batch import", () => {
             };
           if (url.endsWith("/plaid/balances/batches"))
             return {
-              getResponseCode: () => 200,
+              getResponseCode: () => HttpStatus.Ok,
               getContentText: () => JSON.stringify({ batches: [] }),
             };
           if (url.endsWith("/plaid/items/accounts")) throw new Error("labels unavailable");
-          return { getResponseCode: () => 200, getContentText: () => "{}" };
+          return { getResponseCode: () => HttpStatus.Ok, getContentText: () => "{}" };
         },
         () => "uuid",
       ),
@@ -434,7 +439,7 @@ describe("Plaid transaction batch import", () => {
       testGlobals(
         fixture.spreadsheet,
         (url) => ({
-          getResponseCode: () => 200,
+          getResponseCode: () => HttpStatus.Ok,
           getContentText: () =>
             url.endsWith("/staged") ? JSON.stringify(stagedBatch) : JSON.stringify({}),
         }),
@@ -491,7 +496,7 @@ describe("Plaid transaction batch import", () => {
         fixture.spreadsheet,
         (url) => {
           requests.push(url);
-          return { getResponseCode: () => 200, getContentText: () => "{}" };
+          return { getResponseCode: () => HttpStatus.Ok, getContentText: () => "{}" };
         },
         () => "new-id",
       ),
@@ -513,7 +518,7 @@ describe("Plaid transaction batch import", () => {
         fixture.spreadsheet,
         (url, options) => {
           requests.push({ url, payload: options.payload });
-          return { getResponseCode: () => 404, getContentText: () => "{}" };
+          return { getResponseCode: () => HttpStatus.NotFound, getContentText: () => "{}" };
         },
         () => "new-id",
       ),
@@ -552,7 +557,7 @@ describe("Plaid transaction batch import", () => {
         (url) => {
           requests.push(url);
           return {
-            getResponseCode: () => 200,
+            getResponseCode: () => HttpStatus.Ok,
             getContentText: () =>
               JSON.stringify({ accountId: stagedAccountId, batchId: "batch-id", changes }),
           };
@@ -599,7 +604,7 @@ describe("Plaid transaction batch import", () => {
         (url) => {
           requests.push(url);
           return {
-            getResponseCode: () => 200,
+            getResponseCode: () => HttpStatus.Ok,
             getContentText: () => JSON.stringify(stagedBatch),
           };
         },
@@ -624,7 +629,7 @@ describe("Plaid transaction batch import", () => {
       testGlobals(
         fixture.spreadsheet,
         (url) => ({
-          getResponseCode: () => 200,
+          getResponseCode: () => HttpStatus.Ok,
           getContentText: () =>
             url.endsWith("/staged") ? JSON.stringify(stagedBatch) : JSON.stringify({}),
         }),
@@ -661,7 +666,7 @@ describe("Plaid transaction batch import", () => {
         (url) => {
           if (url.endsWith("/acknowledge")) throw new Error("Network failure.");
           return {
-            getResponseCode: () => 200,
+            getResponseCode: () => HttpStatus.Ok,
             getContentText: () =>
               url.endsWith("/staged") ? JSON.stringify(stagedBatch) : JSON.stringify({}),
           };
