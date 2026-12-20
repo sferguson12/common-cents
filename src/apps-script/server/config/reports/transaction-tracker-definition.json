@@ -4,5 +4,13 @@
   "tabColorGroup": "report",
   "rows": 1004,
   "columns": 9,
-  "internalSheets": []
+  "internalSheets": [
+    {
+      "id": "calc-transaction-tracker",
+      "name": "Calc:Transaction Tracker",
+      "tabColorGroup": "internal",
+      "rows": 5,
+      "columns": 2
+    }
+  ]
 }
