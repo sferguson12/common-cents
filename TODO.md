@@ -6,11 +6,6 @@ Create a help file pointing to a persistent repository file and link to it on th
 Define other tabs to provision from Tiller (landing page with insights, tag report, balance history by day/month/year, unreconciled transactions by account, paycheck configuration and entry, cash flow projection)
 Define optional tabs to provision
 
-Transaction tracker
-
-- Uncategorized, unreconciled, unmatched transactions
-- Add a display status for date range, number of matching transactions, and transaction total
-
 Balances tab:
 
 - Balances tab needs some work to clarify what the numbers are
