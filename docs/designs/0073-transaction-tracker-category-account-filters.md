@@ -29,17 +29,19 @@ Extend the criteria area by one row. Keep the report's nine-column grid and use 
 | -------------------------- | ------------------------------------------------------------------------- |
 | A1:I1                      | Report title                                                              |
 | A2:B2, C2:D2, E2:F2, G2:H2 | Existing Time range, From, To and Date order controls                     |
-| A3:B3                      | Category Group label and dropdown                                         |
+| A3:B3                      | Group label and dropdown                                                  |
 | C3:D3                      | Category label and dropdown                                               |
 | E3:F3                      | Institution label and dropdown                                            |
-| H3:I3                      | Account label and dropdown, using the wider Note column for the value     |
+| G3, H3:I3                  | Account label in G3 and dropdown in merged H3:I3                          |
 | A4:I4                      | Help explaining optional criteria, custom dates and result grid expansion |
 | A5:I5                      | Existing nine result headers                                              |
 | A6:I                       | The result array or message                                               |
 
-Freeze rows 1–5. Give the Category Group label enough height to wrap within column A. Keep the report's existing field formats, column widths and styling for the other labels, controls and results.
+Freeze rows 1–5. Set each of rows 1–3 to a height of 30 pixels and vertically center every cell in A1:I3. Keep the report's existing field formats, column widths and styling for its labels, controls and results.
 
-Use the existing Apps Script pattern of range-backed data validation (`requireValueInRange`) with a visible dropdown and rejection of invalid entries. The four controls B3, D3, F3 and I3 reference the helper's open-ended ranges D2:D, E2:E, F2:F and G2:G respectively. This lets the choices come from calculated cells and avoids installing a new validation rule whenever the source changes. The owner clears a cell to remove its criterion. [Sheets dropdowns](https://support.google.com/docs/answer/186103) · [Apps Script data validation](https://developers.google.com/apps-script/reference/spreadsheet/data-validation-builder)
+Show gridlines on the Transaction Tracker tab. Apply the workbook's alternating row colors to the results table, from its header in row 5 through the last allocated row in columns A:I. Use the existing workbook header color for row 5.
+
+Use the existing Apps Script pattern of range-backed data validation (`requireValueInRange`) with a visible dropdown and rejection of invalid entries. The four controls B3, D3, F3 and H3 reference the helper's open-ended ranges D2:D, E2:E, F2:F and G2:G respectively. The Account selection is stored in H3, the first cell of the merged range H3:I3. This lets the choices come from calculated cells and avoids installing a new validation rule whenever the source changes. The owner clears a cell to remove its criterion. [Sheets dropdowns](https://support.google.com/docs/answer/186103) · [Apps Script data validation](https://developers.google.com/apps-script/reference/spreadsheet/data-validation-builder)
 
 ## Filter choices and matching rules
 
@@ -89,7 +91,7 @@ Extend the existing helper `calc-transaction-tracker` within the report definiti
 
 | Range | Derived data                                                              | Mapped source fields or inputs                                                                    |
 | ----- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| A6:B6 | Selected Account ID, blank when unset or the choice cannot be resolved    | Account control I3 and G:H mapping                                                                |
+| A6:B6 | Selected Account ID, blank when unset or the choice cannot be resolved    | Account control H3 and G:H mapping                                                                |
 | D1:D  | Category Group heading and distinct group choices from row 2              | `categories.category`, `categories.group`                                                         |
 | E1:E  | Category heading and choices from row 2                                   | `categories.category`                                                                             |
 | F1:F  | Institution heading and distinct institution choices from row 2           | `transactions.date`, `transactions.institution`                                                   |
@@ -126,7 +128,7 @@ The owner has chosen the source scope for both the institution and account choic
 
 ## Validation considerations
 
-Implementation should extend the colocated Vitest bootstrap and formula-construction specs following the repository's test-first convention. Verify the configuration, new control locations and validation ranges, helper calculations, aligned account label mapping, readiness rules, logical source references and result formula structure. Verify that the visible grid has 5,005 rows at default sizing and grows at creation if Transactions has more than 5,000 allocated data rows. Ensure there is still one combined transaction mask, one result filter and the same nine-field projection. Run the full test suite after implementation.
+Implementation should extend the colocated Vitest bootstrap and formula-construction specs following the repository's test-first convention. Verify the configuration, 30-pixel heights for rows 1–3, middle vertical alignment across A1:I3, control locations and validation ranges, the merged Account control H3:I3, helper calculations, aligned account label mapping, readiness rules, logical source references and result formula structure. Verify that the visible grid has 5,005 rows at default sizing and grows at creation if Transactions has more than 5,000 allocated data rows. Ensure there is still one combined transaction mask, one result filter and the same nine-field projection. Run the full test suite after implementation.
 
 Verify the following in Google Sheets, whose formula engine and native dropdown interactions are outside Vitest's execution environment.
 
