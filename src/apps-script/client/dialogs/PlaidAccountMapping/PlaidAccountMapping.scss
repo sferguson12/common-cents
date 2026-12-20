@@ -22,6 +22,12 @@
     flex-direction: column;
   }
 
+  #createAccountSection:not([hidden]) {
+    min-height: 0;
+    flex: 1;
+    overflow-y: auto;
+  }
+
   .account-list {
     display: flex;
     min-height: 0;
