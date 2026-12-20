@@ -8,9 +8,8 @@ Define optional tabs to provision
 
 Transaction tracker
 
-- Uncategorized transactions
-- Unreconciled transactions
-- Other transaction tracker and account register settings
+- Uncategorized, unreconciled, unmatched transactions
+- Add a display status for date range, number of matching transactions, and transaction total
 
 Balances tab:
 
