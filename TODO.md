@@ -8,8 +8,8 @@ Define optional tabs to provision
 
 New Tabs:
 
-- Landing page with insights
 - Balance history by day/month/year
+- Landing page with insights
 
 Small:
 Improve visual aesthetics
