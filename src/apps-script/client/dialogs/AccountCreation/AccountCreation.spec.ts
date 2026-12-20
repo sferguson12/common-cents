@@ -176,7 +176,9 @@ describe("AccountCreation dialog", () => {
     calls[1].failure?.(new Error("transport error"));
 
     expect(elements.closeButton.disabled).toBe(false);
-    expect(elements.status.textContent).toContain("Check the Accounts tab");
+    expect(elements.status.textContent).toBe(
+      "Account creation failed, please review the Accounts tab.",
+    );
     expect(close).not.toHaveBeenCalled();
   });
 
@@ -185,7 +187,7 @@ describe("AccountCreation dialog", () => {
     calls[1].failure?.(new Error("transport error"));
 
     expect(elements.status.textContent).toBe(
-      "The save may have completed. Check the Accounts tab before submitting again.",
+      "Account creation failed, please review the Accounts tab.",
     );
     expect(form.reset).not.toHaveBeenCalled();
     expect(elements.saveButton.disabled).toBe(false);

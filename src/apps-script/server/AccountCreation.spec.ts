@@ -74,6 +74,46 @@ describe("manual Account creation", () => {
     expect(flush).toHaveBeenCalledOnce();
   });
 
+  it("returns failed with the row to review when a manual account write fails", () => {
+    const write = accounts.getRange.bind(accounts);
+    vi.spyOn(accounts, "getRange").mockImplementation((...args) => {
+      const range = write(...args);
+      vi.spyOn(range, "setValue").mockImplementation(() => {
+        throw new Error("Sheet write failed");
+      });
+      return range;
+    });
+
+    const result = createWithOpeningBalance({
+      name: "Checking",
+      type: "Checking",
+      source: "Manual",
+    });
+
+    expect(result).toEqual({
+      status: "failed",
+      message: "Account creation failed, please review row 2 in Accounts.",
+    });
+  });
+
+  it("returns failed with the row to review when a manual account flush fails", () => {
+    flush.mockImplementation(() => {
+      throw new Error("Flush failed");
+    });
+
+    const result = createWithOpeningBalance({
+      name: "Checking",
+      type: "Checking",
+      source: "Manual",
+    });
+
+    expect(result).toEqual({
+      status: "failed",
+      message: "Account creation failed, please review row 2 in Accounts.",
+    });
+    expect(flush).toHaveBeenCalledOnce();
+  });
+
   it("creates and maps a Plaid account in one account row", () => {
     const result = createPlaidAccount({
       name: "  Plaid checking  ",

@@ -9,11 +9,9 @@ type ManualAccountInput = {
   openingBalance: string;
 };
 
-type ManualAccountResult = {
-  status: "created" | "failed" | "uncertain";
-  message: string;
-  id?: string;
-};
+type ManualAccountResult =
+  | { status: "created"; message: string; id: string }
+  | { status: "failed"; message: string };
 
 type PlaidAccountCreationInput = {
   name: string;
@@ -111,6 +109,7 @@ function createManualAccount(data: ManualAccountInput): ManualAccountResult {
       message: error instanceof Error ? error.message : "Enter valid account details.",
     };
   }
+  let targetRow = 0;
   let writeStarted = false;
   try {
     const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
@@ -122,7 +121,7 @@ function createManualAccount(data: ManualAccountInput): ManualAccountResult {
     const resolved = resolvedTabs[ACCOUNT_TAB_ID];
     const accountTypesTab = resolvedTabs[ACCOUNT_TYPES_TAB_ID];
     validateAccountType_(accountTypesTab, input.type);
-    const targetRow = nextAccountRow_(resolved);
+    targetRow = nextAccountRow_(resolved);
 
     const accountId = Utilities.getUuid();
     const accountValues = createAccountValues_(input, accountId);
@@ -135,8 +134,8 @@ function createManualAccount(data: ManualAccountInput): ManualAccountResult {
   } catch (error) {
     if (writeStarted) {
       return {
-        status: "uncertain",
-        message: "The save may have completed. Check the Accounts tab before submitting again.",
+        status: "failed",
+        message: `Account creation failed, please review row ${targetRow} in Accounts.`,
       };
     }
     const message =

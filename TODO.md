@@ -4,7 +4,6 @@ Needs an "Intro/README" tab to indicate what to do next for setup
 
 Details:
 Remove "Common Cents" from variable names and error messages - change to local
-Remove "uncertain" from manual account creation
 Can we put focus into the first input after a form loads?
 Can we store all durable auth tokens in one secret to save cost?
 Alternate light/dark gray rows? Default light gray background?
