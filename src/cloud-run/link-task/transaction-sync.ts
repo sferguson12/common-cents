@@ -1,4 +1,5 @@
 import type { SyncedBalance } from "../shared/transaction-batches";
+import { HttpStatus } from "../shared/http-status.js";
 
 export type PostedTransaction = {
   accountId: string;
@@ -46,7 +47,13 @@ export type TransactionSyncDependencies = {
   ) => Promise<void>;
 };
 
-export type TransactionSyncResponse = { statusCode: 204 | 400 | 503; body: string };
+export type TransactionSyncResponse = {
+  statusCode:
+    | typeof HttpStatus.NoContent
+    | typeof HttpStatus.BadRequest
+    | typeof HttpStatus.ServiceUnavailable;
+  body: string;
+};
 
 export function parseTransactionSyncTaskPayload(value: unknown): { itemId: string } | null {
   if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
@@ -66,10 +73,10 @@ export async function handleTransactionSyncTask(
   dependencies: TransactionSyncDependencies,
 ): Promise<TransactionSyncResponse> {
   if (payload.itemId.length === 0 || payload.itemId.includes("/"))
-    return response(400, "Invalid task.");
+    return response(HttpStatus.BadRequest, "Invalid task.");
   try {
     const item = await dependencies.loadItem(payload.itemId);
-    if (item === null || !item.available) return response(204, "");
+    if (item === null || !item.available) return response(HttpStatus.NoContent, "");
     const fromCursor = item.cursor;
     let cursor = fromCursor;
     const grouped = new Map<
@@ -123,14 +130,17 @@ export async function handleTransactionSyncTask(
       balances,
       new Date(),
     );
-    return response(204, "");
+    return response(HttpStatus.NoContent, "");
   } catch (error) {
     if (isItemLoginRequired(error)) {
       try {
         await dependencies.recordSyncError(payload.itemId, "item_login_required");
-        return response(204, "");
+        return response(HttpStatus.NoContent, "");
       } catch {
-        return response(503, "Transaction sync is temporarily unavailable.");
+        return response(
+          HttpStatus.ServiceUnavailable,
+          "Transaction sync is temporarily unavailable.",
+        );
       }
     }
     try {
@@ -138,7 +148,7 @@ export async function handleTransactionSyncTask(
     } catch {
       // The queue retry is still required when recording the status also fails.
     }
-    return response(503, "Transaction sync is temporarily unavailable.");
+    return response(HttpStatus.ServiceUnavailable, "Transaction sync is temporarily unavailable.");
   }
 }
 

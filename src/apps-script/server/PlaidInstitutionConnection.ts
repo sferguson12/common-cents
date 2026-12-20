@@ -8,6 +8,7 @@ type PlaidConnectionStatus =
     }
   | { status: "check_error"; message: string };
 
+const PRIVATE_API_ORIGIN_PROPERTY = "PRIVATE_API_ORIGIN";
 const PLAID_CONNECTION_API_PATH = "/plaid/link-sessions";
 const PLAID_CONNECTION_CHECK_ERROR = "Could not check the connection. Try again.";
 
@@ -36,7 +37,7 @@ function startPlaidInstitutionConnection(): PlaidConnectionStart {
     throw new Error("Could not start a connection. Check setup and try again.");
   }
 
-  if (response.getResponseCode() !== 200) {
+  if (response.getResponseCode() !== HttpStatus.Ok) {
     throw new Error("Could not start a connection. Check setup and try again.");
   }
   const result = parsePlaidConnectionStart_(response.getContentText());
@@ -60,9 +61,9 @@ function getPlaidInstitutionConnectionStatus(sessionRef: string): PlaidConnectio
       validateHttpsCertificates: true,
       muteHttpExceptions: true,
     });
-    if (response.getResponseCode() === 404) return { status: "unconfirmed" };
+    if (response.getResponseCode() === HttpStatus.NotFound) return { status: "unconfirmed" };
     const statusCode = response.getResponseCode();
-    if (statusCode !== 200) {
+    if (statusCode !== HttpStatus.Ok) {
       return {
         status: "check_error",
         message: `Status check failed (HTTP ${statusCode}). Try again.`,
@@ -154,4 +155,10 @@ function parsePlaidConnectionStatus_(body: string): PlaidConnectionStatus | null
 
 function isPlaidConnectionObject_(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function isPrivateApiOrigin_(value: string | null): value is string {
+  return (
+    value !== null && /^https:\/\/(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+run\.app$/i.test(value)
+  );
 }

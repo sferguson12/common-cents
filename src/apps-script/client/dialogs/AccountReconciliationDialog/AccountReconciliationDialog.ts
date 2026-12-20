@@ -140,7 +140,7 @@ function displayReview(data: PreparedReconciliation): void {
       transaction.source,
     ]
       .filter(Boolean)
-      .join(" · ");
+      .join(" | ");
     const amount = document.createElement("span");
     amount.className = "reconciliation-row__amount";
     amount.textContent = money(transaction.amountCents);

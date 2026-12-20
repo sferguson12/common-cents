@@ -47,5 +47,11 @@ jobs:
       - name: Type check
         run: npm run typecheck:apps-script
 
+      - name: Type check Cloud Run functions
+        run: npm run typecheck:cloud-run
+
+      - name: Validate config JSON
+        run: npm run config:validate
+
       - name: Run tests
         run: npm test

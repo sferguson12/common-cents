@@ -27,13 +27,13 @@ function runSpreadsheetBootstrap_(
       activeTab = tab.name;
       activeOperation = "sheet creation and headers";
       reportProgress?.(`Preparing the ${tab.name} sheet…`);
-      const sheet = ensureTab_(tab, plan, spreadsheet);
+      const sheet = ensureTab_(tab, plan, spreadsheet, definition.presentation.tabColors);
       ensureTabColumns_(tab, sheet, plan);
     }
     for (const report of definition.reports ?? []) {
       activeTab = report.name;
       activeOperation = "report and calculation sheets";
-      ensureReportSheets_(report, plan, spreadsheet);
+      ensureReportSheets_(report, plan, spreadsheet, definition.presentation.tabColors);
     }
 
     activeTab = "Settings";

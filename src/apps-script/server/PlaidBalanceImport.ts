@@ -62,7 +62,8 @@ function importPlaidBalanceRecords_(scope?: PlaidBalanceScope): PlaidBalanceImpo
   let writtenCount = 0;
   try {
     const response = plaidTransactionApiFetch_("GET", "/plaid/balances/batches");
-    if (response.getResponseCode() !== 200) throw new Error("Could not load staged balances.");
+    if (response.getResponseCode() !== HttpStatus.Ok)
+      throw new Error("Could not load staged balances.");
     const batches = (JSON.parse(response.getContentText()) as { batches: PlaidBalanceBatch[] })
       .batches;
     const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
@@ -129,7 +130,7 @@ function importPlaidBalanceRecords_(scope?: PlaidBalanceScope): PlaidBalanceImpo
         const acknowledgment = plaidTransactionApiFetch_("POST", "/plaid/balances/acknowledge", {
           batchIds: written,
         });
-        if (acknowledgment.getResponseCode() !== 200)
+        if (acknowledgment.getResponseCode() !== HttpStatus.Ok)
           return {
             status: "failed",
             message: `Balance History rows were written (${written.length}), but acknowledgment failed. Check Balance History before retrying.`,

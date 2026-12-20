@@ -4,6 +4,10 @@
     "id": "transactions",
     "name": "Transactions",
     "initialDataRows": 1000,
+    "tabColorGroup": "activity",
+    "presentation": {
+      "frozenColumns": 2
+    },
     "columns": [
       {
         "id": "date",

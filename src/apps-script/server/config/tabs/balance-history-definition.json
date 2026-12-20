@@ -4,6 +4,7 @@
     "id": "balance-history",
     "name": "Balance History",
     "initialDataRows": 1000,
+    "tabColorGroup": "activity",
     "columns": [
       {
         "id": "date",

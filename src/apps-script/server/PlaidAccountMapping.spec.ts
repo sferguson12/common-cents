@@ -2,8 +2,9 @@ import { readFileSync } from "node:fs";
 import { createContext, runInContext } from "node:vm";
 import { transformSync } from "esbuild";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { HttpStatus } from "../../cloud-run/shared/http-status.js";
 
-const smokeSource = readFileSync(new URL("./PrivateApiSmokeTest.ts", import.meta.url), "utf8");
+const httpStatusSource = readFileSync(new URL("./shared/HttpStatus.ts", import.meta.url), "utf8");
 const spreadsheetValuesSource = readFileSync(
   new URL("./shared/SpreadsheetValues.ts", import.meta.url),
   "utf8",
@@ -18,7 +19,7 @@ const textValidationSource = readFileSync(
 );
 const mappingSource = readFileSync(new URL("./PlaidAccountMapping.ts", import.meta.url), "utf8");
 const script = [
-  smokeSource,
+  httpStatusSource,
   spreadsheetValuesSource,
   textValidationSource,
   connectionSource,
@@ -40,7 +41,7 @@ function makeContext(accountRows: AccountRow[], plaidAccounts = [plaidAccount]) 
   const resolveTabLayout = vi.fn(() => ({ accounts: accountTab }));
   const readTabColumns = vi.fn(() => accountRows);
   const fetch = vi.fn(() => ({
-    getResponseCode: () => 200,
+    getResponseCode: () => HttpStatus.Ok,
     getContentText: () => JSON.stringify({ accounts: plaidAccounts }),
   }));
   const context = createContext({

@@ -399,7 +399,12 @@ describe("manual transaction entry", () => {
     setById(app.accounts, 3, "visibility", "Show");
 
     const result = app.save(
-      input({ type: "Transfer", destinationAccountId: "savings-id", flaggedForMatching: true }),
+      input({
+        type: "Transfer",
+        destinationAccountId: "savings-id",
+        destinationCategory: "Savings",
+        flaggedForMatching: true,
+      }),
     );
 
     expect(result).toMatchObject({ status: "created", inserted: 2 });
@@ -491,6 +496,16 @@ describe("manual transaction entry", () => {
     expect(() => app.createRows(input({ type: "Transfer" }), account, null, date, date)).toThrow(
       "Select a destination account.",
     );
+  });
+
+  it("requires a category for transactions and a destination category for transfers", () => {
+    const app = makeEnvironment();
+    expect(app.save(input({ category: "" }))).toMatchObject({ status: "failed", inserted: 0 });
+    expect(
+      app.save(
+        input({ type: "Transfer", destinationAccountId: "savings-id", destinationCategory: "" }),
+      ),
+    ).toMatchObject({ status: "failed", inserted: 0 });
   });
 
   it("inserts a newer date at the top and an older date after existing rows", () => {
@@ -635,7 +650,12 @@ describe("manual transaction entry", () => {
 describe("manual transaction menu", () => {
   it("adds the transaction dialog to the Common Cents menu", async () => {
     vi.resetModules();
-    const menu = { addItem: vi.fn(() => menu), addToUi: vi.fn() };
+    const menu = {
+      addItem: vi.fn(() => menu),
+      addSeparator: vi.fn(() => menu),
+      addSubMenu: vi.fn(() => menu),
+      addToUi: vi.fn(),
+    };
     const createMenu = vi.fn(() => menu);
     const onOpenSource = readFileSync(
       new URL("./SpreadsheetBootstrap.ts", import.meta.url),
@@ -645,10 +665,9 @@ describe("manual transaction menu", () => {
     runInContext(transformSync(onOpenSource, { loader: "ts", target: "es2020" }).code, globals);
     (globals as { onOpen: () => void }).onOpen();
 
-    expect(menu.addItem).toHaveBeenCalledWith("Add Transaction…", "showManualTransactionDialog");
     expect(menu.addItem).toHaveBeenCalledWith(
-      "Match Transactions…",
-      "showTransactionMatchingDialog",
+      "Add Manual Transaction",
+      "showManualTransactionDialog",
     );
   });
 });

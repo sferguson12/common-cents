@@ -1,12 +1,14 @@
 {
   "id": "balances",
   "name": "Balances",
+  "tabColorGroup": "report",
   "rows": 110,
   "columns": 9,
   "internalSheets": [
     {
       "id": "calc-balances",
       "name": "Calc:Balances",
+      "tabColorGroup": "internal",
       "rows": 51,
       "columns": 11
     }

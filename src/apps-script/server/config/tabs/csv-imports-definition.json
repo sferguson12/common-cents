@@ -4,6 +4,7 @@
     "id": "csv-imports",
     "name": "CSV Imports",
     "initialDataRows": 50,
+    "tabColorGroup": "configuration",
     "columns": [
       {
         "id": "account",

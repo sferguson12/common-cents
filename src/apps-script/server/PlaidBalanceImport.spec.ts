@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { createContext, runInContext } from "node:vm";
 import { transformSync } from "esbuild";
 import { describe, expect, it, vi } from "vitest";
+import { HttpStatus } from "../../cloud-run/shared/http-status.js";
 
 function loadImporter(
   fetch: (
@@ -49,6 +50,7 @@ function loadImporter(
   };
   const showDialogOrInitializationRequired_ = vi.fn();
   const context = createContext({
+    HttpStatus,
     Date,
     SpreadsheetApp,
     plaidTransactionApiFetch_: fetch,
@@ -113,7 +115,7 @@ describe("Plaid balance import", () => {
     const context = loadImporter((method, path, body) => {
       calls.push({ path, body });
       return {
-        getResponseCode: () => 200,
+        getResponseCode: () => HttpStatus.Ok,
         getContentText: () => (path.endsWith("batches") ? JSON.stringify({ batches }) : "{}"),
       };
     });
@@ -173,7 +175,7 @@ describe("Plaid balance import", () => {
     const context = loadImporter((method, path, body) => {
       calls.push({ method, path, body });
       return {
-        getResponseCode: () => 200,
+        getResponseCode: () => HttpStatus.Ok,
         getContentText: () =>
           path.endsWith("batches")
             ? JSON.stringify({ batches })
@@ -210,7 +212,7 @@ describe("Plaid balance import", () => {
         runStart = Date.now();
         vi.setSystemTime(new Date("2026-12-03T12:10:00.000Z"));
         return {
-          getResponseCode: () => 200,
+          getResponseCode: () => HttpStatus.Ok,
           getContentText: () =>
             JSON.stringify({
               batches: [
@@ -227,7 +229,7 @@ describe("Plaid balance import", () => {
             }),
         };
       }
-      return { getResponseCode: () => 200, getContentText: () => "{}" };
+      return { getResponseCode: () => HttpStatus.Ok, getContentText: () => "{}" };
     });
     context.run();
     expect(context.recordPlaidBalanceHistoryBatch_.mock.calls[0][1].getTime()).toBe(runStart);
@@ -248,7 +250,10 @@ describe("Plaid balance import", () => {
     ];
     const context = loadImporter((_method, path) => {
       if (path.endsWith("batches"))
-        return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ batches }) };
+        return {
+          getResponseCode: () => HttpStatus.Ok,
+          getContentText: () => JSON.stringify({ batches }),
+        };
       throw new Error("transport lost");
     });
     const result = context.run();
@@ -263,7 +268,7 @@ describe("Plaid balance import", () => {
       (_method, path) => {
         calls.push(path);
         return {
-          getResponseCode: () => 200,
+          getResponseCode: () => HttpStatus.Ok,
           getContentText: () =>
             JSON.stringify({
               batches: [
@@ -293,7 +298,7 @@ describe("Plaid balance import", () => {
       (_method, path) => {
         calls.push(path);
         return {
-          getResponseCode: () => 200,
+          getResponseCode: () => HttpStatus.Ok,
           getContentText: () =>
             JSON.stringify({
               batches: [
@@ -328,7 +333,7 @@ describe("Plaid balance import", () => {
       (_method, path) => {
         calls.push(path);
         return {
-          getResponseCode: () => 200,
+          getResponseCode: () => HttpStatus.Ok,
           getContentText: () => JSON.stringify({ batches: [] }),
         };
       },

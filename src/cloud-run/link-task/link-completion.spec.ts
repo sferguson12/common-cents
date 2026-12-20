@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { HttpStatus } from "../shared/http-status.js";
 import { handleLinkCompletionTask, type LinkCompletionDependencies } from "./link-completion";
 import type { LinkTaskSession } from "../shared/link-session";
 import type { PlaidAccountSnapshot } from "../shared/plaid-client";
@@ -74,7 +75,7 @@ describe("Plaid Link completion task", () => {
       "https://link-task.example/plaid/tasks/transaction-sync",
     );
 
-    expect(response.statusCode).toBe(204);
+    expect(response.statusCode).toBe(HttpStatus.NoContent);
     expect(dependencies.readItemAccessToken).toHaveBeenCalledWith("item-123");
     expect(dependencies.readTemporaryToken).not.toHaveBeenCalled();
     expect(dependencies.exchangePublicToken).not.toHaveBeenCalled();
@@ -115,7 +116,7 @@ describe("Plaid Link completion task", () => {
       "https://link-task.example/plaid/tasks/transaction-sync",
     );
 
-    expect(response.statusCode).toBe(204);
+    expect(response.statusCode).toBe(HttpStatus.NoContent);
     expect(order).toEqual([
       "checkpoint",
       "secret",
@@ -141,7 +142,7 @@ describe("Plaid Link completion task", () => {
       "https://link-task.example/plaid/tasks/transaction-sync",
     );
 
-    expect(response.statusCode).toBe(204);
+    expect(response.statusCode).toBe(HttpStatus.NoContent);
     expect(dependencies.completeSession).toHaveBeenCalledWith("a".repeat(64), "item-123");
   });
 
@@ -158,7 +159,7 @@ describe("Plaid Link completion task", () => {
       "https://link-task.example/plaid/tasks/transaction-sync",
     );
 
-    expect(response.statusCode).toBe(503);
+    expect(response.statusCode).toBe(HttpStatus.ServiceUnavailable);
     expect(response.body).not.toContain("temporary storage failure");
     expect(dependencies.markFailure).not.toHaveBeenCalled();
   });
@@ -175,7 +176,7 @@ describe("Plaid Link completion task", () => {
       "https://link-task.example/plaid/tasks/transaction-sync",
     );
 
-    expect(response.statusCode).toBe(503);
+    expect(response.statusCode).toBe(HttpStatus.ServiceUnavailable);
     expect(dependencies.readItemAccessToken).toHaveBeenCalledWith("item-123");
     expect(dependencies.readTemporaryToken).not.toHaveBeenCalled();
     expect(dependencies.exchangePublicToken).not.toHaveBeenCalled();
@@ -193,7 +194,7 @@ describe("Plaid Link completion task", () => {
       "https://link-task.example/plaid/tasks/transaction-sync",
     );
 
-    expect(response.statusCode).toBe(503);
+    expect(response.statusCode).toBe(HttpStatus.ServiceUnavailable);
     expect(dependencies.markFailure).not.toHaveBeenCalled();
     expect(dependencies.exchangePublicToken).not.toHaveBeenCalled();
   });
@@ -209,7 +210,7 @@ describe("Plaid Link completion task", () => {
       "https://link-task.example/plaid/tasks/transaction-sync",
     );
 
-    expect(response.statusCode).toBe(503);
+    expect(response.statusCode).toBe(HttpStatus.ServiceUnavailable);
     expect(dependencies.completeSession).not.toHaveBeenCalled();
     expect(dependencies.markFailure).not.toHaveBeenCalled();
   });
@@ -227,7 +228,7 @@ describe("Plaid Link completion task", () => {
       "https://link-task.example/plaid/tasks/transaction-sync",
     );
 
-    expect(response.statusCode).toBe(503);
+    expect(response.statusCode).toBe(HttpStatus.ServiceUnavailable);
     expect(dependencies.markFailure).not.toHaveBeenCalled();
   });
 
@@ -244,7 +245,7 @@ describe("Plaid Link completion task", () => {
       "https://link-task.example/plaid/tasks/transaction-sync",
     );
 
-    expect(response.statusCode).toBe(503);
+    expect(response.statusCode).toBe(HttpStatus.ServiceUnavailable);
     expect(dependencies.markFailure).not.toHaveBeenCalled();
     expect(dependencies.exchangePublicToken).not.toHaveBeenCalled();
   });
@@ -258,7 +259,7 @@ describe("Plaid Link completion task", () => {
       "https://link-task.example/plaid/tasks/transaction-sync",
     );
 
-    expect(response.statusCode).toBe(204);
+    expect(response.statusCode).toBe(HttpStatus.NoContent);
     expect(dependencies.exchangePublicToken).not.toHaveBeenCalled();
   });
 
@@ -274,7 +275,7 @@ describe("Plaid Link completion task", () => {
       "https://link-task.example/plaid/tasks/transaction-sync",
     );
 
-    expect(response.statusCode).toBe(400);
+    expect(response.statusCode).toBe(HttpStatus.BadRequest);
     expect(dependencies.exchangePublicToken).not.toHaveBeenCalled();
   });
 
@@ -289,7 +290,7 @@ describe("Plaid Link completion task", () => {
       "https://link-task.example/plaid/tasks/transaction-sync",
     );
 
-    expect(response.statusCode).toBe(204);
+    expect(response.statusCode).toBe(HttpStatus.NoContent);
     expect(dependencies.writeItemAccessToken).not.toHaveBeenCalled();
     expect(dependencies.markFailure).toHaveBeenCalledWith("a".repeat(64), "processing_failed");
   });

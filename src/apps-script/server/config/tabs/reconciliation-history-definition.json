@@ -4,6 +4,7 @@
     "id": "reconciliation-history",
     "name": "Reconciliation History",
     "initialDataRows": 1000,
+    "tabColorGroup": "activity",
     "columns": [
       {
         "id": "statementDate",

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { HttpStatus } from "../shared/http-status.js";
 import { handlePrivateApiRequest } from "./private-api";
 import type { PrivateApiRuntime } from "./link-session-service";
 
@@ -62,9 +63,9 @@ describe("private Plaid session API", () => {
       },
       dependencies,
     );
-    expect(listed.statusCode).toBe(200);
+    expect(listed.statusCode).toBe(HttpStatus.Ok);
     expect(JSON.parse(listed.body).batches).toHaveLength(1);
-    expect(acknowledged.statusCode).toBe(200);
+    expect(acknowledged.statusCode).toBe(HttpStatus.Ok);
     expect(dependencies.acknowledgeBalanceBatches).toHaveBeenCalledWith(["b1"]);
   });
 
@@ -84,7 +85,7 @@ describe("private Plaid session API", () => {
       },
       dependencies,
     );
-    expect(response.statusCode).toBe(409);
+    expect(response.statusCode).toBe(HttpStatus.Conflict);
     expect(JSON.parse(response.body)).toEqual({ error: "balance_acknowledgment_integrity_error" });
   });
 
@@ -113,8 +114,8 @@ describe("private Plaid session API", () => {
         }),
       }),
     );
-    expect(unexpected.statusCode).toBe(500);
-    expect(temporary.statusCode).toBe(503);
+    expect(unexpected.statusCode).toBe(HttpStatus.InternalServerError);
+    expect(temporary.statusCode).toBe(HttpStatus.ServiceUnavailable);
   });
 
   it("lists ready transaction batches for one Item", async () => {
@@ -127,7 +128,7 @@ describe("private Plaid session API", () => {
       },
       dependencies,
     );
-    expect(response.statusCode).toBe(200);
+    expect(response.statusCode).toBe(HttpStatus.Ok);
     expect(JSON.parse(response.body)).toEqual({
       historyStatus: "complete",
       syncError: null,
@@ -164,8 +165,8 @@ describe("private Plaid session API", () => {
       },
       dependencies,
     );
-    expect(staged.statusCode).toBe(200);
-    expect(acknowledged.statusCode).toBe(200);
+    expect(staged.statusCode).toBe(HttpStatus.Ok);
+    expect(acknowledged.statusCode).toBe(HttpStatus.Ok);
     expect(JSON.parse(acknowledged.body)).toEqual({
       status: "imported",
       importedAt: "2026-12-01T00:00:00.000Z",
@@ -205,7 +206,7 @@ describe("private Plaid session API", () => {
       dependencies,
     );
 
-    expect(items.statusCode).toBe(200);
+    expect(items.statusCode).toBe(HttpStatus.Ok);
     expect(JSON.parse(items.body)).toEqual({
       items: [
         {
@@ -214,7 +215,7 @@ describe("private Plaid session API", () => {
         },
       ],
     });
-    expect(accounts.statusCode).toBe(200);
+    expect(accounts.statusCode).toBe(HttpStatus.Ok);
     expect(JSON.parse(accounts.body)).toEqual({
       accounts: [
         {
@@ -242,7 +243,7 @@ describe("private Plaid session API", () => {
       dependencies,
     );
 
-    expect(response.statusCode).toBe(400);
+    expect(response.statusCode).toBe(HttpStatus.BadRequest);
     expect(dependencies.getItemAccounts).not.toHaveBeenCalled();
   });
 
@@ -254,7 +255,7 @@ describe("private Plaid session API", () => {
       dependencies,
     );
 
-    expect(response.statusCode).toBe(200);
+    expect(response.statusCode).toBe(HttpStatus.Ok);
     expect(response.headers["Cache-Control"]).toBe("no-store");
     expect(JSON.parse(response.body)).toEqual({
       hostedLinkUrl: "https://secure.plaid.com/hl/link-session",
@@ -271,7 +272,7 @@ describe("private Plaid session API", () => {
       dependencies,
     );
 
-    expect(response.statusCode).toBe(200);
+    expect(response.statusCode).toBe(HttpStatus.Ok);
     expect(JSON.parse(response.body)).toEqual({ status: "waiting_for_link" });
     expect(dependencies.getSession).toHaveBeenCalledWith("a".repeat(64));
   });
@@ -335,8 +336,8 @@ describe("private Plaid session API", () => {
       dependencies,
     );
 
-    expect(missing.statusCode).toBe(404);
-    expect(malformed.statusCode).toBe(400);
+    expect(missing.statusCode).toBe(HttpStatus.NotFound);
+    expect(malformed.statusCode).toBe(HttpStatus.BadRequest);
   });
 
   it("returns fixed non-cacheable service errors", async () => {
@@ -351,7 +352,7 @@ describe("private Plaid session API", () => {
       dependencies,
     );
 
-    expect(response.statusCode).toBe(503);
+    expect(response.statusCode).toBe(HttpStatus.ServiceUnavailable);
     expect(response.headers["Cache-Control"]).toBe("no-store");
     expect(response.body).not.toContain("sensitive provider response");
   });
@@ -368,7 +369,7 @@ describe("private Plaid session API", () => {
       dependencies,
     );
 
-    expect(response.statusCode).toBe(503);
+    expect(response.statusCode).toBe(HttpStatus.ServiceUnavailable);
     expect(JSON.parse(response.body)).toEqual({ error: "service_unavailable" });
   });
 
@@ -388,7 +389,7 @@ describe("private Plaid session API", () => {
       dependencies,
     );
 
-    expect(response.statusCode).toBe(503);
+    expect(response.statusCode).toBe(HttpStatus.ServiceUnavailable);
     expect(JSON.parse(response.body)).toEqual({ error: "service_unavailable" });
   });
 });

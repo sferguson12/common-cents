@@ -87,6 +87,10 @@ function installBalancesReport_(definition: WorkbookDefinition, plan: WorkbookPl
   reportSheet.getRange("H3:I3").setNumberFormat("$#,##0.00;-$#,##0.00");
   reportSheet.getRange("C5:D").setNumberFormat("$#,##0.00;-$#,##0.00");
   reportSheet.getRange("H5:I").setNumberFormat("$#,##0.00;-$#,##0.00");
+  const updatedRanges = [reportSheet.getRange("B5:B"), reportSheet.getRange("G5:G")];
+  for (const range of updatedRanges) {
+    range.setNumberFormat('[<1]"today";[=1]0" day ago";0" days ago"');
+  }
   reportSheet.getRange("B5:B").setHorizontalAlignment("right");
   reportSheet.getRange("G5:G").setHorizontalAlignment("right");
   reportSheet.setColumnWidth(1, 300);
@@ -109,18 +113,21 @@ function installBalancesReport_(definition: WorkbookDefinition, plan: WorkbookPl
     .getRange("A1:I1")
     .setBackground(definition.presentation.accentBackground)
     .setFontSize(11)
+    .setVerticalAlignment("middle")
     .setFontColor(definition.presentation.headerTextColor)
     .setFontWeight("bold");
   reportSheet
     .getRange("A3:D3")
     .setBackground(definition.presentation.headerBackground)
     .setFontSize(11)
+    .setVerticalAlignment("middle")
     .setFontColor(definition.presentation.headerTextColor)
     .setFontWeight("bold");
   reportSheet
     .getRange("F3:I3")
     .setBackground(definition.presentation.headerBackground)
     .setFontSize(11)
+    .setVerticalAlignment("middle")
     .setFontColor(definition.presentation.headerTextColor)
     .setFontWeight("bold");
   calculationSheet
@@ -131,6 +138,8 @@ function installBalancesReport_(definition: WorkbookDefinition, plan: WorkbookPl
   for (const headerRange of ["A1:G1", "J1:K1"]) {
     calculationSheet
       .getRange(headerRange)
+      .setFontSize(11)
+      .setVerticalAlignment("middle")
       .setBackground(definition.presentation.headerBackground)
       .setFontColor(definition.presentation.headerTextColor)
       .setFontWeight("bold")
@@ -150,7 +159,12 @@ function installBalancesReport_(definition: WorkbookDefinition, plan: WorkbookPl
     .setBold(true)
     .setRanges([reportSheet.getRange(5, 6, reportSheet.getMaxRows() - 4, 4)])
     .build();
-  reportSheet.setConditionalFormatRules([groupRule, liabilityGroupRule]);
+  const staleBalanceRule = SpreadsheetApp.newConditionalFormatRule()
+    .whenNumberGreaterThan(5)
+    .setFontColor("#FF0000")
+    .setRanges(updatedRanges)
+    .build();
+  reportSheet.setConditionalFormatRules([groupRule, liabilityGroupRule, staleBalanceRule]);
 }
 
 function groupedBalancePanelFormula_(data: string, className: "Asset" | "Liability"): string {
@@ -160,7 +174,7 @@ function groupedBalancePanelFormula_(data: string, className: "Asset" | "Liabili
     `groupRows,HSTACK(groups,MAP(groups,LAMBDA(g,"Updated")),` +
     `MAP(groups,LAMBDA(g,SUM(FILTER(CHOOSECOLS(rows,3),CHOOSECOLS(rows,5)=g)))),` +
     `MAP(groups,LAMBDA(g,SUM(FILTER(CHOOSECOLS(rows,4),CHOOSECOLS(rows,5)=g)))),groups,MAP(groups,LAMBDA(g,g&CHAR(1)&"0"))),` +
-    `accountRows,HSTACK(CHOOSECOLS(rows,1),MAP(CHOOSECOLS(rows,2),LAMBDA(updated,IF(updated=TODAY(),"today",TODAY()-updated&IF(TODAY()-updated=1," day ago"," days ago")))),CHOOSECOLS(rows,3,4,5),MAP(CHOOSECOLS(rows,5),CHOOSECOLS(rows,1),LAMBDA(g,account,g&CHAR(1)&"1"&CHAR(1)&account))),` +
+    `accountRows,HSTACK(CHOOSECOLS(rows,1),MAP(CHOOSECOLS(rows,2),LAMBDA(updated,IF(updated=TODAY(),0,TODAY()-updated))),CHOOSECOLS(rows,3,4,5),MAP(CHOOSECOLS(rows,5),CHOOSECOLS(rows,1),LAMBDA(g,account,g&CHAR(1)&"1"&CHAR(1)&account))),` +
     `spacerRows,HSTACK(MAP(groups,LAMBDA(g,"")),MAP(groups,LAMBDA(g,"")),MAP(groups,LAMBDA(g,"")),MAP(groups,LAMBDA(g,"")),groups,MAP(groups,LAMBDA(g,g&CHAR(1)&"2"))),` +
     `CHOOSECOLS(SORT(VSTACK(groupRows,accountRows,spacerRows),6,TRUE),1,2,3,4))))`
   );

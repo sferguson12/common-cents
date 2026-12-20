@@ -1,10 +1,8 @@
 export {};
 
-type AccountCreationResult = {
-  status: "created" | "failed" | "uncertain";
-  message: string;
-  id?: string;
-};
+type AccountCreationResult =
+  | { status: "created"; message: string; id: string }
+  | { status: "failed"; message: string };
 
 type AccountCreationRunner = GoogleScriptRunner & {
   getAccountTypes(): void;
@@ -123,10 +121,7 @@ form.addEventListener("submit", (event) => {
     })
     .withFailureHandler(() => {
       savePending = false;
-      showMessage(
-        "The save may have completed. Check the Accounts tab before submitting again.",
-        true,
-      );
+      showMessage("Account creation failed, please review the Accounts tab.", true);
       closeButton.disabled = false;
       updateSaveButton();
     })

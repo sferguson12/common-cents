@@ -2,20 +2,21 @@ import { readFileSync } from "node:fs";
 import { createContext, runInContext } from "node:vm";
 import { transformSync } from "esbuild";
 import { describe, expect, it, vi } from "vitest";
+import { HttpStatus } from "../../cloud-run/shared/http-status.js";
 
-const smokeSource = readFileSync(new URL("./PrivateApiSmokeTest.ts", import.meta.url), "utf8");
+const httpStatusSource = readFileSync(new URL("./shared/HttpStatus.ts", import.meta.url), "utf8");
 const connectionSource = readFileSync(
   new URL("./PlaidInstitutionConnection.ts", import.meta.url),
   "utf8",
 );
-const script = [smokeSource, connectionSource]
+const script = [httpStatusSource, connectionSource]
   .map((source) => transformSync(source, { loader: "ts", target: "es2020" }).code)
   .join("\n");
 
 describe("Plaid institution connection Apps Script", () => {
   it("starts a session with the owner identity token and returns only URL and reference", () => {
     const fetch = vi.fn(() => ({
-      getResponseCode: () => 200,
+      getResponseCode: () => HttpStatus.Ok,
       getContentText: () =>
         JSON.stringify({
           hostedLinkUrl: "https://secure.plaid.com/hl/link-session",
@@ -50,7 +51,7 @@ describe("Plaid institution connection Apps Script", () => {
 
   it("rejects Hosted Link URLs outside Plaid's secure /hl origin and path", () => {
     const fetch = vi.fn(() => ({
-      getResponseCode: () => 200,
+      getResponseCode: () => HttpStatus.Ok,
       getContentText: () =>
         JSON.stringify({
           hostedLinkUrl: "https://secure.plaid.com.evil.test/hl/link-session",
@@ -73,7 +74,10 @@ describe("Plaid institution connection Apps Script", () => {
   });
 
   it("maps a missing session to unconfirmed and keeps the reference available for another check", () => {
-    const fetch = vi.fn(() => ({ getResponseCode: () => 404, getContentText: () => "" }));
+    const fetch = vi.fn(() => ({
+      getResponseCode: () => HttpStatus.NotFound,
+      getContentText: () => "",
+    }));
     const context = createContext({
       PropertiesService: {
         getScriptProperties: () => ({ getProperty: () => "https://private-api-abc.a.run.app" }),
@@ -121,7 +125,7 @@ describe("Plaid institution connection Apps Script", () => {
 
   it("reports the HTTP status when the private API rejects a status check", () => {
     const fetch = vi.fn(() => ({
-      getResponseCode: () => 503,
+      getResponseCode: () => HttpStatus.ServiceUnavailable,
       getContentText: () => JSON.stringify({ error: "service_unavailable" }),
     }));
     const context = createContext({
@@ -140,7 +144,7 @@ describe("Plaid institution connection Apps Script", () => {
 
     expect(result).toEqual({
       status: "check_error",
-      message: "Status check failed (HTTP 503). Try again.",
+      message: `Status check failed (HTTP ${HttpStatus.ServiceUnavailable}). Try again.`,
     });
   });
 });

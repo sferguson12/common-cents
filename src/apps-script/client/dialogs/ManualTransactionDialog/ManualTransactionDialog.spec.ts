@@ -141,6 +141,7 @@ describe("ManualTransactionDialog", () => {
     const category = elements.category;
     const destinationCategory = elements.destinationCategory;
     expect(elements.destinationAccount.disabled).toBe(true);
+    expect(category.required).toBe(true);
     expect(destinationCategory.disabled).toBe(true);
     category.value = "Groceries";
     category.listeners.change({ preventDefault: vi.fn() });
@@ -148,7 +149,8 @@ describe("ManualTransactionDialog", () => {
     elements.type.listeners.change({ preventDefault: vi.fn() });
 
     expect(elements.destinationAccount.required).toBe(true);
-    expect(destinationCategory.required).toBe(false);
+    expect(category.required).toBe(true);
+    expect(destinationCategory.required).toBe(true);
     expect(elements.destinationAccount.disabled).toBe(false);
     expect(destinationCategory.disabled).toBe(false);
     expect(destinationCategory.value).toBe("Groceries");
@@ -163,6 +165,7 @@ describe("ManualTransactionDialog", () => {
     elements.type.listeners.change({ preventDefault: vi.fn() });
     expect(elements.destinationAccount.value).toBe("savings-id");
     expect(elements.destinationAccount.disabled).toBe(true);
+    expect(destinationCategory.required).toBe(false);
     expect(destinationCategory.disabled).toBe(true);
     expect(destinationCategory.value).toBe("Groceries");
   });
@@ -205,6 +208,8 @@ describe("ManualTransactionDialog", () => {
     expect(elements.type.value).toBe("Deposit");
     expect(elements.date.value).toBe("2026-12-06");
     expect(elements.amount.value).toBe("");
+    expect(elements.category.value).toBe("");
+    expect(elements.destinationCategory.value).toBe("");
     expect(elements.description.value).toBe("");
     expect(elements.note.value).toBe("");
     expect(elements.tags.value).toBe("");
@@ -212,9 +217,27 @@ describe("ManualTransactionDialog", () => {
     expect(elements.saveButton.disabled).toBe(false);
   });
 
+  it("clears both category selections after a successful transfer", () => {
+    calls[0].success?.({ today: "2026-12-07", accounts: [], categories: ["Groceries", "Savings"] });
+    elements.type.value = "Transfer";
+    elements.account.value = "checking-id";
+    elements.destinationAccount.value = "savings-id";
+    elements.category.value = "Groceries";
+    elements.destinationCategory.value = "Savings";
+    elements.type.listeners.change({ preventDefault: vi.fn() });
+    elements.transactionForm.listeners.submit({ preventDefault: vi.fn() });
+
+    calls[1].success?.({ status: "created", message: "Transfer added.", inserted: 2 });
+
+    expect(elements.category.value).toBe("");
+    expect(elements.destinationCategory.value).toBe("");
+  });
+
   it("retains values on a server error and provides reset and close actions", () => {
     calls[0].success?.({ today: "2026-12-07", accounts: [], categories: [] });
     elements.amount.value = "12.34";
+    elements.category.value = "Groceries";
+    elements.destinationCategory.value = "Savings";
     elements.description.value = "Keep me";
     elements.flaggedForMatching.value = "dontFlag";
     elements.transactionForm.listeners.submit({ preventDefault: vi.fn() });
@@ -222,6 +245,8 @@ describe("ManualTransactionDialog", () => {
     calls[1].success?.({ status: "failed", message: "Amount is invalid.", inserted: 0 });
 
     expect(elements.amount.value).toBe("12.34");
+    expect(elements.category.value).toBe("Groceries");
+    expect(elements.destinationCategory.value).toBe("Savings");
     expect(elements.description.value).toBe("Keep me");
     expect(elements.status.textContent).toBe("Amount is invalid.");
     expect(elements.saveButton.disabled).toBe(false);

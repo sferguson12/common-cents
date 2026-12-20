@@ -1,4 +1,5 @@
 import { Timestamp } from "@google-cloud/firestore";
+import { HttpStatus } from "../shared/http-status.js";
 
 export type PlaidLinkEvent =
   | {
@@ -39,7 +40,10 @@ export type WebhookEventRecord = {
 };
 
 export type WebhookResponse = {
-  statusCode: 200 | 400 | 503;
+  statusCode:
+    | typeof HttpStatus.Ok
+    | typeof HttpStatus.BadRequest
+    | typeof HttpStatus.ServiceUnavailable;
   headers: Record<string, string>;
   body: string;
 };
@@ -53,21 +57,37 @@ export async function handlePlaidWebhookRequest(
   try {
     verified = await dependencies.verifyRequest(request.rawBody, request.verificationHeader);
   } catch {
-    return webhookResponse(503, "Webhook verification is temporarily unavailable.");
+    return webhookResponse(
+      HttpStatus.ServiceUnavailable,
+      "Webhook verification is temporarily unavailable.",
+    );
   }
-  if (!verified) return webhookResponse(400, "Invalid webhook.");
+  if (!verified) return webhookResponse(HttpStatus.BadRequest, "Invalid webhook.");
 
   let body: unknown;
   try {
     body = JSON.parse(new TextDecoder().decode(request.rawBody));
   } catch {
-    return recordAndRespond(null, 400, receivedAtMs, dependencies, "Invalid webhook.");
+    return recordAndRespond(
+      null,
+      HttpStatus.BadRequest,
+      receivedAtMs,
+      dependencies,
+      "Invalid webhook.",
+    );
   }
 
   const event = parsePlaidEvent(body);
   if (event === "invalid")
-    return recordAndRespond(body, 400, receivedAtMs, dependencies, "Invalid webhook.");
-  if (event === null) return recordAndRespond(body, 200, receivedAtMs, dependencies, "Accepted.");
+    return recordAndRespond(
+      body,
+      HttpStatus.BadRequest,
+      receivedAtMs,
+      dependencies,
+      "Invalid webhook.",
+    );
+  if (event === null)
+    return recordAndRespond(body, HttpStatus.Ok, receivedAtMs, dependencies, "Accepted.");
 
   let taskName: string | null = null;
   try {
@@ -79,13 +99,13 @@ export async function handlePlaidWebhookRequest(
   } catch {
     return recordAndRespond(
       body,
-      503,
+      HttpStatus.ServiceUnavailable,
       receivedAtMs,
       dependencies,
       "Webhook processing is temporarily unavailable.",
     );
   }
-  return recordAndRespond(body, 200, receivedAtMs, dependencies, "Accepted.", taskName);
+  return recordAndRespond(body, HttpStatus.Ok, receivedAtMs, dependencies, "Accepted.", taskName);
 }
 
 async function recordAndRespond(

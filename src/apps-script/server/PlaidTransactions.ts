@@ -103,7 +103,7 @@ function getPlaidTransactionImportOptions(): {
 } {
   try {
     const itemResponse = plaidTransactionApiFetch_("GET", "/plaid/items");
-    if (itemResponse.getResponseCode() !== 200)
+    if (itemResponse.getResponseCode() !== HttpStatus.Ok)
       throw new Error("Could not load linked institutions.");
     const items = (
       JSON.parse(itemResponse.getContentText()) as {
@@ -116,51 +116,22 @@ function getPlaidTransactionImportOptions(): {
       const response = plaidTransactionApiFetch_("POST", "/plaid/transactions/batches", {
         itemId: item.itemId,
       });
-      if (response.getResponseCode() !== 200)
+      if (response.getResponseCode() !== HttpStatus.Ok)
         throw new Error("Could not load staged transactions.");
       const list = JSON.parse(response.getContentText()) as PlaidBatchList;
-      const unmappedBatches = list.batches.filter(
-        (batch) =>
-          !mapped.some(
-            (value) => value.itemId === item.itemId && value.plaidAccountId === batch.accountId,
-          ),
-      );
-      let plaidLabels: Array<{ accountId: string; name: string; mask: string | null }> = [];
-      if (unmappedBatches.length > 0) {
-        try {
-          const labelsResponse = plaidTransactionApiFetch_("POST", "/plaid/items/accounts", {
-            itemId: item.itemId,
-          });
-          if (labelsResponse.getResponseCode() === 200) {
-            plaidLabels = (
-              JSON.parse(labelsResponse.getContentText()) as {
-                accounts: Array<{ accountId: string; name: string; mask: string | null }>;
-              }
-            ).accounts;
-          }
-        } catch {
-          plaidLabels = [];
-        }
-      }
       for (const batch of list.batches) {
         const account = mapped.find(
           (value) => value.itemId === item.itemId && value.plaidAccountId === batch.accountId,
         );
+        if (!account) continue;
         batches.push({
           itemId: item.itemId,
           batchId: batch.batchId,
           accountId: batch.accountId,
           institutionName: item.institutionName ?? "Linked institution",
-          accountLabel: account
-            ? `${account.name} — ${account.institution}`
-            : (() => {
-                const label = plaidLabels.find((value) => value.accountId === batch.accountId);
-                return label
-                  ? `${label.name}${label.mask ? ` ···· ${label.mask}` : ""}`
-                  : `Unmapped account ${batch.accountId}`;
-              })(),
+          accountLabel: `${account.name} — ${account.institution}`,
           syncedAt: batch.syncedAt,
-          mapped: account !== undefined,
+          mapped: true,
         });
       }
     }
@@ -183,7 +154,7 @@ function getPlaidTransactionImportOptions(): {
 // oxlint-disable-next-line no-unused-vars -- Called by the all-account import dialog.
 function getPlaidTransactionImportAllOptions(): { accounts: PlaidBulkImportAccount[] } {
   const itemResponse = plaidTransactionApiFetch_("GET", "/plaid/items");
-  if (itemResponse.getResponseCode() !== 200)
+  if (itemResponse.getResponseCode() !== HttpStatus.Ok)
     throw new Error("Could not load linked institutions.");
   const items = (
     JSON.parse(itemResponse.getContentText()) as {
@@ -222,7 +193,8 @@ function getPlaidTransactionImportAllOptions(): { accounts: PlaidBulkImportAccou
     const response = plaidTransactionApiFetch_("POST", "/plaid/transactions/batches", {
       itemId: item.itemId,
     });
-    if (response.getResponseCode() !== 200) throw new Error("Could not load staged transactions.");
+    if (response.getResponseCode() !== HttpStatus.Ok)
+      throw new Error("Could not load staged transactions.");
     const batches = (JSON.parse(response.getContentText()) as PlaidBatchList).batches;
     for (const batch of batches)
       ensureAccount(
@@ -232,7 +204,7 @@ function getPlaidTransactionImportAllOptions(): { accounts: PlaidBulkImportAccou
       ).transactionBatches.push({ batchId: batch.batchId, syncedAt: batch.syncedAt });
   }
   const balancesResponse = plaidTransactionApiFetch_("GET", "/plaid/balances/batches");
-  if (balancesResponse.getResponseCode() !== 200)
+  if (balancesResponse.getResponseCode() !== HttpStatus.Ok)
     throw new Error("Could not load staged balances.");
   const balanceBatches = (
     JSON.parse(balancesResponse.getContentText()) as { batches: PlaidBalanceBatch[] }
@@ -252,7 +224,7 @@ function getPlaidTransactionImportAllOptions(): { accounts: PlaidBulkImportAccou
       const response = plaidTransactionApiFetch_("POST", "/plaid/items/accounts", {
         itemId: account.itemId,
       });
-      if (response.getResponseCode() === 200) {
+      if (response.getResponseCode() === HttpStatus.Ok) {
         labelsByItem.set(
           account.itemId,
           (
@@ -273,7 +245,7 @@ function getPlaidTransactionImportAllOptions(): { accounts: PlaidBulkImportAccou
         .get(account.itemId)
         ?.find((value) => value.accountId === account.accountId);
       account.accountLabel = label
-        ? `${label.name}${label.mask ? ` ···· ${label.mask}` : ""}`
+        ? `${label.name}${label.mask ? ` ${label.mask}` : ""}`
         : `Unmapped account ${account.accountId}`;
     }
   }
@@ -286,7 +258,7 @@ function getPlaidTransactionBatchReview(itemId: string, batchId: string): PlaidT
     itemId,
     batchId,
   });
-  if (response.getResponseCode() !== 200)
+  if (response.getResponseCode() !== HttpStatus.Ok)
     throw new Error("This batch is no longer available. Refresh the list.");
   const batch = JSON.parse(response.getContentText()) as PlaidStagedBatch;
   const account = readPlaidAccountMappings_().find(
@@ -369,13 +341,13 @@ function importPlaidTransactionBatch_(
       itemId,
       batchId,
     });
-    if (response.getResponseCode() === 404)
+    if (response.getResponseCode() === HttpStatus.NotFound)
       return {
         status: "skipped",
         message: "This batch is no longer available.",
         balances: { status: "not_attempted", reason: "transaction_not_prepared" },
       };
-    if (response.getResponseCode() !== 200)
+    if (response.getResponseCode() !== HttpStatus.Ok)
       throw new Error("This batch is no longer available. Refresh the list.");
     const batch = JSON.parse(response.getContentText()) as PlaidStagedBatch;
     const accountMapping = readPlaidAccountMappings_().find(
@@ -464,7 +436,7 @@ function importPlaidTransactionBatch_(
     } catch {
       throw new Error("Transactions were written, but the batch acknowledgment failed.");
     }
-    if (acknowledgment.getResponseCode() !== 200)
+    if (acknowledgment.getResponseCode() !== HttpStatus.Ok)
       throw new Error(
         "Transactions were written, but the batch acknowledgment failed. Refresh before retrying.",
       );

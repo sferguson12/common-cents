@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PlaidClient, type PlaidClientOptions } from "./plaid-client";
 import { PlaidExchangeRejectedError } from "./plaid-errors";
+import { HttpStatus } from "./http-status.js";
 
 function makeClient(fetcher: typeof fetch): PlaidClient {
   const options: PlaidClientOptions = {
@@ -189,13 +190,13 @@ describe("Plaid SDK adapter", () => {
   });
 
   it("returns null when Plaid says a webhook verification key is unknown", async () => {
-    const fetcher = vi.fn<typeof fetch>(async () => plaidErrorResponse(400));
+    const fetcher = vi.fn<typeof fetch>(async () => plaidErrorResponse(HttpStatus.BadRequest));
 
     await expect(makeClient(fetcher).getWebhookVerificationKey("missing-key")).resolves.toBeNull();
   });
 
   it("maps a definitive public-token rejection to the fixed application error", async () => {
-    const fetcher = vi.fn<typeof fetch>(async () => plaidErrorResponse(400));
+    const fetcher = vi.fn<typeof fetch>(async () => plaidErrorResponse(HttpStatus.BadRequest));
     const error = makeClient(fetcher).exchangePublicToken("public-token");
 
     await expect(error).rejects.toBeInstanceOf(PlaidExchangeRejectedError);
@@ -203,7 +204,7 @@ describe("Plaid SDK adapter", () => {
   });
 
   it("keeps rate limits as retryable provider failures", async () => {
-    const fetcher = vi.fn<typeof fetch>(async () => plaidErrorResponse(429));
+    const fetcher = vi.fn<typeof fetch>(async () => plaidErrorResponse(HttpStatus.TooManyRequests));
 
     await expect(
       makeClient(fetcher).exchangePublicToken("public-token"),

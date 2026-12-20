@@ -1,5 +1,6 @@
 import { Plaid, PlaidClient as PlaidSdkClient, PlaidError } from "plaid";
 import { PlaidExchangeRejectedError } from "./plaid-errors";
+import { HttpStatus } from "./http-status.js";
 
 export type PlaidClientOptions = {
   apiBaseUrl: string;
@@ -105,10 +106,10 @@ export class PlaidClient {
       if (
         error instanceof PlaidError &&
         error.statusCode !== undefined &&
-        error.statusCode >= 400 &&
-        error.statusCode < 500 &&
-        error.statusCode !== 408 &&
-        error.statusCode !== 429
+        error.statusCode >= HttpStatus.BadRequest &&
+        error.statusCode < HttpStatus.InternalServerError &&
+        error.statusCode !== HttpStatus.RequestTimeout &&
+        error.statusCode !== HttpStatus.TooManyRequests
       ) {
         throw new PlaidExchangeRejectedError("Plaid rejected the public token.");
       }
