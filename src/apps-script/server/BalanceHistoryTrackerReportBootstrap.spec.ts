@@ -38,9 +38,7 @@ describe("Balance History Tracker report formula", () => {
       "month",
       "quarter",
       "year",
-      "month",
-      "quarter",
-      "year",
+      "week",
     );
     expect(value).toContain("dates,date,account,account,institution,institution");
     expect(value).toContain("FILTER(source,mask)");
@@ -51,7 +49,7 @@ describe("Balance History Tracker report formula", () => {
     expect(value).toContain("'Balance History Tracker'!$B$5");
     expect(value).toContain("SORT(matched,7,TRUE,1,FALSE,8,FALSE,9,TRUE)");
     expect(value).toContain(
-      'periodIndex,SWITCH(frequency,"Daily",1,"Monthly",10,"Quarterly",11,"Annually",12)',
+      'periodIndex,SWITCH(frequency,"Daily",1,"Weekly",13,"Monthly",10,"Quarterly",11,"Annually",12)',
     );
     expect(value).toContain("INDEX(sorted,position,periodIndex)");
     expect(value).toContain("INDEX(sorted,MAX(1,position-1),periodIndex)");
@@ -84,6 +82,7 @@ describe("Balance History Tracker report formula", () => {
       "month",
       "quarter",
       "year",
+      "week",
     );
     const letCalls = [...value.matchAll(/\bLET\(/g)];
     expect(letCalls.length).toBeGreaterThan(0);
@@ -115,6 +114,7 @@ describe("Balance History Tracker report formula", () => {
       "month",
       "quarter",
       "year",
+      "week",
     );
     expect(value).toContain("frequency,'Balance History Tracker'!$B$5");
     expect(value).not.toContain('frequency,IF(\'Balance History Tracker\'!$B$5="","Daily"');
@@ -154,6 +154,7 @@ describe("Balance History Tracker report formula", () => {
       "month",
       "quarter",
       "year",
+      "week",
     );
     expect(value).toContain("'Balance History Tracker'!$B$3");
     expect(value).toContain("'Balance History Tracker'!$D$3");
@@ -163,7 +164,7 @@ describe("Balance History Tracker report formula", () => {
     expect(value).toContain("SORT(matched,7,TRUE,1,FALSE,8,FALSE,9,TRUE)");
     expect(value).toContain("frequency,'Balance History Tracker'!$B$5");
     expect(value).toContain(
-      "HSTACK(dates,account,institution,class,type,balance,accountId,time,ARRAYFORMULA(ROW(dates)),month,quarter,year)",
+      "HSTACK(dates,account,institution,class,type,balance,accountId,time,ARRAYFORMULA(ROW(dates)),month,quarter,year,week)",
     );
   });
 
@@ -253,11 +254,12 @@ describe("Balance History Tracker report formula", () => {
     expect(writes).toContain("A4:Institution");
     expect(writes).toContain("A5:Frequency");
     expect(writes).toContain("B5:Daily");
-    expect(validations).toContainEqual(["Daily", "Monthly", "Quarterly", "Annually"]);
+    expect(validations).toContainEqual(["Daily", "Weekly", "Monthly", "Quarterly", "Annually"]);
     expect(formulas.A6).not.toContain("For Custom");
     expect(formulas.A6).not.toContain("Add rows at the bottom");
     expect(formulas.A6).not.toContain("Matching balance entries are shown below.");
     expect(formulas.A6).toContain('IF(COUNT(A10:A)=0,"No matching balance entries.","")');
+    expect(formulas.A10).toContain('COLUMN_REF("balance-history","week")');
   });
 
   it("uses literal equality to recover the first spelling of wildcard choices", () => {

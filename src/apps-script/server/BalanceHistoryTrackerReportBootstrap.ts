@@ -95,7 +95,7 @@ function installBalanceHistoryTrackerReport_(
     .setValue("Daily")
     .setDataValidation(
       SpreadsheetApp.newDataValidation()
-        .requireValueInList(["Daily", "Monthly", "Quarterly", "Annually"])
+        .requireValueInList(["Daily", "Weekly", "Monthly", "Quarterly", "Annually"])
         .setAllowInvalid(false)
         .build(),
     );
@@ -150,6 +150,7 @@ function installBalanceHistoryTrackerReport_(
         ref("month"),
         ref("quarter"),
         ref("year"),
+        ref("week"),
       ),
     );
   sheet
@@ -265,6 +266,7 @@ function balanceHistoryTrackerFormula_(
   months: string,
   quarters: string,
   years: string,
+  weeks: string,
 ): string {
-  return `=LET(state,'Calc:Balance History Tracker'!$B$2,from,'Calc:Balance History Tracker'!$B$4,to,'Calc:Balance History Tracker'!$B$5,selectedAccount,'Calc:Balance History Tracker'!$B$6,selectedClass,'Balance History Tracker'!$D$3,selectedType,'Balance History Tracker'!$F$3,selectedInstitution,'Balance History Tracker'!$B$4,frequency,'Balance History Tracker'!$B$5,IF(state<>"ready","",LET(dates,${dates},account,${accounts},institution,${institutions},class,${classes},type,${types},balance,${balances},accountId,${accountIds},time,${times},month,${months},quarter,${quarters},year,${years},source,HSTACK(dates,account,institution,class,type,balance,accountId,time,ARRAYFORMULA(ROW(dates)),month,quarter,year),mask,MAP(dates,class,type,institution,accountId,LAMBDA(date,cls,typ,inst,id,N(AND(date<>"",IF(AND(from="",to=""),TRUE,AND(date>=from,date<=to)),IF(selectedClass="",TRUE,LOWER(cls)=LOWER(selectedClass)),IF(selectedType="",TRUE,LOWER(typ)=LOWER(selectedType)),IF(selectedInstitution="",TRUE,LOWER(inst)=LOWER(selectedInstitution)),IF('Balance History Tracker'!$B$3="",TRUE,AND(selectedAccount<>"",id=selectedAccount)))))),matches,SUM(mask),IF(matches=0,"",LET(matched,FILTER(source,mask),sorted,SORT(matched,7,TRUE,1,FALSE,8,FALSE,9,TRUE),periodIndex,SWITCH(frequency,"Daily",1,"Monthly",10,"Quarterly",11,"Annually",12),positions,SEQUENCE(ROWS(sorted)),keep,MAP(positions,LAMBDA(position,IF(position=1,1,N(OR(INDEX(sorted,position,7)<>INDEX(sorted,MAX(1,position-1),7),INDEX(sorted,position,periodIndex)<>INDEX(sorted,MAX(1,position-1),periodIndex)))))),selected,FILTER(sorted,keep),ordered,SORT(selected,1,FALSE,9,TRUE),CHOOSECOLS(ordered,1,2,3,4,5,6))))))`;
+  return `=LET(state,'Calc:Balance History Tracker'!$B$2,from,'Calc:Balance History Tracker'!$B$4,to,'Calc:Balance History Tracker'!$B$5,selectedAccount,'Calc:Balance History Tracker'!$B$6,selectedClass,'Balance History Tracker'!$D$3,selectedType,'Balance History Tracker'!$F$3,selectedInstitution,'Balance History Tracker'!$B$4,frequency,'Balance History Tracker'!$B$5,IF(state<>"ready","",LET(dates,${dates},account,${accounts},institution,${institutions},class,${classes},type,${types},balance,${balances},accountId,${accountIds},time,${times},month,${months},quarter,${quarters},year,${years},week,${weeks},source,HSTACK(dates,account,institution,class,type,balance,accountId,time,ARRAYFORMULA(ROW(dates)),month,quarter,year,week),mask,MAP(dates,class,type,institution,accountId,LAMBDA(date,cls,typ,inst,id,N(AND(date<>"",IF(AND(from="",to=""),TRUE,AND(date>=from,date<=to)),IF(selectedClass="",TRUE,LOWER(cls)=LOWER(selectedClass)),IF(selectedType="",TRUE,LOWER(typ)=LOWER(selectedType)),IF(selectedInstitution="",TRUE,LOWER(inst)=LOWER(selectedInstitution)),IF('Balance History Tracker'!$B$3="",TRUE,AND(selectedAccount<>"",id=selectedAccount)))))),matches,SUM(mask),IF(matches=0,"",LET(matched,FILTER(source,mask),sorted,SORT(matched,7,TRUE,1,FALSE,8,FALSE,9,TRUE),periodIndex,SWITCH(frequency,"Daily",1,"Weekly",13,"Monthly",10,"Quarterly",11,"Annually",12),positions,SEQUENCE(ROWS(sorted)),keep,MAP(positions,LAMBDA(position,IF(position=1,1,N(OR(INDEX(sorted,position,7)<>INDEX(sorted,MAX(1,position-1),7),INDEX(sorted,position,periodIndex)<>INDEX(sorted,MAX(1,position-1),periodIndex)))))),selected,FILTER(sorted,keep),ordered,SORT(selected,1,FALSE,9,TRUE),CHOOSECOLS(ordered,1,2,3,4,5,6))))))`;
 }
