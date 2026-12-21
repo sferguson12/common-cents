@@ -20,7 +20,12 @@ const conditionalBoldValues: boolean[] = [];
 
 describe("Balances report bootstrap formulas", () => {
   const globals = loadAppsScriptGlobals(
-    { SpreadsheetApp: { newConditionalFormatRule: () => conditionalRuleBuilder } },
+    {
+      SpreadsheetApp: {
+        BandingTheme: { LIGHT_GREY: "LIGHT_GREY" },
+        newConditionalFormatRule: () => conditionalRuleBuilder,
+      },
+    },
     ["BalancesReportBootstrap.ts"],
   );
 
@@ -125,7 +130,23 @@ describe("Balances report bootstrap formulas", () => {
         return reportRange;
       },
       setValues: () => reportRange,
+      applyRowBanding: (...args: unknown[]) => {
+        bandingCalls.push({ range: currentReportRange, args });
+        return bandingRange;
+      },
     };
+    const bandingRange = {
+      setFirstRowColor: (color: string) => {
+        bandingColors.push(color);
+        return bandingRange;
+      },
+      setSecondRowColor: (color: string) => {
+        bandingColors.push(color);
+        return bandingRange;
+      },
+    };
+    const bandingCalls: Array<{ range: unknown[]; args: unknown[] }> = [];
+    const bandingColors: string[] = [];
     const reportSheet = {
       getRange: (...args: unknown[]) => {
         reportRanges.push(args);
@@ -167,8 +188,9 @@ describe("Balances report bootstrap formulas", () => {
           accentBackground: string;
           headerBackground: string;
           headerTextColor: string;
+          rowColors: string[];
         };
-        reports: Array<{ id: string; internalSheets: Array<{ id: string }> }>;
+        reports: Array<{ id: string; columns: number; internalSheets: Array<{ id: string }> }>;
       },
       plan: { createdTabs: string[]; sheets: Record<string, object> },
     ) => void;
@@ -182,8 +204,9 @@ describe("Balances report bootstrap formulas", () => {
           accentBackground: "#14532D",
           headerBackground: "#164E63",
           headerTextColor: "#FDFDFD",
+          rowColors: ["#FFFFFF", "#F1F5F9"],
         },
-        reports: [{ id: "balances", internalSheets: [{ id: "calc-balances" }] }],
+        reports: [{ id: "balances", columns: 9, internalSheets: [{ id: "calc-balances" }] }],
       },
       {
         createdTabs: ["balances"],
@@ -193,6 +216,11 @@ describe("Balances report bootstrap formulas", () => {
 
     expect(reportRanges).toContainEqual(["A4:D5"]);
     expect(reportRanges).toContainEqual(["F4:I5"]);
+    expect(bandingCalls).toContainEqual({
+      range: [8, 1, 105, 9],
+      args: ["LIGHT_GREY", false, false],
+    });
+    expect(bandingColors).toEqual(["#FFFFFF", "#F1F5F9"]);
     expect(reportRanges).not.toContainEqual(["A3:D3"]);
     expect(reportRanges).not.toContainEqual(["F3:I3"]);
     expect(reportRanges).not.toContainEqual(["A3:I3"]);

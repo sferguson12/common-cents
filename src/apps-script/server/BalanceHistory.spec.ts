@@ -304,7 +304,7 @@ describe("Balance History", () => {
     ).toBe(false);
     expect(
       definition.tab.columns.map((column: { widthPixels: number }) => column.widthPixels),
-    ).toEqual([100, 100, 200, 100, 150, 150, 150, 100, 100, 100, 120, 100, 100, 100, 100, 100]);
+    ).toEqual([100, 100, 200, 100, 150, 150, 150, 100, 150, 100, 120, 100, 100, 100, 100, 100]);
     expect(
       definition.tab.columns.find((column: { id: string }) => column.id === "time")
         ?.horizontalAlignment,
