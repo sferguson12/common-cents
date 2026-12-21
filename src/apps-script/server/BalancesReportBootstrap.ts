@@ -1,24 +1,24 @@
-const BALANCES_CALC_HEADERS = [
-  "Account ID",
-  "Account",
-  "Class",
-  "Group",
-  "Updated",
-  "Current Balance",
-  "Projected Balance",
-];
-
 // oxlint-disable-next-line no-unused-vars -- Called during initial report installation.
 function installBalancesReport_(definition: WorkbookDefinition, plan: WorkbookPlan): void {
   const report = definition.reports?.find((item) => item.id === "balances");
-  if (!report || !plan.createdTabs.includes(report.id)) return;
-  const reportSheet = plan.sheets[report.id]!;
-  const calculationSheet = plan.sheets[report.internalSheets[0].id]!;
-  calculationSheet
-    .getRange(1, 1, 1, BALANCES_CALC_HEADERS.length)
-    .setValues([BALANCES_CALC_HEADERS]);
-  calculationSheet.getRange(1, 10, 1, 2).setValues([["Account ID", "Flagged Amount"]]);
-
+  if (!report) return;
+  const helper = report.internalSheets[0];
+  const reportCreated = plan.createdTabs.includes(report.id);
+  const helperCreated = plan.createdTabs.includes(helper.id);
+  if (!reportCreated && !helperCreated) return;
+  const presentation = { ...definition.presentation, ...report.presentation };
+  const calculationSheet = plan.sheets[helper.id]!;
+  if (helperCreated)
+    installSheetPresentation_(
+      calculationSheet,
+      helper.columns,
+      { ...definition.presentation, ...helper.presentation },
+      {
+        rows: calculationSheet.getMaxRows(),
+        headerRow: helper.headerRow,
+        hiddenColumns: helper.hiddenColumns,
+      },
+    );
   const accounts = 'COLUMN_REF("accounts","accountId")';
   const names = 'COLUMN_REF("accounts","name")';
   const classes = 'COLUMN_REF("accounts","class")';
@@ -32,35 +32,45 @@ function installBalancesReport_(definition: WorkbookDefinition, plan: WorkbookPl
   const transactionSources = 'COLUMN_REF("transactions","source")';
   const amounts = 'COLUMN_REF("transactions","amount")';
   const metadata = 'COLUMN_REF("transactions","metadata")';
-  calculationSheet
-    .getRange("J2")
-    .setFormula(
-      balancesTransactionAdjustmentFormula_(
-        transactions,
-        transactionSources,
-        amounts,
-        metadata,
-        accounts,
-        accountSources,
-        visibility,
-      ),
-    );
-  calculationSheet
-    .getRange("A2")
-    .setFormula(
-      balancesAccountCalculationFormula_(
-        accounts,
-        names,
-        classes,
-        groups,
-        visibility,
-        accountSources,
-        historyIds,
-        historyDates,
-        historyBalances,
-      ),
-    );
+  if (helperCreated) {
+    calculationSheet
+      .getRange("I2")
+      .setFormula(
+        balancesTransactionAdjustmentFormula_(
+          transactions,
+          transactionSources,
+          amounts,
+          metadata,
+          accounts,
+          accountSources,
+          visibility,
+        ),
+      );
+    calculationSheet
+      .getRange("A2")
+      .setFormula(
+        balancesAccountCalculationFormula_(
+          accounts,
+          names,
+          classes,
+          groups,
+          visibility,
+          accountSources,
+          historyIds,
+          historyDates,
+          historyBalances,
+        ),
+      );
+  }
 
+  if (!reportCreated) return;
+  const reportSheet = plan.sheets[report.id]!;
+  installSheetPresentation_(reportSheet, report.columns, presentation, {
+    rows: reportSheet.getMaxRows(),
+    headerRow: report.headerRow,
+    dataRows: report.dataRows,
+    hiddenColumns: report.hiddenColumns,
+  });
   const data = "'Calc:Balances'!A2:G";
   const write = (cell: string, value: string) => reportSheet.getRange(cell).setValue(value);
   write("A1", "NET WORTH");
@@ -88,88 +98,18 @@ function installBalancesReport_(definition: WorkbookDefinition, plan: WorkbookPl
     .setFormula("=SUMIF('Calc:Balances'!C2:C,\"Liability\",'Calc:Balances'!G2:G)");
   reportSheet.getRange("A7").setFormula(groupedBalancePanelFormula_(data, "Asset"));
   reportSheet.getRange("F7").setFormula(groupedBalancePanelFormula_(data, "Liability"));
-  reportSheet.getRange("H2:I2").setNumberFormat("$#,##0.00;-$#,##0.00");
-  reportSheet.getRange("C5:D5").setNumberFormat("$#,##0.00;-$#,##0.00");
-  reportSheet.getRange("H5:I5").setNumberFormat("$#,##0.00;-$#,##0.00");
-  reportSheet.getRange("C7:D").setNumberFormat("$#,##0.00;-$#,##0.00");
-  reportSheet.getRange("H7:I").setNumberFormat("$#,##0.00;-$#,##0.00");
   const updatedRanges = [reportSheet.getRange("B7:B"), reportSheet.getRange("G7:G")];
-  for (const range of updatedRanges) {
-    range.setNumberFormat('[<1]"today";[=1]0" day ago";0" days ago"');
-  }
-  reportSheet.getRange("B5:B").setHorizontalAlignment("right");
-  reportSheet.getRange("G5:G").setHorizontalAlignment("right");
-  reportSheet.setColumnWidth(1, 300);
-  reportSheet.setColumnWidth(2, 130);
-  reportSheet.setColumnWidth(3, 130);
-  reportSheet.setColumnWidth(4, 130);
-  reportSheet.setColumnWidth(5, 20);
-  reportSheet.setColumnWidth(6, 300);
-  reportSheet.setColumnWidth(7, 130);
-  reportSheet.setColumnWidth(8, 130);
-  reportSheet.setColumnWidth(9, 130);
-  reportSheet.setFrozenRows(0);
-  reportSheet.setHiddenGridlines(true);
-  reportSheet
-    .getRange(1, 1, report.rows, report.columns)
-    .setFontFamily(definition.presentation.fontFamily)
-    .setFontSize(definition.presentation.fontSize)
-    .setFontColor(definition.presentation.textColor);
-  reportSheet
-    .getRange("A1:I2")
-    .setBackground(definition.presentation.accentBackground)
-    .setFontSize(11)
-    .setVerticalAlignment("middle")
-    .setFontColor(definition.presentation.headerTextColor)
-    .setFontWeight("bold");
-  reportSheet
-    .getRange("A4:D5")
-    .setBackground(definition.presentation.headerBackground)
-    .setFontSize(11)
-    .setVerticalAlignment("middle")
-    .setFontColor(definition.presentation.headerTextColor)
-    .setFontWeight("bold");
-  reportSheet
-    .getRange("F4:I5")
-    .setBackground(definition.presentation.headerBackground)
-    .setFontSize(11)
-    .setVerticalAlignment("middle")
-    .setFontColor(definition.presentation.headerTextColor)
-    .setFontWeight("bold");
-  const rowBanding = reportSheet
-    .getRange(8, 1, reportSheet.getMaxRows() - 7, report.columns)
-    .applyRowBanding(SpreadsheetApp.BandingTheme.LIGHT_GREY, false, false);
-  rowBanding.setFirstRowColor(definition.presentation.rowColors[0]);
-  rowBanding.setSecondRowColor(definition.presentation.rowColors[1]);
-  reportSheet.getRange("H1:I1").setHorizontalAlignment("center");
-  reportSheet.getRange("C4:D4").setHorizontalAlignment("center");
-  reportSheet.getRange("H4:I4").setHorizontalAlignment("center");
-  calculationSheet
-    .getRange(1, 1, calculationSheet.getMaxRows(), calculationSheet.getMaxColumns())
-    .setFontFamily(definition.presentation.fontFamily)
-    .setFontSize(definition.presentation.fontSize)
-    .setFontColor(definition.presentation.textColor);
-  for (const headerRange of ["A1:G1", "J1:K1"]) {
-    calculationSheet
-      .getRange(headerRange)
-      .setFontSize(11)
-      .setVerticalAlignment("middle")
-      .setBackground(definition.presentation.headerBackground)
-      .setFontColor(definition.presentation.headerTextColor)
-      .setFontWeight("bold")
-      .setWrap(true);
-  }
   const groupRule = SpreadsheetApp.newConditionalFormatRule()
     .whenFormulaSatisfied('=AND($A7<>"",$B7="Updated")')
-    .setBackground(definition.presentation.headerBackground)
-    .setFontColor(definition.presentation.headerTextColor)
+    .setBackground(presentation.headerBackground)
+    .setFontColor(presentation.headerTextColor)
     .setBold(true)
     .setRanges([reportSheet.getRange(7, 1, reportSheet.getMaxRows() - 6, 4)])
     .build();
   const liabilityGroupRule = SpreadsheetApp.newConditionalFormatRule()
     .whenFormulaSatisfied('=AND($F7<>"",$G7="Updated")')
-    .setBackground(definition.presentation.headerBackground)
-    .setFontColor(definition.presentation.headerTextColor)
+    .setBackground(presentation.headerBackground)
+    .setFontColor(presentation.headerTextColor)
     .setBold(true)
     .setRanges([reportSheet.getRange(7, 6, reportSheet.getMaxRows() - 6, 4)])
     .build();
@@ -226,7 +166,7 @@ function balancesAccountCalculationFormula_(
     `d,MAP(ids,LAMBDA(id,IF(id="","",XLOOKUP(id,${historyIds},${historyDates})))),` +
     `b,MAP(ids,LAMBDA(id,IF(id="","",XLOOKUP(id,${historyIds},${historyBalances})))),` +
     `s,MAP(ids,LAMBDA(id,IF(id="","",XLOOKUP(id,${accounts},${accountSources})))),` +
-    `a,MAP(ids,LAMBDA(id,IF(id="",0,XLOOKUP(id,$J$2:$J,$K$2:$K,0)))),` +
+    `a,MAP(ids,LAMBDA(id,IF(id="",0,XLOOKUP(id,$I$2:$I,$J$2:$J,0)))),` +
     `p,MAP(ids,c,b,a,s,LAMBDA(id,cl,current,adjustment,source,IF(source="Plaid",IF(cl="Liability",current-adjustment,current+adjustment),current))),` +
     `SORT(HSTACK(ids,n,c,g,d,b,p),2,TRUE))`
   );

@@ -1,14 +1,3 @@
-const BALANCE_HISTORY_TRACKER_HEADERS = [
-  "Date",
-  "Account",
-  "Institution",
-  "Class",
-  "Type",
-  "Balance",
-];
-const BALANCE_HISTORY_TRACKER_DATE_FORMAT = "m/d/yyyy";
-const BALANCE_HISTORY_TRACKER_CURRENCY_FORMAT = "$#,##0.00;-$#,##0.00";
-
 // oxlint-disable-next-line no-unused-vars -- Called during initial report installation.
 function installBalanceHistoryTrackerReport_(
   definition: WorkbookDefinition,
@@ -16,6 +5,7 @@ function installBalanceHistoryTrackerReport_(
 ): void {
   const report = definition.reports?.find((item) => item.id === "balance-history-tracker");
   if (!report) return;
+  const dateFormat = report.columns.find((column) => column.id === "date")!.numberFormat!;
   const reportCreated = plan.createdTabs.includes(report.id);
   const helper = report.internalSheets.find((sheet) => sheet.id === "calc-balance-history-tracker");
   if (!helper) return;
@@ -23,8 +13,17 @@ function installBalanceHistoryTrackerReport_(
   if (!reportCreated && !helperCreated) return;
   const calc = plan.sheets[helper.id]!;
   if (helperCreated) {
-    calc.getRange("A1:B6").setValues([
-      ["Calculation", "Value"],
+    installSheetPresentation_(
+      calc,
+      helper.columns,
+      { ...definition.presentation, ...helper.presentation },
+      {
+        rows: calc.getMaxRows(),
+        headerRow: helper.headerRow,
+        hiddenColumns: helper.hiddenColumns,
+      },
+    );
+    calc.getRange("A2:B6").setValues([
       ["Criteria state", ""],
       ["Today", ""],
       ["Effective From", ""],
@@ -36,20 +35,6 @@ function installBalanceHistoryTrackerReport_(
     balanceHistoryTrackerChoiceFormulas_().forEach(([range, formula]) =>
       calc.getRange(range).setFormula(formula),
     );
-    calc
-      .getRange(1, 1, calc.getMaxRows(), calc.getMaxColumns())
-      .setFontFamily(definition.presentation.fontFamily)
-      .setFontSize(definition.presentation.fontSize)
-      .setFontColor(definition.presentation.textColor);
-    for (const range of ["A1:B1", "D1:H1"])
-      calc
-        .getRange(range)
-        .setBackground(definition.presentation.headerBackground)
-        .setFontSize(11)
-        .setVerticalAlignment("middle")
-        .setFontColor(definition.presentation.headerTextColor)
-        .setFontWeight("bold")
-        .setWrap(true);
   }
   if (!reportCreated) return;
   const sheet = plan.sheets[report.id]!;
@@ -57,6 +42,17 @@ function installBalanceHistoryTrackerReport_(
   const rows = Math.max(5000, source.getMaxRows() - 1) + 9;
   if (sheet.getMaxRows() < rows)
     sheet.insertRowsAfter(sheet.getMaxRows(), rows - sheet.getMaxRows());
+  installSheetPresentation_(
+    sheet,
+    report.columns,
+    { ...definition.presentation, ...report.presentation },
+    {
+      rows: sheet.getMaxRows(),
+      headerRow: report.headerRow,
+      dataRows: report.dataRows,
+      hiddenColumns: report.hiddenColumns,
+    },
+  );
   sheet.getRange("A1:F1").merge();
   sheet.getRange("A1").setValue("BALANCE HISTORY TRACKER");
   sheet.getRange("A2").setValue("Time range");
@@ -105,7 +101,7 @@ function installBalanceHistoryTrackerReport_(
       .setDataValidation(
         SpreadsheetApp.newDataValidation().requireDate().setAllowInvalid(false).build(),
       )
-      .setNumberFormat(BALANCE_HISTORY_TRACKER_DATE_FORMAT);
+      .setNumberFormat(dateFormat);
   sheet.getRange("A6:F6").merge();
   sheet.getRange("A7:E7").merge();
   sheet.getRange("A8:E8").merge();
@@ -115,7 +111,7 @@ function installBalanceHistoryTrackerReport_(
   sheet
     .getRange("A7")
     .setFormula(
-      `=IF(${state}<>"ready","",IF(AND(${from}="",${to}=""),"All dates",TEXT(${from},"${BALANCE_HISTORY_TRACKER_DATE_FORMAT}")&" through "&TEXT(${to},"${BALANCE_HISTORY_TRACKER_DATE_FORMAT}")))`,
+      `=IF(${state}<>"ready","",IF(AND(${from}="",${to}=""),"All dates",TEXT(${from},"${dateFormat}")&" through "&TEXT(${to},"${dateFormat}")))`,
     );
   sheet.getRange("F7").setValue("Average Balance");
   sheet
@@ -133,7 +129,6 @@ function installBalanceHistoryTrackerReport_(
     .setFormula(
       `=IF(${state}="missing-frequency","Select a frequency to see balance history.",IF(${state}="none","Select criteria to see balance history.",IF(${state}="missing-custom-dates","Enter both custom dates.",IF(${state}="reversed-custom-dates","From must be on or before To.",IF(ISERROR(A10),"Results unavailable. Check the results table.",IF(COUNT(A10:A)=0,"No matching balance entries.",""))))))`,
     );
-  sheet.getRange("A9:F9").setValues([BALANCE_HISTORY_TRACKER_HEADERS]);
   const ref = (field: string) => `COLUMN_REF("balance-history","${field}")`;
   sheet
     .getRange("A10")
@@ -153,64 +148,6 @@ function installBalanceHistoryTrackerReport_(
         ref("week"),
       ),
     );
-  sheet
-    .getRange("A10:A")
-    .setNumberFormat(BALANCE_HISTORY_TRACKER_DATE_FORMAT)
-    .setHorizontalAlignment("left");
-  sheet
-    .getRange("F8:F")
-    .setNumberFormat(BALANCE_HISTORY_TRACKER_CURRENCY_FORMAT)
-    .setHorizontalAlignment("right");
-  sheet
-    .getRange("F10:F")
-    .setNumberFormat(BALANCE_HISTORY_TRACKER_CURRENCY_FORMAT)
-    .setHorizontalAlignment("right");
-  [100, 200, 150, 100, 100, 120].forEach((width, index) => sheet.setColumnWidth(index + 1, width));
-  sheet.setFrozenRows(9);
-  sheet.setHiddenGridlines(false);
-  sheet
-    .getRange("A9:F")
-    .applyRowBanding(SpreadsheetApp.BandingTheme.LIGHT_GREY, true, false)
-    .setHeaderRowColor(definition.presentation.headerBackground)
-    .setFirstRowColor(definition.presentation.rowColors[0])
-    .setSecondRowColor(definition.presentation.rowColors[1]);
-  sheet
-    .getRange(1, 1, sheet.getMaxRows(), 6)
-    .setFontFamily(definition.presentation.fontFamily)
-    .setFontSize(definition.presentation.fontSize)
-    .setFontColor(definition.presentation.textColor);
-  sheet
-    .getRange("A1:F1")
-    .setBackground(definition.presentation.accentBackground)
-    .setFontSize(11)
-    .setFontColor(definition.presentation.headerTextColor)
-    .setFontWeight("bold");
-  sheet.getRange("A1:F5").setVerticalAlignment("middle");
-  sheet
-    .getRange("A9:F9")
-    .setBackground(definition.presentation.headerBackground)
-    .setFontSize(11)
-    .setFontColor(definition.presentation.headerTextColor)
-    .setFontWeight("bold")
-    .setVerticalAlignment("middle");
-  sheet
-    .getRange("A7:F8")
-    .setBackground(definition.presentation.headerBackground)
-    .setFontColor(definition.presentation.headerTextColor);
-  sheet.getRange("A7:F9").setFontSize(11).setFontWeight("bold").setVerticalAlignment("middle");
-  sheet.getRange("A7:E8").setHorizontalAlignment("center");
-  sheet.getRange("F7:F8").setHorizontalAlignment("right");
-  for (const cell of ["A2", "C2", "E2", "A3", "C3", "E3", "A4", "A5"])
-    sheet
-      .getRange(cell)
-      .setBackground(definition.presentation.headerBackground)
-      .setFontSize(11)
-      .setFontColor(definition.presentation.headerTextColor)
-      .setFontWeight("bold");
-  for (const cell of ["B2", "D2", "F2", "B3", "D3", "F3", "B4", "B5"])
-    sheet.getRange(cell).setBackground("#DCFCE7");
-  sheet.setColumnWidth(6, 160);
-  for (const row of [1, 2, 3, 4, 5, 7, 8, 9]) sheet.setRowHeight(row, 30);
   sheet.autoResizeRows(6, 1);
 }
 
@@ -237,14 +174,9 @@ function balanceHistoryTrackerChoiceFormulas_(): [string, string][] {
   };
   const accountPairs = `=IF(COUNTIFS(${date},"<>",${id},"<>")=0,"",LET(validIds,FILTER(${id},${date}<>"",${id}<>""),validAccounts,FILTER(${account},${date}<>"",${id}<>""),validInstitutions,FILTER(${institution},${date}<>"",${id}<>""),ids,UNIQUE(validIds),labels,MAP(ids,LAMBDA(accountId,LET(row,MATCH(accountId,validIds,0),name,INDEX(validAccounts,row),bank,INDEX(validInstitutions,row),name&IF(AND(name<>"",bank<>"")," — ","")&bank))),SORT(HSTACK(labels,ids),1,TRUE)))`;
   return [
-    ["D1", `="Class"`],
     ["D2", choices("class")],
-    ["E1", `="Type"`],
     ["E2", choices("type")],
-    ["F1", `="Institution"`],
     ["F2", choices("institution")],
-    ["G1", `="Account"`],
-    ["H1", `="Account ID"`],
     ["G2", `=IF(COUNTIFS(${date},"<>",${id},"<>")=0,"",CHOOSECOLS(${accountPairs.slice(1)},1))`],
     ["H2", `=IF(COUNTIFS(${date},"<>",${id},"<>")=0,"",CHOOSECOLS(${accountPairs.slice(1)},2))`],
     [

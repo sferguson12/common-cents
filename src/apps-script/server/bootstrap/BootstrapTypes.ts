@@ -1,3 +1,10 @@
+type WorkbookColor = `#${string}`;
+type WorkbookPresentationColorReference =
+  | "headerBackground"
+  | "accentBackground"
+  | "headerTextColor"
+  | "textColor";
+type WorkbookPresentationColor = WorkbookColor | WorkbookPresentationColorReference;
 type WorkbookColumnDefinition = {
   id: string;
   header: string;
@@ -6,8 +13,15 @@ type WorkbookColumnDefinition = {
   widthPixels: number;
   horizontalAlignment: "left" | "center" | "right";
 };
+type WorkbookReportColumnDefinition = {
+  id: string;
+  header?: string;
+  numberFormat?: string;
+  widthPixels: number;
+  horizontalAlignment?: "left" | "center" | "right";
+};
 type WorkbookTabColorGroup = "report" | "activity" | "reference" | "configuration" | "internal";
-type WorkbookTabColors = Record<WorkbookTabColorGroup, string>;
+type WorkbookTabColors = Record<WorkbookTabColorGroup, WorkbookColor>;
 type WorkbookTabDefinition = {
   id: string;
   name: string;
@@ -23,34 +37,60 @@ type WorkbookReportDefinition = {
   id: string;
   name: string;
   rows: number;
-  columns: number;
+  columns: WorkbookReportColumnDefinition[];
+  headerRow?: number;
+  dataRows?: { start: number; end?: number };
+  hiddenColumns?: string[];
+  presentation?: WorkbookReportPresentation;
   tabColorGroup?: WorkbookTabColorGroup;
   internalSheets: WorkbookInternalSheetDefinition[];
+};
+type WorkbookReportPresentation = Partial<WorkbookPresentation> & {
+  frozenHeaderRows: number;
+  frozenColumns: number;
+  hiddenGridlines: boolean;
+  banding?: { range: string; header: boolean };
+  rowHeights?: Array<{ rows: number[]; heightPixels: number }>;
+  rangeStyles?: Array<{
+    ranges: string[];
+    numberFormat?: string;
+    horizontalAlignment?: "left" | "center" | "right";
+    verticalAlignment?: "top" | "middle" | "bottom";
+    fontSize?: number;
+    fontWeight?: "bold" | "normal";
+    wrap?: boolean;
+    background?: WorkbookPresentationColor;
+    fontColor?: WorkbookPresentationColor;
+  }>;
 };
 type WorkbookInternalSheetDefinition = {
   id: string;
   name: string;
   rows: number;
-  columns: number;
+  columns: WorkbookReportColumnDefinition[];
+  headerRow?: number;
+  dataRows?: { start: number; end?: number };
+  hiddenColumns?: string[];
+  presentation?: WorkbookReportPresentation;
   tabColorGroup?: WorkbookTabColorGroup;
 };
 type WorkbookPresentation = {
   fontFamily: string;
   fontSize: number;
-  textColor: string;
-  accentBackground: string;
-  headerBackground: string;
-  headerTextColor: string;
-  rowColors: [string, string];
+  textColor: WorkbookColor;
+  accentBackground: WorkbookColor;
+  headerBackground: WorkbookColor;
+  headerTextColor: WorkbookColor;
+  rowColors: [WorkbookColor, WorkbookColor];
   frozenHeaderRows: number;
   frozenColumns: number;
   bandedRows: boolean;
   tabColors: WorkbookTabColors;
   transactionColors: {
-    futureDatedText: string;
-    positiveAmountText: string;
-    negativeAmountText: string;
-    missingCategoryBackground: string;
+    futureDatedText: WorkbookColor;
+    positiveAmountText: WorkbookColor;
+    negativeAmountText: WorkbookColor;
+    missingCategoryBackground: WorkbookColor;
   };
   transactionConditionalFormattingRows: number;
 };

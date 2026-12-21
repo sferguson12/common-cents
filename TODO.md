@@ -7,9 +7,13 @@ Create a help file pointing to a persistent repository file and link to it on th
 Landing page with insights
 Review for other tabs to provision
 
+Validate:
+
+- Recreate Balances sheet
+
 Small:
-Accounts and Balance History - make Type 150px wide
-Transaction Tracker - fix status message and remove custom unless custom is selected, no status when data is displayed, no message about row spill
+Alphabetize Type dropdown on new account mapping
+Balance History Tracker - make Type 150px wide
 Other configuration parameters to go into Settings tab?
 Striping in Balances tab from row 8 on down
 Improve visual aesthetics

@@ -156,6 +156,14 @@
       "type": "string",
       "pattern": "^#[0-9A-Fa-f]{6}$"
     },
+    "presentationColor": {
+      "anyOf": [
+        { "$ref": "#/$defs/color" },
+        {
+          "enum": ["headerBackground", "accentBackground", "headerTextColor", "textColor"]
+        }
+      ]
+    },
     "tab": {
       "type": "object",
       "additionalProperties": false,
@@ -234,12 +242,20 @@
     "report": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "name", "rows", "columns", "internalSheets"],
+      "required": ["id", "name", "rows", "columns", "presentation", "internalSheets"],
       "properties": {
         "id": { "type": "string", "minLength": 1 },
         "name": { "type": "string", "minLength": 1 },
         "rows": { "type": "integer", "minimum": 1 },
-        "columns": { "type": "integer", "minimum": 1 },
+        "columns": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/reportColumn" }
+        },
+        "headerRow": { "type": "integer", "minimum": 1 },
+        "dataRows": { "$ref": "#/$defs/reportDataRows" },
+        "hiddenColumns": { "$ref": "#/$defs/hiddenColumns" },
+        "presentation": { "$ref": "#/$defs/reportPresentation" },
         "tabColorGroup": {
           "enum": ["report", "activity", "reference", "configuration", "internal"]
         },
@@ -252,12 +268,20 @@
     "internalSheet": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "name", "rows", "columns"],
+      "required": ["id", "name", "rows", "columns", "presentation"],
       "properties": {
         "id": { "type": "string", "minLength": 1 },
         "name": { "type": "string", "minLength": 1 },
         "rows": { "type": "integer", "minimum": 1 },
-        "columns": { "type": "integer", "minimum": 1 },
+        "columns": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/reportColumn" }
+        },
+        "headerRow": { "type": "integer", "minimum": 1 },
+        "dataRows": { "$ref": "#/$defs/reportDataRows" },
+        "hiddenColumns": { "$ref": "#/$defs/hiddenColumns" },
+        "presentation": { "$ref": "#/$defs/reportPresentation" },
         "tabColorGroup": {
           "enum": ["report", "activity", "reference", "configuration", "internal"]
         }
@@ -315,7 +339,8 @@
       "properties": {
         "id": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "pattern": "^[a-z][A-Za-z0-9]*$"
         },
         "header": {
           "type": "string",
@@ -333,6 +358,102 @@
         },
         "ownership": {
           "enum": ["input", "application", "formula"]
+        }
+      }
+    },
+    "reportColumn": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "widthPixels"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "pattern": "^[a-z][A-Za-z0-9]*$" },
+        "header": { "type": "string", "minLength": 1 },
+        "widthPixels": { "type": "integer", "minimum": 1 },
+        "horizontalAlignment": { "enum": ["left", "center", "right"] },
+        "numberFormat": { "type": "string" }
+      }
+    },
+    "reportDataRows": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start"],
+      "properties": {
+        "start": { "type": "integer", "minimum": 1 },
+        "end": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "hiddenColumns": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "reportPresentation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["frozenHeaderRows", "frozenColumns", "hiddenGridlines"],
+      "properties": {
+        "fontFamily": { "type": "string", "minLength": 1 },
+        "fontSize": { "type": "number", "exclusiveMinimum": 0 },
+        "textColor": { "$ref": "#/$defs/color" },
+        "accentBackground": { "$ref": "#/$defs/color" },
+        "headerBackground": { "$ref": "#/$defs/color" },
+        "headerTextColor": { "$ref": "#/$defs/color" },
+        "rowColors": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": { "$ref": "#/$defs/color" }
+        },
+        "frozenHeaderRows": { "type": "integer", "minimum": 0 },
+        "frozenColumns": { "type": "integer", "minimum": 0 },
+        "hiddenGridlines": { "type": "boolean" },
+        "banding": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["range", "header"],
+          "properties": {
+            "range": { "type": "string", "minLength": 1 },
+            "header": { "type": "boolean" }
+          }
+        },
+        "rowHeights": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["rows", "heightPixels"],
+            "properties": {
+              "rows": {
+                "type": "array",
+                "minItems": 1,
+                "items": { "type": "integer", "minimum": 1 }
+              },
+              "heightPixels": { "type": "integer", "minimum": 1 }
+            }
+          }
+        },
+        "rangeStyles": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["ranges"],
+            "properties": {
+              "ranges": {
+                "type": "array",
+                "minItems": 1,
+                "items": { "type": "string", "minLength": 1 }
+              },
+              "numberFormat": { "type": "string" },
+              "horizontalAlignment": { "enum": ["left", "center", "right"] },
+              "verticalAlignment": { "enum": ["top", "middle", "bottom"] },
+              "fontSize": { "type": "number", "exclusiveMinimum": 0 },
+              "fontWeight": { "enum": ["bold", "normal"] },
+              "wrap": { "type": "boolean" },
+              "background": { "$ref": "#/$defs/presentationColor" },
+              "fontColor": { "$ref": "#/$defs/presentationColor" }
+            }
+          }
         }
       }
     },

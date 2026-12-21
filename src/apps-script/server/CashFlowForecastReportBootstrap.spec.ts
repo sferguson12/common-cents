@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import { loadAppsScriptGlobals } from "./shared/testing/testHarness";
 
 describe("single-sheet Cash Flow Forecast bootstrap", () => {
-  const globals = loadAppsScriptGlobals({}, ["CashFlowForecastReportBootstrap.ts"]);
+  const globals = loadAppsScriptGlobals({}, [
+    "bootstrap/Presentation.ts",
+    "CashFlowForecastReportBootstrap.ts",
+  ]);
 
   it("installs the report controls, formatting, and configured forecast chart", () => {
     const operations: Array<[string, unknown[], ...unknown[]]> = [];
@@ -10,6 +13,10 @@ describe("single-sheet Cash Flow Forecast bootstrap", () => {
     const validations: Array<[string, ...unknown[]]> = [];
     const conditionalRules: Array<Record<string, unknown>> = [];
     const banding = {
+      setHeaderRowColor: (color: string) => {
+        operations.push(["setHeaderRowColor", [], color]);
+        return banding;
+      },
       setFirstRowColor: (color: string) => {
         operations.push(["setFirstRowColor", [], color]);
         return banding;
@@ -70,6 +77,10 @@ describe("single-sheet Cash Flow Forecast bootstrap", () => {
           operations.push(["setHorizontalAlignment", address, alignment]);
           return range;
         },
+        setVerticalAlignment: (alignment: string) => {
+          operations.push(["setVerticalAlignment", address, alignment]);
+          return range;
+        },
         merge: () => {
           operations.push(["merge", address]);
           return range;
@@ -118,12 +129,18 @@ describe("single-sheet Cash Flow Forecast bootstrap", () => {
       setColumnWidth: (column: number, width: number) =>
         operations.push(["setColumnWidth", [], column, width]),
       setHiddenGridlines: (hidden: boolean) => operations.push(["setHiddenGridlines", [], hidden]),
+      setFrozenRows: (rows: number) => operations.push(["setFrozenRows", [], rows]),
+      setFrozenColumns: (columns: number) => operations.push(["setFrozenColumns", [], columns]),
+      setRowHeight: (row: number, height: number) =>
+        operations.push(["setRowHeight", [], row, height]),
       setConditionalFormatRules: (rules: unknown[]) =>
         operations.push(["setConditionalFormatRules", [], rules]),
       insertChart: (chart: unknown) => operations.push(["insertChart", [], chart]),
       newChart: () => chartBuilder,
-      hideColumns: (start: number, count: number) =>
+      hideColumns: (start: number, count?: number) =>
         operations.push(["hideColumns", [], start, count]),
+      showColumns: (start: number, count?: number) =>
+        operations.push(["showColumns", [], start, count]),
     };
     const validation = {
       requireValueInRange: (range: unknown, showDropdown: boolean) => {
@@ -142,6 +159,7 @@ describe("single-sheet Cash Flow Forecast bootstrap", () => {
     };
     const globals = loadAppsScriptGlobals(
       {
+        literalValue_: (value: string) => value,
         Charts: { ChartMergeStrategy: { MERGE_COLUMNS: "MERGE_COLUMNS" } },
         SpreadsheetApp: {
           BandingTheme: { LIGHT_GREY: "LIGHT_GREY" },
@@ -170,7 +188,7 @@ describe("single-sheet Cash Flow Forecast bootstrap", () => {
           },
         },
       },
-      ["bootstrap/Tabs.ts", "CashFlowForecastReportBootstrap.ts"],
+      ["bootstrap/Presentation.ts", "bootstrap/Tabs.ts", "CashFlowForecastReportBootstrap.ts"],
     );
     const install = globals.installCashFlowForecastReport_ as (
       definition: Record<string, unknown>,
@@ -179,7 +197,78 @@ describe("single-sheet Cash Flow Forecast bootstrap", () => {
 
     install(
       {
-        reports: [{ id: "cash-flow-forecast", rows: 100, columns: 16 }],
+        reports: [
+          {
+            id: "cash-flow-forecast",
+            rows: 100,
+            headerRow: 9,
+            dataRows: { start: 10, end: 100 },
+            hiddenColumns: ["hidden8", "hidden9"],
+            columns: [
+              { id: "date", header: "Date", widthPixels: 125, numberFormat: "m/d/yyyy" },
+              {
+                id: "spend",
+                header: "Spending Activity",
+                widthPixels: 100,
+                numberFormat: "$#,##0.00;-$#,##0.00;;@",
+              },
+              {
+                id: "spendBal",
+                header: "Spending Balance",
+                widthPixels: 100,
+                numberFormat: "$#,##0.00;-$#,##0.00",
+              },
+              {
+                id: "save",
+                header: "Savings Activity",
+                widthPixels: 100,
+                numberFormat: "$#,##0.00;-$#,##0.00;;@",
+              },
+              {
+                id: "saveBal",
+                header: "Savings Balance",
+                widthPixels: 100,
+                numberFormat: "$#,##0.00;-$#,##0.00",
+              },
+              {
+                id: "total",
+                header: "Total",
+                widthPixels: 100,
+                numberFormat: "$#,##0.00;-$#,##0.00",
+              },
+              ...Array.from({ length: 10 }, (_, index) => ({
+                id: `hidden${index}`,
+                widthPixels: index === 0 ? 24 : 100,
+              })),
+            ],
+            presentation: {
+              frozenHeaderRows: 0,
+              frozenColumns: 0,
+              hiddenGridlines: true,
+              fontFamily: "Forecast Font",
+              banding: { range: "A10:F100", header: false },
+              rangeStyles: [
+                {
+                  ranges: ["A1:F1"],
+                  background: "accentBackground",
+                  fontColor: "headerTextColor",
+                  fontSize: 11,
+                  fontWeight: "bold",
+                },
+                {
+                  ranges: ["A3:F3", "A9:F9"],
+                  background: "headerBackground",
+                  fontColor: "headerTextColor",
+                  fontWeight: "bold",
+                  wrap: true,
+                },
+                { ranges: ["B4:C5", "B6"], background: "#DCFCE7" },
+                { ranges: ["B6"], horizontalAlignment: "left" },
+                { ranges: ["F1"], numberFormat: "m/d/yyyy", horizontalAlignment: "right" },
+              ],
+            },
+          },
+        ],
         presentation: {
           fontFamily: "Overpass",
           fontSize: 10,
@@ -198,20 +287,13 @@ describe("single-sheet Cash Flow Forecast bootstrap", () => {
       },
     );
 
-    expect(operations).toContainEqual([
-      "setValues",
-      ["A9:F9"],
-      [
-        [
-          "Date",
-          "Spending Activity",
-          "Spending Balance",
-          "Savings Activity",
-          "Savings Balance",
-          "Total",
-        ],
-      ],
-    ]);
+    expect(operations).toContainEqual(["setValue", [9, 1], "Date"]);
+    expect(operations).toContainEqual(["setValue", [9, 6], "Total"]);
+    expect(operations).not.toContainEqual(["setValue", [9, 15], expect.anything()]);
+    expect(operations).not.toContainEqual(["setValue", [9, 16], expect.anything()]);
+    expect(operations).toContainEqual(["setBackground", [9, 1, 1, 6], "#164E63"]);
+    expect(operations).not.toContainEqual(["setBackground", [9, 1, 1, 16], "#164E63"]);
+    expect(operations).not.toContainEqual(["setHeaderRowColor", [], "#164E63"]);
     expect(operations).toContainEqual([
       "setFormula",
       ["A10"],
@@ -257,23 +339,31 @@ describe("single-sheet Cash Flow Forecast bootstrap", () => {
     expect(chartOperations).toContainEqual([
       "setOption",
       "titleTextStyle",
-      { fontName: "Overpass" },
+      { fontName: "Forecast Font" },
     ]);
     expect(chartOperations).toContainEqual(["setOption", "hAxis", { format: "M/d/yyyy" }]);
-    expect(chartOperations).toContainEqual(["setOption", "hAxis.textStyle.fontName", "Overpass"]);
+    expect(chartOperations).toContainEqual([
+      "setOption",
+      "hAxis.textStyle.fontName",
+      "Forecast Font",
+    ]);
     expect(chartOperations).toContainEqual(["setOption", "vAxis", { format: "$#,##0" }]);
-    expect(chartOperations).toContainEqual(["setOption", "vAxis.textStyle.fontName", "Overpass"]);
-    expect(chartOperations).toContainEqual(["setOption", "fontName", "Overpass"]);
+    expect(chartOperations).toContainEqual([
+      "setOption",
+      "vAxis.textStyle.fontName",
+      "Forecast Font",
+    ]);
+    expect(chartOperations).toContainEqual(["setOption", "fontName", "Forecast Font"]);
     expect(chartOperations).toContainEqual(["asLineChart"]);
     expect(chartOperations).toContainEqual(["setOption", "series", { 0: { color: "#2563EB" } }]);
-    expect(operations).toContainEqual(["hideColumns", [], 15, 2]);
+    expect(operations).toContainEqual(["hideColumns", [], 15, undefined]);
+    expect(operations).toContainEqual(["hideColumns", [], 16, undefined]);
   });
 
-  it("places the uppercase title and current date on one header bar", () => {
-    const install = globals.installCashFlowForecastHeader_ as (
-      sheet: { getRange: (address: string) => Record<string, unknown> },
-      presentation: { accentBackground: string; headerTextColor: string },
-    ) => void;
+  it("writes and merges the uppercase title and current date", () => {
+    const install = globals.installCashFlowForecastHeader_ as (sheet: {
+      getRange: (address: string) => Record<string, unknown>;
+    }) => void;
     const operations: Array<[string, string, unknown[]]> = [];
     const sheet = {
       getRange: (address: string) => {
@@ -323,17 +413,11 @@ describe("single-sheet Cash Flow Forecast bootstrap", () => {
       },
     };
 
-    install(sheet, { accentBackground: "#166534", headerTextColor: "#FFFFFF" });
+    install(sheet);
 
     expect(operations).toContainEqual(["setValue", "A1", ["CASH FLOW FORECAST"]]);
     expect(operations).toContainEqual(["merge", "A1:E1", []]);
     expect(operations).toContainEqual(["setFormula", "F1", ["=TODAY()"]]);
-    expect(operations).toContainEqual(["setNumberFormat", "F1", ["m/d/yyyy"]]);
-    expect(operations).toContainEqual(["setHorizontalAlignment", "F1", ["right"]]);
-    expect(operations).toContainEqual(["setHorizontalAlignment", "A1:E1", ["left"]]);
-    expect(operations).toContainEqual(["setBackground", "A1:F1", ["#166534"]]);
-    expect(operations).toContainEqual(["setFontColor", "A1:F1", ["#FFFFFF"]]);
-    expect(operations).toContainEqual(["setFontSize", "A1:F1", [11]]);
     expect(operations).not.toContainEqual(["setFormula", "A2", ["=TODAY()"]]);
     expect(operations).not.toContainEqual(["merge", "A2:F2", []]);
   });
