@@ -39,11 +39,13 @@ const BALANCE_HISTORY_COLUMNS = [
   "balanceId",
   "institution",
   "balance",
-  "month",
-  "week",
   "type",
   "class",
   "accountStatus",
+  "month",
+  "week",
+  "quarter",
+  "year",
   "dateAdded",
 ];
 const BALANCE_HISTORY_ACCOUNT_COLUMNS = [
@@ -195,6 +197,9 @@ function createBalanceHistoryValues_(
   );
   const weekday = dateParts.getUTCDay();
   const week = balanceDate - weekday;
+  const year = dateParts.getUTCFullYear();
+  const monthNumber = dateParts.getUTCMonth() + 1;
+  const quarter = balanceHistoryDateSerial_(year, 1 + 3 * Math.floor((monthNumber - 1) / 3), 1);
   return {
     date: balanceDate,
     time: balanceTimestamp.time,
@@ -206,6 +211,8 @@ function createBalanceHistoryValues_(
     balance: input.balance,
     month,
     week,
+    quarter,
+    year: balanceHistoryDateSerial_(year, 1, 1),
     type: account.type,
     class: account.class,
     accountStatus: account.closedDate === "" ? "Active" : "Closed",
