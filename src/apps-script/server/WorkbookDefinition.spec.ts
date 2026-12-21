@@ -7,6 +7,27 @@ const schema = JSON.parse(
 );
 
 describe("workbook definition reports", () => {
+  it("accepts only hex colors and supported palette references for range styles", () => {
+    const ajv = new Ajv({ allErrors: true, strict: false });
+    ajv.addSchema(schema, "workbook-definition.schema.json");
+    const validateColor = ajv.compile({
+      $ref: "workbook-definition.schema.json#/$defs/presentationColor",
+    });
+
+    expect(validateColor("#AABBCC")).toBe(true);
+    expect(validateColor("headerBackground")).toBe(true);
+    expect(validateColor("red")).toBe(false);
+  });
+
+  it("requires a width for every report and internal column", () => {
+    const validateColumn = new Ajv({ allErrors: true, strict: false }).compile(
+      schema.$defs.reportColumn,
+    );
+
+    expect(validateColumn({ id: "spacer" })).toBe(false);
+    expect(validateColumn({ id: "spacer", widthPixels: 100 })).toBe(true);
+  });
+
   it("accepts a report with an internal helper sheet and no Tab Layout columns", () => {
     const definition = {
       formatVersion: 1,
@@ -52,7 +73,10 @@ describe("workbook definition reports", () => {
           id: "balances",
           name: "Balances",
           rows: 100,
-          columns: Array.from({ length: 9 }, (_, index) => ({ id: `column-${index}` })),
+          columns: Array.from({ length: 9 }, (_, index) => ({
+            id: `column${index}`,
+            widthPixels: 100,
+          })),
           presentation: { frozenHeaderRows: 0, frozenColumns: 0, hiddenGridlines: true },
           tabColorGroup: "report",
           internalSheets: [
@@ -60,7 +84,10 @@ describe("workbook definition reports", () => {
               id: "calc-balances",
               name: "Calc:Balances",
               rows: 51,
-              columns: Array.from({ length: 11 }, (_, index) => ({ id: `column-${index}` })),
+              columns: Array.from({ length: 11 }, (_, index) => ({
+                id: `column${index}`,
+                widthPixels: 100,
+              })),
               presentation: { frozenHeaderRows: 0, frozenColumns: 0, hiddenGridlines: true },
               tabColorGroup: "internal",
             },

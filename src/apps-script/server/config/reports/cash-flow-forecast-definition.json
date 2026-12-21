@@ -1,151 +1,154 @@
 {
-  "id": "cash-flow-forecast",
-  "name": "Cash Flow Forecast",
-  "tabColorGroup": "report",
-  "rows": 100,
-  "columns": [
-    {
-      "id": "date",
-      "header": "Date",
-      "widthPixels": 125,
-      "horizontalAlignment": "left",
-      "numberFormat": "m/d/yyyy"
-    },
-    {
-      "id": "startingBalance",
-      "header": "Spending Activity",
-      "widthPixels": 100,
-      "horizontalAlignment": "right",
-      "numberFormat": "$#,##0.00;-$#,##0.00;;@"
-    },
-    {
-      "id": "income",
-      "header": "Spending Balance",
-      "widthPixels": 100,
-      "horizontalAlignment": "right",
-      "numberFormat": "$#,##0.00;-$#,##0.00"
-    },
-    {
-      "id": "expenses",
-      "header": "Savings Activity",
-      "widthPixels": 100,
-      "horizontalAlignment": "right",
-      "numberFormat": "$#,##0.00;-$#,##0.00;;@"
-    },
-    {
-      "id": "net",
-      "header": "Savings Balance",
-      "widthPixels": 100,
-      "horizontalAlignment": "right",
-      "numberFormat": "$#,##0.00;-$#,##0.00"
-    },
-    {
-      "id": "endingBalance",
-      "header": "Total",
-      "widthPixels": 100,
-      "horizontalAlignment": "right",
-      "numberFormat": "$#,##0.00;-$#,##0.00"
-    },
-    {
-      "id": "spacer",
-      "widthPixels": 24
-    },
-    {
-      "id": "choice1",
-      "widthPixels": 100
-    },
-    {
-      "id": "choice2",
-      "widthPixels": 100
-    },
-    {
-      "id": "choice3",
-      "widthPixels": 100
-    },
-    {
-      "id": "choice4",
-      "widthPixels": 100
-    },
-    {
-      "id": "choice5",
-      "widthPixels": 100
-    },
-    {
-      "id": "choice6",
-      "widthPixels": 100
-    },
-    {
-      "id": "choice7",
-      "widthPixels": 100
-    },
-    {
-      "id": "choice8",
-      "widthPixels": 100
-    },
-    {
-      "id": "choice9",
-      "widthPixels": 100
-    }
-  ],
-  "internalSheets": [],
-  "headerRow": 9,
-  "dataRows": {
-    "start": 10,
-    "end": 100
-  },
-  "presentation": {
-    "frozenHeaderRows": 0,
-    "frozenColumns": 0,
-    "hiddenGridlines": true,
-    "banding": {
-      "range": "A10:F100",
-      "header": false
-    },
-    "rangeStyles": [
+  "$schema": "../../schema/report-definition.schema.json",
+  "report": {
+    "id": "cash-flow-forecast",
+    "name": "Cash Flow Forecast",
+    "tabColorGroup": "report",
+    "rows": 100,
+    "columns": [
       {
-        "ranges": ["A9:F9"],
-        "background": "headerBackground",
-        "fontColor": "headerTextColor",
-        "fontSize": 11,
-        "fontWeight": "bold",
-        "verticalAlignment": "middle"
+        "id": "date",
+        "header": "Date",
+        "widthPixels": 125,
+        "horizontalAlignment": "left",
+        "numberFormat": "m/d/yyyy"
       },
       {
-        "ranges": ["A3:F3"],
-        "background": "headerBackground",
-        "fontColor": "headerTextColor",
-        "fontWeight": "bold",
-        "wrap": true
+        "id": "spendingActivity",
+        "header": "Spending Activity",
+        "widthPixels": 100,
+        "horizontalAlignment": "right",
+        "numberFormat": "$#,##0.00;-$#,##0.00;;@"
       },
       {
-        "ranges": ["A1:F1"],
-        "background": "accentBackground",
-        "fontColor": "headerTextColor",
-        "fontSize": 11,
-        "fontWeight": "bold",
-        "horizontalAlignment": "left"
+        "id": "spendingBalance",
+        "header": "Spending Balance",
+        "widthPixels": 100,
+        "horizontalAlignment": "right",
+        "numberFormat": "$#,##0.00;-$#,##0.00"
       },
       {
-        "ranges": ["F1"],
-        "numberFormat": "m/d/yyyy",
-        "horizontalAlignment": "right"
+        "id": "savingsActivity",
+        "header": "Savings Activity",
+        "widthPixels": 100,
+        "horizontalAlignment": "right",
+        "numberFormat": "$#,##0.00;-$#,##0.00;;@"
       },
       {
-        "ranges": ["A3:F3", "A9:F9"],
-        "background": "headerBackground",
-        "fontColor": "headerTextColor",
-        "fontWeight": "bold",
-        "wrap": true
+        "id": "savingsBalance",
+        "header": "Savings Balance",
+        "widthPixels": 100,
+        "horizontalAlignment": "right",
+        "numberFormat": "$#,##0.00;-$#,##0.00"
       },
       {
-        "ranges": ["B4:C5", "B6"],
-        "background": "#DCFCE7"
+        "id": "total",
+        "header": "Total",
+        "widthPixels": 100,
+        "horizontalAlignment": "right",
+        "numberFormat": "$#,##0.00;-$#,##0.00"
       },
       {
-        "ranges": ["B6"],
-        "horizontalAlignment": "left"
+        "id": "spacer",
+        "widthPixels": 24
+      },
+      {
+        "id": "choice1",
+        "widthPixels": 100
+      },
+      {
+        "id": "choice2",
+        "widthPixels": 100
+      },
+      {
+        "id": "choice3",
+        "widthPixels": 100
+      },
+      {
+        "id": "choice4",
+        "widthPixels": 100
+      },
+      {
+        "id": "choice5",
+        "widthPixels": 100
+      },
+      {
+        "id": "choice6",
+        "widthPixels": 100
+      },
+      {
+        "id": "choice7",
+        "widthPixels": 100
+      },
+      {
+        "id": "choice8",
+        "widthPixels": 100
+      },
+      {
+        "id": "choice9",
+        "widthPixels": 100
       }
-    ]
-  },
-  "hiddenColumns": ["choice8", "choice9"]
+    ],
+    "internalSheets": [],
+    "headerRow": 9,
+    "dataRows": {
+      "start": 10,
+      "end": 100
+    },
+    "presentation": {
+      "frozenHeaderRows": 0,
+      "frozenColumns": 0,
+      "hiddenGridlines": true,
+      "banding": {
+        "range": "A10:F100",
+        "header": false
+      },
+      "rangeStyles": [
+        {
+          "ranges": ["A9:F9"],
+          "background": "headerBackground",
+          "fontColor": "headerTextColor",
+          "fontSize": 11,
+          "fontWeight": "bold",
+          "verticalAlignment": "middle"
+        },
+        {
+          "ranges": ["A3:F3"],
+          "background": "headerBackground",
+          "fontColor": "headerTextColor",
+          "fontWeight": "bold",
+          "wrap": true
+        },
+        {
+          "ranges": ["A1:F1"],
+          "background": "accentBackground",
+          "fontColor": "headerTextColor",
+          "fontSize": 11,
+          "fontWeight": "bold",
+          "horizontalAlignment": "left"
+        },
+        {
+          "ranges": ["F1"],
+          "numberFormat": "m/d/yyyy",
+          "horizontalAlignment": "right"
+        },
+        {
+          "ranges": ["A3:F3", "A9:F9"],
+          "background": "headerBackground",
+          "fontColor": "headerTextColor",
+          "fontWeight": "bold",
+          "wrap": true
+        },
+        {
+          "ranges": ["B4:C5", "B6"],
+          "background": "#DCFCE7"
+        },
+        {
+          "ranges": ["B6"],
+          "horizontalAlignment": "left"
+        }
+      ]
+    },
+    "hiddenColumns": ["choice8", "choice9"]
+  }
 }

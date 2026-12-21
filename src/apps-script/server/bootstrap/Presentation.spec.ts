@@ -64,7 +64,7 @@ const installSheetPresentation = serverGlobals.installSheetPresentation_ as (
   columns: Array<{
     id?: string;
     header?: string;
-    widthPixels?: number;
+    widthPixels: number;
     numberFormat?: string;
     horizontalAlignment?: string;
   }>,
@@ -85,6 +85,28 @@ const installSheetPresentation = serverGlobals.installSheetPresentation_ as (
 ) => void;
 
 describe("bootstrap Presentation operation", () => {
+  it("resolves palette references and rejects unsupported color strings", () => {
+    const resolveColor = serverGlobals.resolvePresentationColor_ as (
+      color: string,
+      presentation: {
+        headerBackground: string;
+        accentBackground: string;
+        headerTextColor: string;
+        textColor: string;
+      },
+    ) => string;
+    const presentation = {
+      headerBackground: "#164E63",
+      accentBackground: "#166534",
+      headerTextColor: "#FFFFFF",
+      textColor: "#1F2937",
+    };
+
+    expect(resolveColor("headerBackground", presentation)).toBe("#164E63");
+    expect(resolveColor("#AABBCC", presentation)).toBe("#AABBCC");
+    expect(() => resolveColor("red", presentation)).toThrow("Unsupported presentation color");
+  });
+
   it("shares initial headings and column presentation for a report with offset rows", () => {
     const range = {
       setFontFamily: vi.fn(() => range),
@@ -132,6 +154,7 @@ describe("bootstrap Presentation operation", () => {
     expect(sheet.getRange).not.toHaveBeenCalledWith(9, 2);
     expect(sheet.getRange).toHaveBeenCalledWith(10, 1, 91, 1);
     expect(range.setNumberFormat).toHaveBeenCalledWith("m/d/yyyy");
+    expect(sheet.setColumnWidth).toHaveBeenCalledWith(1, 100);
     expect(sheet.setColumnWidth).toHaveBeenCalledWith(2, 150);
   });
 
@@ -171,7 +194,7 @@ describe("bootstrap Presentation operation", () => {
 
     installSheetPresentation(
       sheet,
-      [{ id: "result", numberFormat: "default", horizontalAlignment: "left" }],
+      [{ id: "result", widthPixels: 100, numberFormat: "default", horizontalAlignment: "left" }],
       {
         fontFamily: "Overpass",
         fontSize: 10,

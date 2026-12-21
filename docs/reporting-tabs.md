@@ -43,7 +43,7 @@ The hidden **Calc:Balances** sheet contains two calculation areas:
 | Range | Purpose                                                                                                                                   |
 | ----- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | A:G   | One row per shown account with balance history: account identity, class, group, last balance date, current balance, and projected balance |
-| J:K   | Aggregated flagged transaction totals, one row per account with a qualifying transaction                                                  |
+| I:J   | Aggregated flagged transaction totals, one row per account with a qualifying transaction                                                  |
 
 The calculation formulas use `COLUMN_REF` to read logical columns from **Accounts**, **Balance History**, and **Transactions**. This lets them follow the existing **Tab Layout** mappings when source columns move. The `BALANCE_ADJUSTMENTS` custom function receives the mapped transaction Account ID, Source, Amount, and Metadata columns plus the mapped account Account ID, Source, and Visibility columns. It scans the transaction inputs once and returns only per-account totals for shown Plaid accounts with qualifying flagged Manual transactions. It does not write transaction-level rows to the calculation sheet, so transaction history growth does not expand the report or calculation grid. Report formulas use the fixed helper ranges to calculate class totals and display rows by group.
 

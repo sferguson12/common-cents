@@ -1,3 +1,10 @@
+type WorkbookColor = `#${string}`;
+type WorkbookPresentationColorReference =
+  | "headerBackground"
+  | "accentBackground"
+  | "headerTextColor"
+  | "textColor";
+type WorkbookPresentationColor = WorkbookColor | WorkbookPresentationColorReference;
 type WorkbookColumnDefinition = {
   id: string;
   header: string;
@@ -10,11 +17,11 @@ type WorkbookReportColumnDefinition = {
   id: string;
   header?: string;
   numberFormat?: string;
-  widthPixels?: number;
+  widthPixels: number;
   horizontalAlignment?: "left" | "center" | "right";
 };
 type WorkbookTabColorGroup = "report" | "activity" | "reference" | "configuration" | "internal";
-type WorkbookTabColors = Record<WorkbookTabColorGroup, string>;
+type WorkbookTabColors = Record<WorkbookTabColorGroup, WorkbookColor>;
 type WorkbookTabDefinition = {
   id: string;
   name: string;
@@ -52,8 +59,8 @@ type WorkbookReportPresentation = Partial<WorkbookPresentation> & {
     fontSize?: number;
     fontWeight?: "bold" | "normal";
     wrap?: boolean;
-    background?: string;
-    fontColor?: string;
+    background?: WorkbookPresentationColor;
+    fontColor?: WorkbookPresentationColor;
   }>;
 };
 type WorkbookInternalSheetDefinition = {
@@ -70,20 +77,20 @@ type WorkbookInternalSheetDefinition = {
 type WorkbookPresentation = {
   fontFamily: string;
   fontSize: number;
-  textColor: string;
-  accentBackground: string;
-  headerBackground: string;
-  headerTextColor: string;
-  rowColors: [string, string];
+  textColor: WorkbookColor;
+  accentBackground: WorkbookColor;
+  headerBackground: WorkbookColor;
+  headerTextColor: WorkbookColor;
+  rowColors: [WorkbookColor, WorkbookColor];
   frozenHeaderRows: number;
   frozenColumns: number;
   bandedRows: boolean;
   tabColors: WorkbookTabColors;
   transactionColors: {
-    futureDatedText: string;
-    positiveAmountText: string;
-    negativeAmountText: string;
-    missingCategoryBackground: string;
+    futureDatedText: WorkbookColor;
+    positiveAmountText: WorkbookColor;
+    negativeAmountText: WorkbookColor;
+    missingCategoryBackground: WorkbookColor;
   };
   transactionConditionalFormattingRows: number;
 };

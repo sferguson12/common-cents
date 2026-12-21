@@ -294,7 +294,17 @@ describe("Transaction Tracker report bootstrap", () => {
                 id: "calc-transaction-tracker",
                 columns: Array.from({ length: 9 }, (_, index) => ({
                   id: index === 0 ? "date" : `column-${index + 1}`,
-                  header: index < 2 ? ["Calculation", "Value"][index] : undefined,
+                  header: [
+                    "Calculation",
+                    "Value",
+                    undefined,
+                    "Group",
+                    "Category",
+                    "Institution",
+                    "Account",
+                    "Account ID",
+                    "Tag",
+                  ][index],
                   widthPixels: 100,
                 })),
                 headerRow: 1,
@@ -409,6 +419,26 @@ describe("Transaction Tracker report bootstrap", () => {
     }
     expect(helperWrites).toContainEqual(["setValue", [1, 1], "Calculation"]);
     expect(helperWrites).toContainEqual(["setValue", [1, 2], "Value"]);
+    for (const [index, header] of [
+      "Group",
+      "Category",
+      "Institution",
+      "Account",
+      "Account ID",
+      "Tag",
+    ].entries()) {
+      expect(helperWrites).toContainEqual(["setValue", [1, index + 4], header]);
+    }
+    for (const cell of ["D2", "E2", "F2", "G2", "I2"])
+      expect(helperWrites).toContainEqual(["setFormula", [cell], expect.any(String)]);
+    expect(
+      helperWrites.some(
+        ([method, address]) =>
+          method === "setFormula" &&
+          typeof address[0] === "string" &&
+          /^[DEFGI]1$/.test(address[0]),
+      ),
+    ).toBe(false);
     expect(helperWrites).toContainEqual([
       "setValues",
       ["A2:B6"],
@@ -515,7 +545,17 @@ describe("Transaction Tracker report bootstrap", () => {
                 id: "calc-transaction-tracker",
                 columns: Array.from({ length: 9 }, (_, index) => ({
                   id: `column-${index + 1}`,
-                  header: index < 2 ? ["Calculation", "Value"][index] : undefined,
+                  header: [
+                    "Calculation",
+                    "Value",
+                    undefined,
+                    "Group",
+                    "Category",
+                    "Institution",
+                    "Account",
+                    "Account ID",
+                    "Tag",
+                  ][index],
                   widthPixels: 100,
                 })),
                 headerRow: 1,

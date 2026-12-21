@@ -12,6 +12,7 @@ const schemaDirectory = resolve(projectRoot, "src/apps-script/server/schema");
 const manifestPath = resolve(configDirectory, "workbook-definition.json");
 const manifestSchemaPath = resolve(schemaDirectory, "workbook-manifest.schema.json");
 const tabSchemaPath = resolve(schemaDirectory, "tab-definition.schema.json");
+const reportSchemaPath = resolve(schemaDirectory, "report-definition.schema.json");
 const definitionSchemaPath = resolve(schemaDirectory, "workbook-definition.schema.json");
 const outputPath = resolve(projectRoot, "dist/apps-script/server/WorkbookDefinition.js");
 const defaultDefinitionSchema = JSON.parse(readFileSync(definitionSchemaPath, "utf8"));
@@ -60,10 +61,11 @@ function assertTabScopedEntries(tabId, tabDefinition) {
 }
 
 export async function buildWorkbookDefinition() {
-  const [manifest, manifestSchema, tabSchema, definitionSchema] = await Promise.all([
+  const [manifest, manifestSchema, tabSchema, reportSchema, definitionSchema] = await Promise.all([
     readJson(manifestPath, "workbook manifest"),
     readJson(manifestSchemaPath, "workbook manifest schema"),
     readJson(tabSchemaPath, "tab definition schema"),
+    readJson(reportSchemaPath, "report definition schema"),
     readJson(definitionSchemaPath, "assembled workbook definition schema"),
   ]);
   const ajv = new Ajv({ allErrors: true, strict: true });
@@ -132,11 +134,14 @@ export async function buildWorkbookDefinition() {
 
   for (const reportId of manifest.reportDefinitions ?? []) {
     const path = resolve(reportDefinitionsDirectory, `${reportId}-definition.json`);
-    const report = await readJson(path, `${reportId}-definition.json`);
-    if (report.id !== reportId) {
-      throw new Error(`${reportId}-definition.json declares report ID ${report.id}.`);
+    const reportDefinition = await readJson(path, `${reportId}-definition.json`);
+    validateValue(reportDefinition, reportSchema, `${reportId}-definition.json`, ajv);
+    if (reportDefinition.report.id !== reportId) {
+      throw new Error(
+        `${reportId}-definition.json declares report ID ${reportDefinition.report.id}.`,
+      );
     }
-    assembled.reports.push(report);
+    assembled.reports.push(reportDefinition.report);
   }
 
   const source = `${JSON.stringify(assembled, null, 2)}\n`;

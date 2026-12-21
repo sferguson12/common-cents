@@ -38,13 +38,13 @@ const ensureReportSheets = serverGlobals.ensureReportSheets_ as (
     id: string;
     name: string;
     rows: number;
-    columns: Array<{ id: string; header?: string; widthPixels?: number }>;
+    columns: Array<{ id: string; header?: string; widthPixels: number }>;
     tabColorGroup?: "report" | "activity" | "reference" | "configuration" | "internal";
     internalSheets: Array<{
       id: string;
       name: string;
       rows: number;
-      columns: Array<{ id: string; header?: string; widthPixels?: number }>;
+      columns: Array<{ id: string; header?: string; widthPixels: number }>;
       tabColorGroup?: "report" | "activity" | "reference" | "configuration" | "internal";
     }>;
   },
@@ -102,14 +102,20 @@ describe("bootstrap Tabs operation", () => {
         id: "balances",
         name: "Balances",
         rows: 100,
-        columns: Array.from({ length: 9 }, (_, index) => ({ id: `col-${index}` })),
+        columns: Array.from({ length: 9 }, (_, index) => ({
+          id: `col-${index}`,
+          widthPixels: 100,
+        })),
         tabColorGroup: "report",
         internalSheets: [
           {
             id: "calc-balances",
             name: "Calc:Balances",
             rows: 51,
-            columns: Array.from({ length: 11 }, (_, index) => ({ id: `calc-${index}` })),
+            columns: Array.from({ length: 11 }, (_, index) => ({
+              id: `calc-${index}`,
+              widthPixels: 100,
+            })),
             tabColorGroup: "internal",
           },
         ],
@@ -139,7 +145,10 @@ describe("bootstrap Tabs operation", () => {
         id: "balances",
         name: "Balances",
         rows: 110,
-        columns: Array.from({ length: 9 }, (_, index) => ({ id: `col-${index}` })),
+        columns: Array.from({ length: 9 }, (_, index) => ({
+          id: `col-${index}`,
+          widthPixels: 100,
+        })),
         internalSheets: [],
       },
       plan,
@@ -168,13 +177,19 @@ describe("bootstrap Tabs operation", () => {
         id: "balances",
         name: "Balances",
         rows: 110,
-        columns: Array.from({ length: 9 }, (_, index) => ({ id: `col-${index}` })),
+        columns: Array.from({ length: 9 }, (_, index) => ({
+          id: `col-${index}`,
+          widthPixels: 100,
+        })),
         internalSheets: [
           {
             id: "calc-balances",
             name: "Calc:Balances",
             rows: 51,
-            columns: Array.from({ length: 11 }, (_, index) => ({ id: `calc-${index}` })),
+            columns: Array.from({ length: 11 }, (_, index) => ({
+              id: `calc-${index}`,
+              widthPixels: 100,
+            })),
           },
         ],
       },

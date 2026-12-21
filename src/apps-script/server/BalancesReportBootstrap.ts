@@ -33,7 +33,7 @@ function installBalancesReport_(definition: WorkbookDefinition, plan: WorkbookPl
   const metadata = 'COLUMN_REF("transactions","metadata")';
   if (helperCreated) {
     calculationSheet
-      .getRange("J2")
+      .getRange("I2")
       .setFormula(
         balancesTransactionAdjustmentFormula_(
           transactions,
@@ -170,7 +170,7 @@ function balancesAccountCalculationFormula_(
     `d,MAP(ids,LAMBDA(id,IF(id="","",XLOOKUP(id,${historyIds},${historyDates})))),` +
     `b,MAP(ids,LAMBDA(id,IF(id="","",XLOOKUP(id,${historyIds},${historyBalances})))),` +
     `s,MAP(ids,LAMBDA(id,IF(id="","",XLOOKUP(id,${accounts},${accountSources})))),` +
-    `a,MAP(ids,LAMBDA(id,IF(id="",0,XLOOKUP(id,$J$2:$J,$K$2:$K,0)))),` +
+    `a,MAP(ids,LAMBDA(id,IF(id="",0,XLOOKUP(id,$I$2:$I,$J$2:$J,0)))),` +
     `p,MAP(ids,c,b,a,s,LAMBDA(id,cl,current,adjustment,source,IF(source="Plaid",IF(cl="Liability",current-adjustment,current+adjustment),current))),` +
     `SORT(HSTACK(ids,n,c,g,d,b,p),2,TRUE))`
   );

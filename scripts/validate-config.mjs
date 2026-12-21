@@ -74,9 +74,10 @@ function validateReportStructure(report, path) {
 }
 
 async function main() {
-  const [manifestSchema, tabSchema, workbookSchema] = await Promise.all([
+  const [manifestSchema, tabSchema, reportSchema, workbookSchema] = await Promise.all([
     readJson(resolve(schemaDirectory, "workbook-manifest.schema.json")),
     readJson(resolve(schemaDirectory, "tab-definition.schema.json")),
+    readJson(resolve(schemaDirectory, "report-definition.schema.json")),
     readJson(resolve(schemaDirectory, "workbook-definition.schema.json")),
   ]);
   const ajv = new Ajv({ allErrors: true, strict: true });
@@ -92,10 +93,7 @@ async function main() {
       validate: ajv.compile(manifestSchema),
     },
     ...tabFiles.map((path) => ({ path, validate: ajv.compile(tabSchema) })),
-    ...reportFiles.map((path) => ({
-      path,
-      validate: ajv.compile({ $ref: "workbook-definition.schema.json#/$defs/report" }),
-    })),
+    ...reportFiles.map((path) => ({ path, validate: ajv.compile(reportSchema) })),
   ];
   let invalidCount = 0;
 
@@ -119,13 +117,13 @@ async function main() {
   }
 
   for (const path of reportFiles) {
-    let report;
+    let reportDefinition;
     try {
-      report = await readJson(path);
+      reportDefinition = await readJson(path);
     } catch {
       continue;
     }
-    for (const error of validateReportStructure(report, path)) {
+    for (const error of validateReportStructure(reportDefinition.report, path)) {
       invalidCount += 1;
       console.error(error);
     }

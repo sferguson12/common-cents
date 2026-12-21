@@ -126,7 +126,7 @@ describe("Balances report bootstrap formulas", () => {
         return reportRange;
       },
       getMaxRows: () => 51,
-      getMaxColumns: () => 11,
+      getMaxColumns: () => 10,
       setFrozenRows: () => undefined,
       setFrozenColumns: () => undefined,
       setRowHeight: () => undefined,
@@ -237,7 +237,7 @@ describe("Balances report bootstrap formulas", () => {
                   hiddenGridlines: true,
                   rangeStyles: [
                     {
-                      ranges: ["A1:G1", "J1:K1"],
+                      ranges: ["A1:G1", "I1:J1"],
                       background: "headerBackground",
                       fontColor: "headerTextColor",
                       fontSize: 11,
@@ -319,7 +319,7 @@ describe("Balances report bootstrap formulas", () => {
         return range;
       },
       getMaxRows: () => 51,
-      getMaxColumns: () => 11,
+      getMaxColumns: () => 10,
       setFrozenRows: () => undefined,
       setFrozenColumns: () => undefined,
       setHiddenGridlines: () => undefined,
@@ -358,6 +358,7 @@ describe("Balances report bootstrap formulas", () => {
       },
       { createdTabs: ["calc-balances"], sheets: { "calc-balances": helperSheet } },
     );
-    expect(formulaWrites.map(([cell]) => cell)).toEqual(["J2", "A2"]);
+    expect(formulaWrites.map(([cell]) => cell)).toEqual(["I2", "A2"]);
+    expect(formulaWrites[1]?.[1]).toContain("$I$2:$I,$J$2:$J");
   });
 });

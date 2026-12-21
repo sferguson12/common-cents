@@ -4,6 +4,7 @@ import { loadAppsScriptGlobals } from "./shared/testing/testHarness";
 describe("Balance History Tracker report bootstrap", () => {
   it("installs the specified filter and frequency rows", () => {
     const writes: string[] = [];
+    const formulaWrites: string[] = [];
     const validations: string[][] = [];
     const widths: Array<[number, number]> = [];
     const rangeFor = (address: string) =>
@@ -14,6 +15,7 @@ describe("Balance History Tracker report bootstrap", () => {
             (_target, property) =>
             (...args: unknown[]) => {
               if (property === "setValue") writes.push(`${address}:${args[0]}`);
+              if (property === "setFormula") formulaWrites.push(address);
               if (property === "requireValueInList") validations.push(args[0] as string[]);
               return rangeFor(address);
             },
@@ -103,7 +105,16 @@ describe("Balance History Tracker report bootstrap", () => {
                 id: "calc-balance-history-tracker",
                 columns: Array.from({ length: 8 }, (_, index) => ({
                   id: `column-${index + 1}`,
-                  header: index === 0 ? "Calculation" : index === 1 ? "Value" : undefined,
+                  header: [
+                    "Calculation",
+                    "Value",
+                    undefined,
+                    "Class",
+                    "Type",
+                    "Institution",
+                    "Account",
+                    "Account ID",
+                  ][index],
                   widthPixels: 100,
                 })),
                 headerRow: 1,
@@ -141,6 +152,16 @@ describe("Balance History Tracker report bootstrap", () => {
     expect(writes).toContain("E3:Type");
     expect(writes).toContain("A4:Institution");
     expect(writes).toContain("A5:Frequency");
+    expect(writes).toContain("1:Class");
+    expect(writes).toContain("1:Type");
+    expect(writes).toContain("1:Institution");
+    expect(writes).toContain("1:Account");
+    expect(writes).toContain("1:Account ID");
+    expect(formulaWrites).not.toContain("D1");
+    expect(formulaWrites).not.toContain("E1");
+    expect(formulaWrites).not.toContain("F1");
+    expect(formulaWrites).not.toContain("G1");
+    expect(formulaWrites).not.toContain("H1");
     expect(writes).toContain("B5:Daily");
     expect(validations).toContainEqual(["Daily", "Weekly", "Monthly", "Quarterly", "Annually"]);
     expect(widths).toContainEqual([1, 111]);
@@ -236,7 +257,16 @@ describe("Balance History Tracker report bootstrap", () => {
                 id: "calc-balance-history-tracker",
                 columns: Array.from({ length: 8 }, (_, index) => ({
                   id: `column-${index + 1}`,
-                  header: index === 0 ? "Calculation" : index === 1 ? "Value" : undefined,
+                  header: [
+                    "Calculation",
+                    "Value",
+                    undefined,
+                    "Class",
+                    "Type",
+                    "Institution",
+                    "Account",
+                    "Account ID",
+                  ][index],
                   widthPixels: 100,
                 })),
                 headerRow: 1,

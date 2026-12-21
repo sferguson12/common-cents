@@ -98,7 +98,7 @@ function installSheetPresentation_(
   }
   for (const [index, column] of columns.entries()) {
     const number = index + 1;
-    if (column.widthPixels !== undefined) sheet.setColumnWidth(number, column.widthPixels);
+    sheet.setColumnWidth(number, column.widthPixels);
     if (grid.hiddenColumns?.includes(column.id)) sheet.hideColumns(number);
     else if (grid.hiddenColumns) sheet.showColumns(number);
     if (!grid.dataRows) continue;
@@ -144,17 +144,25 @@ function installSheetPresentation_(
 }
 
 function resolvePresentationColor_(
-  color: string,
+  color: WorkbookPresentationColor,
   presentation: Pick<
     WorkbookPresentation,
     "headerBackground" | "accentBackground" | "headerTextColor" | "textColor"
   >,
 ): string {
-  if (color === "headerBackground") return presentation.headerBackground;
-  if (color === "accentBackground") return presentation.accentBackground;
-  if (color === "headerTextColor") return presentation.headerTextColor;
-  if (color === "textColor") return presentation.textColor;
-  return color;
+  switch (color) {
+    case "headerBackground":
+      return presentation.headerBackground;
+    case "accentBackground":
+      return presentation.accentBackground;
+    case "headerTextColor":
+      return presentation.headerTextColor;
+    case "textColor":
+      return presentation.textColor;
+    default:
+      if (/^#[0-9A-Fa-f]{6}$/.test(color)) return color;
+      throw new Error(`Unsupported presentation color: ${color}`);
+  }
 }
 
 function installTransactionConditionalFormatting_(

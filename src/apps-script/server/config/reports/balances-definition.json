@@ -1,184 +1,187 @@
 {
-  "id": "balances",
-  "name": "Balances",
-  "tabColorGroup": "report",
-  "rows": 112,
-  "columns": [
-    {
-      "id": "account1",
-      "widthPixels": 300
-    },
-    {
-      "id": "institution1",
-      "widthPixels": 130
-    },
-    {
-      "id": "balance1",
-      "widthPixels": 130,
-      "horizontalAlignment": "right",
-      "numberFormat": "[<1]\"today\";[=1]0\" day ago\";0\" days ago\""
-    },
-    {
-      "id": "age1",
-      "widthPixels": 130,
-      "horizontalAlignment": "right",
-      "numberFormat": "$#,##0.00;-$#,##0.00"
-    },
-    {
-      "id": "spacer",
-      "widthPixels": 20
-    },
-    {
-      "id": "account2",
-      "widthPixels": 300
-    },
-    {
-      "id": "institution2",
-      "widthPixels": 130
-    },
-    {
-      "id": "balance2",
-      "widthPixels": 130,
-      "horizontalAlignment": "right",
-      "numberFormat": "[<1]\"today\";[=1]0\" day ago\";0\" days ago\""
-    },
-    {
-      "id": "age2",
-      "widthPixels": 130,
-      "horizontalAlignment": "right",
-      "numberFormat": "$#,##0.00;-$#,##0.00"
-    }
-  ],
-  "internalSheets": [
-    {
-      "id": "calc-balances",
-      "name": "Calc:Balances",
-      "tabColorGroup": "internal",
-      "rows": 51,
-      "columns": [
-        {
-          "id": "column-1",
-          "widthPixels": 100,
-          "header": "Account ID"
-        },
-        {
-          "id": "column-2",
-          "widthPixels": 100,
-          "header": "Account"
-        },
-        {
-          "id": "column-3",
-          "widthPixels": 100,
-          "header": "Class"
-        },
-        {
-          "id": "column-4",
-          "widthPixels": 100,
-          "header": "Group"
-        },
-        {
-          "id": "column-5",
-          "widthPixels": 100,
-          "header": "Updated"
-        },
-        {
-          "id": "column-6",
-          "widthPixels": 100,
-          "header": "Current Balance"
-        },
-        {
-          "id": "column-7",
-          "widthPixels": 100,
-          "header": "Projected Balance"
-        },
-        {
-          "id": "column-8",
-          "widthPixels": 100
-        },
-        {
-          "id": "column-9",
-          "widthPixels": 100
-        },
-        {
-          "id": "column-10",
-          "widthPixels": 100,
-          "header": "Account ID"
-        },
-        {
-          "id": "column-11",
-          "widthPixels": 100,
-          "header": "Flagged Amount"
-        }
-      ],
-      "presentation": {
-        "frozenHeaderRows": 0,
-        "frozenColumns": 0,
-        "hiddenGridlines": true,
-        "rangeStyles": [
-          {
-            "ranges": ["A1:G1", "J1:K1"],
-            "background": "headerBackground",
-            "fontColor": "headerTextColor",
-            "fontSize": 11,
-            "fontWeight": "bold",
-            "verticalAlignment": "middle"
-          }
-        ]
-      },
-      "headerRow": 1
-    }
-  ],
-  "dataRows": {
-    "start": 7
-  },
-  "presentation": {
-    "frozenHeaderRows": 0,
-    "frozenColumns": 0,
-    "hiddenGridlines": true,
-    "banding": {
-      "range": "A8:I",
-      "header": false
-    },
-    "rangeStyles": [
+  "$schema": "../../schema/report-definition.schema.json",
+  "report": {
+    "id": "balances",
+    "name": "Balances",
+    "tabColorGroup": "report",
+    "rows": 112,
+    "columns": [
       {
-        "ranges": ["A1:I1"],
-        "background": "accentBackground",
-        "fontColor": "headerTextColor",
-        "fontSize": 11,
-        "fontWeight": "bold"
+        "id": "account1",
+        "widthPixels": 300
       },
       {
-        "ranges": ["A1:I2"],
-        "background": "accentBackground",
-        "fontColor": "headerTextColor",
-        "fontSize": 11,
-        "fontWeight": "bold",
-        "verticalAlignment": "middle"
+        "id": "age1",
+        "widthPixels": 130,
+        "horizontalAlignment": "right",
+        "numberFormat": "[<1]\"today\";[=1]0\" day ago\";0\" days ago\""
       },
       {
-        "ranges": ["A4:D5", "F4:I5"],
-        "background": "headerBackground",
-        "fontColor": "headerTextColor",
-        "fontSize": 11,
-        "fontWeight": "bold",
-        "verticalAlignment": "middle"
-      },
-      {
-        "ranges": ["H1:I1", "C4:D4", "H4:I4"],
-        "horizontalAlignment": "center"
-      },
-      {
-        "ranges": ["H2:I2", "C5:D5", "H5:I5", "C7:D", "H7:I"],
+        "id": "balance1",
+        "widthPixels": 130,
+        "horizontalAlignment": "right",
         "numberFormat": "$#,##0.00;-$#,##0.00"
       },
       {
-        "ranges": ["B5:B", "G5:G"],
-        "horizontalAlignment": "right"
+        "id": "projected1",
+        "widthPixels": 130,
+        "horizontalAlignment": "right",
+        "numberFormat": "$#,##0.00;-$#,##0.00"
       },
       {
-        "ranges": ["B7:B", "G7:G"],
+        "id": "spacer",
+        "widthPixels": 20
+      },
+      {
+        "id": "account2",
+        "widthPixels": 300
+      },
+      {
+        "id": "age2",
+        "widthPixels": 130,
+        "horizontalAlignment": "right",
         "numberFormat": "[<1]\"today\";[=1]0\" day ago\";0\" days ago\""
+      },
+      {
+        "id": "balance2",
+        "widthPixels": 130,
+        "horizontalAlignment": "right",
+        "numberFormat": "$#,##0.00;-$#,##0.00"
+      },
+      {
+        "id": "projected2",
+        "widthPixels": 130,
+        "horizontalAlignment": "right",
+        "numberFormat": "$#,##0.00;-$#,##0.00"
       }
-    ]
+    ],
+    "internalSheets": [
+      {
+        "id": "calc-balances",
+        "name": "Calc:Balances",
+        "tabColorGroup": "internal",
+        "rows": 51,
+        "columns": [
+          {
+            "id": "accountId",
+            "widthPixels": 100,
+            "header": "Account ID"
+          },
+          {
+            "id": "account",
+            "widthPixels": 100,
+            "header": "Account"
+          },
+          {
+            "id": "class",
+            "widthPixels": 100,
+            "header": "Class"
+          },
+          {
+            "id": "group",
+            "widthPixels": 100,
+            "header": "Group"
+          },
+          {
+            "id": "updated",
+            "widthPixels": 100,
+            "header": "Updated"
+          },
+          {
+            "id": "currentBalance",
+            "widthPixels": 100,
+            "header": "Current Balance"
+          },
+          {
+            "id": "projectedBalance",
+            "widthPixels": 100,
+            "header": "Projected Balance"
+          },
+          {
+            "id": "spacer",
+            "widthPixels": 100
+          },
+          {
+            "id": "adjustmentAccountId",
+            "widthPixels": 100,
+            "header": "Account ID"
+          },
+          {
+            "id": "flaggedAmount",
+            "widthPixels": 100,
+            "header": "Flagged Amount"
+          }
+        ],
+        "presentation": {
+          "frozenHeaderRows": 0,
+          "frozenColumns": 0,
+          "hiddenGridlines": true,
+          "rangeStyles": [
+            {
+              "ranges": ["A1:G1", "I1:J1"],
+              "background": "headerBackground",
+              "fontColor": "headerTextColor",
+              "fontSize": 11,
+              "fontWeight": "bold",
+              "verticalAlignment": "middle"
+            }
+          ]
+        },
+        "headerRow": 1
+      }
+    ],
+    "dataRows": {
+      "start": 7
+    },
+    "presentation": {
+      "frozenHeaderRows": 0,
+      "frozenColumns": 0,
+      "hiddenGridlines": true,
+      "banding": {
+        "range": "A8:I",
+        "header": false
+      },
+      "rangeStyles": [
+        {
+          "ranges": ["A1:I1"],
+          "background": "accentBackground",
+          "fontColor": "headerTextColor",
+          "fontSize": 11,
+          "fontWeight": "bold"
+        },
+        {
+          "ranges": ["A1:I2"],
+          "background": "accentBackground",
+          "fontColor": "headerTextColor",
+          "fontSize": 11,
+          "fontWeight": "bold",
+          "verticalAlignment": "middle"
+        },
+        {
+          "ranges": ["A4:D5", "F4:I5"],
+          "background": "headerBackground",
+          "fontColor": "headerTextColor",
+          "fontSize": 11,
+          "fontWeight": "bold",
+          "verticalAlignment": "middle"
+        },
+        {
+          "ranges": ["H1:I1", "C4:D4", "H4:I4"],
+          "horizontalAlignment": "center"
+        },
+        {
+          "ranges": ["H2:I2", "C5:D5", "H5:I5", "C7:D", "H7:I"],
+          "numberFormat": "$#,##0.00;-$#,##0.00"
+        },
+        {
+          "ranges": ["B5:B", "G5:G"],
+          "horizontalAlignment": "right"
+        },
+        {
+          "ranges": ["B7:B", "G7:G"],
+          "numberFormat": "[<1]\"today\";[=1]0\" day ago\";0\" days ago\""
+        }
+      ]
+    }
   }
 }

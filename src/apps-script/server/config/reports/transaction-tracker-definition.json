@@ -1,218 +1,227 @@
 {
-  "id": "transaction-tracker",
-  "name": "Transaction Tracker",
-  "tabColorGroup": "report",
-  "rows": 5009,
-  "columns": [
-    {
-      "id": "date",
-      "header": "Date",
-      "widthPixels": 100,
-      "horizontalAlignment": "left",
-      "numberFormat": "m/d/yyyy"
-    },
-    {
-      "id": "description",
-      "header": "Description",
-      "widthPixels": 300
-    },
-    {
-      "id": "group",
-      "header": "Group",
-      "widthPixels": 150
-    },
-    {
-      "id": "category",
-      "header": "Category",
-      "widthPixels": 150
-    },
-    {
-      "id": "institution",
-      "header": "Institution",
-      "widthPixels": 200
-    },
-    {
-      "id": "account",
-      "header": "Account",
-      "widthPixels": 200
-    },
-    {
-      "id": "amount",
-      "header": "Amount",
-      "widthPixels": 110,
-      "horizontalAlignment": "right",
-      "numberFormat": "$#,##0.00;-$#,##0.00"
-    },
-    {
-      "id": "tags",
-      "header": "Tags",
-      "widthPixels": 150
-    },
-    {
-      "id": "note",
-      "header": "Note",
-      "widthPixels": 250
-    }
-  ],
-  "internalSheets": [
-    {
-      "id": "calc-transaction-tracker",
-      "name": "Calc:Transaction Tracker",
-      "tabColorGroup": "internal",
-      "rows": 251,
-      "columns": [
-        {
-          "id": "column-1",
-          "widthPixels": 100,
-          "header": "Calculation"
-        },
-        {
-          "id": "column-2",
-          "widthPixels": 100,
-          "header": "Value"
-        },
-        {
-          "id": "column-3",
-          "widthPixels": 100
-        },
-        {
-          "id": "column-4",
-          "widthPixels": 100
-        },
-        {
-          "id": "column-5",
-          "widthPixels": 100
-        },
-        {
-          "id": "column-6",
-          "widthPixels": 100
-        },
-        {
-          "id": "column-7",
-          "widthPixels": 100
-        },
-        {
-          "id": "column-8",
-          "widthPixels": 100
-        },
-        {
-          "id": "column-9",
-          "widthPixels": 100
-        }
-      ],
-      "presentation": {
-        "frozenHeaderRows": 0,
-        "frozenColumns": 0,
-        "hiddenGridlines": true,
-        "rangeStyles": [
-          {
-            "ranges": ["A1:B1", "D1:I1"],
-            "background": "headerBackground",
-            "fontColor": "headerTextColor",
-            "fontSize": 11,
-            "fontWeight": "bold",
-            "verticalAlignment": "middle",
-            "wrap": true
-          }
-        ]
-      },
-      "headerRow": 1
-    }
-  ],
-  "headerRow": 9,
-  "dataRows": {
-    "start": 10
-  },
-  "presentation": {
-    "frozenHeaderRows": 9,
-    "frozenColumns": 0,
-    "hiddenGridlines": false,
-    "rangeStyles": [
+  "$schema": "../../schema/report-definition.schema.json",
+  "report": {
+    "id": "transaction-tracker",
+    "name": "Transaction Tracker",
+    "tabColorGroup": "report",
+    "rows": 5009,
+    "columns": [
       {
-        "ranges": ["A1:I1"],
-        "background": "accentBackground",
-        "fontColor": "headerTextColor",
-        "fontSize": 11,
-        "fontWeight": "bold",
-        "verticalAlignment": "middle"
+        "id": "date",
+        "header": "Date",
+        "widthPixels": 100,
+        "horizontalAlignment": "left",
+        "numberFormat": "m/d/yyyy"
       },
       {
-        "ranges": ["A9:I9"],
-        "background": "headerBackground",
-        "fontColor": "headerTextColor",
-        "fontSize": 11,
-        "fontWeight": "bold",
-        "verticalAlignment": "middle"
+        "id": "description",
+        "header": "Description",
+        "widthPixels": 300
       },
       {
-        "ranges": ["A7:I8"],
-        "background": "headerBackground",
-        "fontColor": "headerTextColor",
-        "fontSize": 11,
-        "fontWeight": "bold",
-        "verticalAlignment": "middle"
+        "id": "group",
+        "header": "Group",
+        "widthPixels": 150
       },
       {
-        "ranges": ["A7:F8"],
-        "horizontalAlignment": "center"
+        "id": "category",
+        "header": "Category",
+        "widthPixels": 150
       },
       {
-        "ranges": ["G8"],
+        "id": "institution",
+        "header": "Institution",
+        "widthPixels": 200
+      },
+      {
+        "id": "account",
+        "header": "Account",
+        "widthPixels": 200
+      },
+      {
+        "id": "amount",
+        "header": "Amount",
+        "widthPixels": 110,
         "horizontalAlignment": "right",
         "numberFormat": "$#,##0.00;-$#,##0.00"
       },
       {
-        "ranges": [
-          "A2",
-          "C2",
-          "E2",
-          "G2",
-          "A3",
-          "C3",
-          "E3",
-          "G3",
-          "A4",
-          "C4",
-          "G4",
-          "A5",
-          "C5",
-          "G5"
-        ],
-        "background": "headerBackground",
-        "fontColor": "headerTextColor",
-        "fontSize": 11,
-        "fontWeight": "bold",
-        "verticalAlignment": "middle"
+        "id": "tags",
+        "header": "Tags",
+        "widthPixels": 150
       },
       {
-        "ranges": [
-          "B2",
-          "D2",
-          "F2",
-          "H2",
-          "B3",
-          "D3",
-          "F3",
-          "H3:I3",
-          "B4",
-          "D4:F4",
-          "H4",
-          "B5",
-          "D5",
-          "H5:I5"
-        ],
-        "background": "#DCFCE7"
+        "id": "note",
+        "header": "Note",
+        "widthPixels": 250
       }
     ],
-    "rowHeights": [
+    "internalSheets": [
       {
-        "rows": [1, 2, 3, 4, 5, 7, 8],
-        "heightPixels": 30
+        "id": "calc-transaction-tracker",
+        "name": "Calc:Transaction Tracker",
+        "tabColorGroup": "internal",
+        "rows": 251,
+        "columns": [
+          {
+            "id": "calculation",
+            "widthPixels": 100,
+            "header": "Calculation"
+          },
+          {
+            "id": "value",
+            "widthPixels": 100,
+            "header": "Value"
+          },
+          {
+            "id": "spacer",
+            "widthPixels": 100
+          },
+          {
+            "id": "group",
+            "widthPixels": 100,
+            "header": "Group"
+          },
+          {
+            "id": "category",
+            "widthPixels": 100,
+            "header": "Category"
+          },
+          {
+            "id": "institution",
+            "widthPixels": 100,
+            "header": "Institution"
+          },
+          {
+            "id": "account",
+            "widthPixels": 100,
+            "header": "Account"
+          },
+          {
+            "id": "accountId",
+            "widthPixels": 100,
+            "header": "Account ID"
+          },
+          {
+            "id": "tag",
+            "widthPixels": 100,
+            "header": "Tag"
+          }
+        ],
+        "presentation": {
+          "frozenHeaderRows": 0,
+          "frozenColumns": 0,
+          "hiddenGridlines": true,
+          "rangeStyles": [
+            {
+              "ranges": ["A1:B1", "D1:I1"],
+              "background": "headerBackground",
+              "fontColor": "headerTextColor",
+              "fontSize": 11,
+              "fontWeight": "bold",
+              "verticalAlignment": "middle",
+              "wrap": true
+            }
+          ]
+        },
+        "headerRow": 1
       }
     ],
-    "banding": {
-      "range": "A9:I",
-      "header": true
+    "headerRow": 9,
+    "dataRows": {
+      "start": 10
+    },
+    "presentation": {
+      "frozenHeaderRows": 9,
+      "frozenColumns": 0,
+      "hiddenGridlines": false,
+      "rangeStyles": [
+        {
+          "ranges": ["A1:I1"],
+          "background": "accentBackground",
+          "fontColor": "headerTextColor",
+          "fontSize": 11,
+          "fontWeight": "bold",
+          "verticalAlignment": "middle"
+        },
+        {
+          "ranges": ["A9:I9"],
+          "background": "headerBackground",
+          "fontColor": "headerTextColor",
+          "fontSize": 11,
+          "fontWeight": "bold",
+          "verticalAlignment": "middle"
+        },
+        {
+          "ranges": ["A7:I8"],
+          "background": "headerBackground",
+          "fontColor": "headerTextColor",
+          "fontSize": 11,
+          "fontWeight": "bold",
+          "verticalAlignment": "middle"
+        },
+        {
+          "ranges": ["A7:F8"],
+          "horizontalAlignment": "center"
+        },
+        {
+          "ranges": ["G8"],
+          "horizontalAlignment": "right",
+          "numberFormat": "$#,##0.00;-$#,##0.00"
+        },
+        {
+          "ranges": [
+            "A2",
+            "C2",
+            "E2",
+            "G2",
+            "A3",
+            "C3",
+            "E3",
+            "G3",
+            "A4",
+            "C4",
+            "G4",
+            "A5",
+            "C5",
+            "G5"
+          ],
+          "background": "headerBackground",
+          "fontColor": "headerTextColor",
+          "fontSize": 11,
+          "fontWeight": "bold",
+          "verticalAlignment": "middle"
+        },
+        {
+          "ranges": [
+            "B2",
+            "D2",
+            "F2",
+            "H2",
+            "B3",
+            "D3",
+            "F3",
+            "H3:I3",
+            "B4",
+            "D4:F4",
+            "H4",
+            "B5",
+            "D5",
+            "H5:I5"
+          ],
+          "background": "#DCFCE7"
+        }
+      ],
+      "rowHeights": [
+        {
+          "rows": [1, 2, 3, 4, 5, 7, 8],
+          "heightPixels": 30
+        }
+      ],
+      "banding": {
+        "range": "A9:I",
+        "header": true
+      }
     }
   }
 }

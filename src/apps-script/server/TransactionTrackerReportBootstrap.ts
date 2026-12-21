@@ -56,7 +56,7 @@ function installTransactionTrackerReport_(
         `=IF('Transaction Tracker'!H3="","",XLOOKUP('Transaction Tracker'!H3,G2:G,H2:H,"",0))`,
       );
     for (const [column, formula] of transactionTrackerOptionFormulas_().entries()) {
-      calculationSheet.getRange(`${["D", "E", "F", "G", "I"][column]}1`).setFormula(formula);
+      calculationSheet.getRange(`${["D", "E", "F", "G", "I"][column]}2`).setFormula(formula);
     }
   }
 
@@ -241,11 +241,11 @@ function transactionTrackerOptionFormulas_(): string[] {
   const ids = 'COLUMN_REF("transactions","accountId")';
   const accounts = 'COLUMN_REF("transactions","account")';
   return [
-    `=LET(category,${categories},group,${groups},IF(COUNTIFS(category,"<>",group,"<>")=0,VSTACK("Group",""),LET(values,FILTER(group,(category<>"")*(group<>"")),choices,UNIQUE(ARRAYFORMULA(LOWER(values))),VSTACK("Group",SORT(MAP(choices,LAMBDA(value,XLOOKUP(value,ARRAYFORMULA(LOWER(values)),values,"",0))))))))`,
-    `=LET(category,${categories},IF(COUNTIF(category,"<>")=0,VSTACK("Category",""),VSTACK("Category",SORT(UNIQUE(FILTER(category,category<>""))))))`,
-    `=LET(date,${dates},inst,${institution},IF(COUNTIFS(date,"<>",inst,"<>")=0,VSTACK("Institution",""),LET(values,FILTER(inst,(date<>"")*(inst<>"")),choices,UNIQUE(ARRAYFORMULA(LOWER(values))),VSTACK("Institution",SORT(MAP(choices,LAMBDA(value,XLOOKUP(value,ARRAYFORMULA(LOWER(values)),values,"",0))))))))`,
-    `=LET(date,${dates},id,${ids},account,${accounts},inst,${institution},IF(COUNTIFS(date,"<>",id,"<>")=0,VSTACK(HSTACK("Account","Account ID"),HSTACK("","")),LET(values,FILTER(HSTACK(id,account,inst),(date<>"")*(id<>"")),keys,UNIQUE(CHOOSECOLS(values,1)),labels,MAP(keys,LAMBDA(key,LET(name,XLOOKUP(key,CHOOSECOLS(values,1),CHOOSECOLS(values,2),"",0),bank,XLOOKUP(key,CHOOSECOLS(values,1),CHOOSECOLS(values,3),"",0),IF(name="",bank,IF(bank="",name,name&" — "&bank))))),VSTACK(HSTACK("Account","Account ID"),SORT(HSTACK(labels,keys),1,TRUE)))))`,
-    `=LET(source,COLUMN_REF("transactions","tags"),IF(COUNTIF(source,"<>")=0,VSTACK("Tag",""),LET(cells,FILTER(source,source<>""),tokens,TOCOL(ARRAYFORMULA(SPLIT("x"&REGEXREPLACE(cells,",",",x"),",",FALSE,FALSE)),1),values,ARRAYFORMULA(REGEXREPLACE(tokens,"^x","")),trimmed,ARRAYFORMULA(REGEXREPLACE(REGEXREPLACE(values,"^ +","")," +$","")),nonemptyCount,COUNTIF(trimmed,"<>"),IF(nonemptyCount=0,VSTACK("Tag",""),LET(nonblank,FILTER(trimmed,trimmed<>""),keys,UNIQUE(ARRAYFORMULA(LOWER(nonblank))),VSTACK("Tag",SORT(MAP(keys,LAMBDA(key,XLOOKUP(key,ARRAYFORMULA(LOWER(nonblank)),nonblank,"",0))))))))))`,
+    `=LET(category,${categories},group,${groups},IF(COUNTIFS(category,"<>",group,"<>")=0,"",LET(values,FILTER(group,(category<>"")*(group<>"")),choices,UNIQUE(ARRAYFORMULA(LOWER(values))),SORT(MAP(choices,LAMBDA(value,XLOOKUP(value,ARRAYFORMULA(LOWER(values)),values,"",0)))))))`,
+    `=LET(category,${categories},IF(COUNTIF(category,"<>")=0,"",SORT(UNIQUE(FILTER(category,category<>"")))))`,
+    `=LET(date,${dates},inst,${institution},IF(COUNTIFS(date,"<>",inst,"<>")=0,"",LET(values,FILTER(inst,(date<>"")*(inst<>"")),choices,UNIQUE(ARRAYFORMULA(LOWER(values))),SORT(MAP(choices,LAMBDA(value,XLOOKUP(value,ARRAYFORMULA(LOWER(values)),values,"",0)))))))`,
+    `=LET(date,${dates},id,${ids},account,${accounts},inst,${institution},IF(COUNTIFS(date,"<>",id,"<>")=0,HSTACK("",""),LET(values,FILTER(HSTACK(id,account,inst),(date<>"")*(id<>"")),keys,UNIQUE(CHOOSECOLS(values,1)),labels,MAP(keys,LAMBDA(key,LET(name,XLOOKUP(key,CHOOSECOLS(values,1),CHOOSECOLS(values,2),"",0),bank,XLOOKUP(key,CHOOSECOLS(values,1),CHOOSECOLS(values,3),"",0),IF(name="",bank,IF(bank="",name,name&" — "&bank))))),SORT(HSTACK(labels,keys),1,TRUE))))`,
+    `=LET(source,COLUMN_REF("transactions","tags"),IF(COUNTIF(source,"<>")=0,"",LET(cells,FILTER(source,source<>""),tokens,TOCOL(ARRAYFORMULA(SPLIT("x"&REGEXREPLACE(cells,",",",x"),",",FALSE,FALSE)),1),values,ARRAYFORMULA(REGEXREPLACE(tokens,"^x","")),trimmed,ARRAYFORMULA(REGEXREPLACE(REGEXREPLACE(values,"^ +","")," +$","")),nonemptyCount,COUNTIF(trimmed,"<>"),IF(nonemptyCount=0,"",LET(nonblank,FILTER(trimmed,trimmed<>""),keys,UNIQUE(ARRAYFORMULA(LOWER(nonblank))),SORT(MAP(keys,LAMBDA(key,XLOOKUP(key,ARRAYFORMULA(LOWER(nonblank)),nonblank,"",0)))))))))`,
   ];
 }
 

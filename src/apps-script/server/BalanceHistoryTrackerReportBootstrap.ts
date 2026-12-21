@@ -174,14 +174,9 @@ function balanceHistoryTrackerChoiceFormulas_(): [string, string][] {
   };
   const accountPairs = `=IF(COUNTIFS(${date},"<>",${id},"<>")=0,"",LET(validIds,FILTER(${id},${date}<>"",${id}<>""),validAccounts,FILTER(${account},${date}<>"",${id}<>""),validInstitutions,FILTER(${institution},${date}<>"",${id}<>""),ids,UNIQUE(validIds),labels,MAP(ids,LAMBDA(accountId,LET(row,MATCH(accountId,validIds,0),name,INDEX(validAccounts,row),bank,INDEX(validInstitutions,row),name&IF(AND(name<>"",bank<>"")," — ","")&bank))),SORT(HSTACK(labels,ids),1,TRUE)))`;
   return [
-    ["D1", `="Class"`],
     ["D2", choices("class")],
-    ["E1", `="Type"`],
     ["E2", choices("type")],
-    ["F1", `="Institution"`],
     ["F2", choices("institution")],
-    ["G1", `="Account"`],
-    ["H1", `="Account ID"`],
     ["G2", `=IF(COUNTIFS(${date},"<>",${id},"<>")=0,"",CHOOSECOLS(${accountPairs.slice(1)},1))`],
     ["H2", `=IF(COUNTIFS(${date},"<>",${id},"<>")=0,"",CHOOSECOLS(${accountPairs.slice(1)},2))`],
     [

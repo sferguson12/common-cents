@@ -156,6 +156,14 @@
       "type": "string",
       "pattern": "^#[0-9A-Fa-f]{6}$"
     },
+    "presentationColor": {
+      "anyOf": [
+        { "$ref": "#/$defs/color" },
+        {
+          "enum": ["headerBackground", "accentBackground", "headerTextColor", "textColor"]
+        }
+      ]
+    },
     "tab": {
       "type": "object",
       "additionalProperties": false,
@@ -331,7 +339,8 @@
       "properties": {
         "id": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "pattern": "^[a-z][A-Za-z0-9]*$"
         },
         "header": {
           "type": "string",
@@ -355,9 +364,9 @@
     "reportColumn": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id"],
+      "required": ["id", "widthPixels"],
       "properties": {
-        "id": { "type": "string", "minLength": 1 },
+        "id": { "type": "string", "minLength": 1, "pattern": "^[a-z][A-Za-z0-9]*$" },
         "header": { "type": "string", "minLength": 1 },
         "widthPixels": { "type": "integer", "minimum": 1 },
         "horizontalAlignment": { "enum": ["left", "center", "right"] },
@@ -441,8 +450,8 @@
               "fontSize": { "type": "number", "exclusiveMinimum": 0 },
               "fontWeight": { "enum": ["bold", "normal"] },
               "wrap": { "type": "boolean" },
-              "background": { "type": "string" },
-              "fontColor": { "type": "string" }
+              "background": { "$ref": "#/$defs/presentationColor" },
+              "fontColor": { "$ref": "#/$defs/presentationColor" }
             }
           }
         }

@@ -1,0 +1,15 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Common Cents report definition source",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "report"],
+  "properties": {
+    "$schema": {
+      "const": "../../schema/report-definition.schema.json"
+    },
+    "report": {
+      "$ref": "./workbook-definition.schema.json#/$defs/report"
+    }
+  }
+}
