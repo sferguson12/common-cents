@@ -29,6 +29,7 @@ There are no previous users or previously initialized user spreadsheets. Backwar
 
 ## Spreadsheet operation and review boundaries
 
+- Never design, propose, implement, or execute incremental updates to an existing owner spreadsheet, including schema changes, column moves, mapping or formula updates, or historical data backfills. For application schema changes, update source definitions and clean initialization behavior only. Do not raise or mention changes to the owner's current workbook unless the user explicitly asks.
 - Treat Google Sheets as the owner's editable spreadsheet, not as a relational database. Do not add whole-workbook audits, referential-integrity checks, or repair behavior. Flag it if an approved requirement calls for them.
 - Do not harden the application against the owner intentionally or carelessly changing spreadsheet structure or data. If that breaks the application, it breaks; do not add checks, recovery, or validation solely to make misuse safe. Keep only checks needed for the requested operation, protecting unrelated owner data, or handling ordinary service failures.
 - Inspect only the workbook state needed for the operation being performed and to avoid overwriting the owner's data. An unchanged bootstrap revision may return without checking whether the owner later removed or renamed sheets or mappings.
