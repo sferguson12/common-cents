@@ -91,6 +91,7 @@ The following objectives guide future discussions; they do not authorize impleme
 - For TypeScript behavior changes, write or update a colocated Vitest spec first, run it and confirm it fails for the expected behavior, then change the implementation and rerun the spec and full suite. This test-first sequence applies to code behavior, not configuration edits.
 - Do not add tests that only assert configuration values from JSON or other configuration files. They duplicate the source of truth without testing behavior. Test code that consumes configuration by asserting the resulting behavior or effects; do not assert the configuration values themselves.
 - Do not add tests that only assert static HTML structure or text. Test dialog behavior through the code that handles user actions and updates the interface.
+- Do not add tests that only assert static source text or generated formula text. Exercise the code and assert its behavior or effects instead.
 - Do not add tests for CSS changes or CSS assertions that duplicate style declarations.
 - Never mock or test logging in unit tests.
 - TypeScript API contracts must describe the expected payload with precise property types and literal unions. Do not use `unknown` or optional properties to weaken the declared contract. Add runtime validation only for requirements at an actual input boundary; keep it separate from the declared contract and do not add checks for hypothetical misuse.
