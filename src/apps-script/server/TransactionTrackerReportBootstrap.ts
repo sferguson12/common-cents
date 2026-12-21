@@ -116,17 +116,7 @@ function installTransactionTrackerReport_(
     .getRange("B2")
     .setDataValidation(
       SpreadsheetApp.newDataValidation()
-        .requireValueInList([
-          "Last 12 months",
-          "Last month",
-          "Last quarter",
-          "Last year",
-          "This month",
-          "This quarter",
-          "This year",
-          "Custom",
-          "All dates",
-        ])
+        .requireValueInList(reportTimeRangeChoices_())
         .setAllowInvalid(false)
         .build(),
     );
@@ -340,12 +330,10 @@ function installTransactionTrackerReport_(
 
 function transactionTrackerHelperFormulas_(): string[] {
   const report = "'Transaction Tracker'!";
-  const today = "$B$3";
   return [
     `=IF(${report}B2="Custom",IF(OR(${report}D2="",${report}F2=""),"missing-custom-dates",IF(${report}D2>${report}F2,"reversed-custom-dates",IF(AND(ISNUMBER(${report}B5),ISNUMBER(${report}D5),${report}B5>${report}D5),"reversed-amount-bounds",IF(AND(${report}B2="",${report}B3="",${report}D3="",${report}F3="",${report}H3="",${report}H5="",LEN(${report}B4)=0,LEN(${report}D4)=0,${report}H4<>TRUE,NOT(ISNUMBER(${report}B5)),NOT(ISNUMBER(${report}D5))),"none","ready")))),IF(AND(ISNUMBER(${report}B5),ISNUMBER(${report}D5),${report}B5>${report}D5),"reversed-amount-bounds",IF(AND(${report}B2="",${report}B3="",${report}D3="",${report}F3="",${report}H3="",${report}H5="",LEN(${report}B4)=0,LEN(${report}D4)=0,${report}H4<>TRUE,NOT(ISNUMBER(${report}B5)),NOT(ISNUMBER(${report}D5))),"none","ready")))`,
     "=TODAY()",
-    `=IF(OR($B$2<>"ready",${report}B2=""),"",SWITCH(${report}$B$2,"Last 12 months",EDATE(${today},-12)+1,"Last month",EOMONTH(${today},-2)+1,"Last quarter",EOMONTH(${today},-3-MOD(MONTH(${today})-1,3))+1,"Last year",DATE(YEAR(${today})-1,1,1),"This month",EOMONTH(${today},-1)+1,"This quarter",DATE(YEAR(${today}),3*INT((MONTH(${today})-1)/3)+1,1),"This year",DATE(YEAR(${today}),1,1),"Custom",${report}$D$2,"All dates",""))`,
-    `=IF(OR($B$2<>"ready",${report}B2=""),"",SWITCH(${report}$B$2,"Last 12 months",${today},"Last month",EOMONTH(${today},-1),"Last quarter",EOMONTH(${today},-1-MOD(MONTH(${today})-1,3)),"Last year",DATE(YEAR(${today})-1,12,31),"This month",EOMONTH(${today},0),"This quarter",EOMONTH(DATE(YEAR(${today}),3*INT((MONTH(${today})-1)/3)+1,1),2),"This year",DATE(YEAR(${today}),12,31),"Custom",${report}$F$2,"All dates",""))`,
+    ...reportDateBoundaryFormulas_("Transaction Tracker", "$B$2", "$B$3", "$D$2", "$F$2"),
   ];
 }
 

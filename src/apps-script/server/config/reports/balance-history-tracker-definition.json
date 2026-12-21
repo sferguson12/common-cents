@@ -1,0 +1,16 @@
+{
+  "id": "balance-history-tracker",
+  "name": "Balance History Tracker",
+  "tabColorGroup": "report",
+  "rows": 5007,
+  "columns": 6,
+  "internalSheets": [
+    {
+      "id": "calc-balance-history-tracker",
+      "name": "Calc:Balance History Tracker",
+      "tabColorGroup": "internal",
+      "rows": 5,
+      "columns": 2
+    }
+  ]
+}
