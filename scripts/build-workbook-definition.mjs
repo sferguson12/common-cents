@@ -3,6 +3,7 @@ import { readFile, writeFile, mkdir, readdir } from "node:fs/promises";
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { validateReportStructure } from "./report-structure-validation.mjs";
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const configDirectory = resolve(projectRoot, "src/apps-script/server/config");
@@ -140,6 +141,13 @@ export async function buildWorkbookDefinition() {
       throw new Error(
         `${reportId}-definition.json declares report ID ${reportDefinition.report.id}.`,
       );
+    }
+    const structureErrors = validateReportStructure(
+      reportDefinition.report,
+      `${reportId}-definition.json`,
+    );
+    if (structureErrors.length > 0) {
+      throw new Error(structureErrors.join("\n"));
     }
     assembled.reports.push(reportDefinition.report);
   }
