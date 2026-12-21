@@ -109,19 +109,21 @@ function installCashFlowForecastReport_(definition: WorkbookDefinition, plan: Wo
   sheet.insertChart(
     sheet
       .newChart()
-      .asLineChart()
       .addRange(sheet.getRange("A9:A100"))
       .addRange(sheet.getRange("C9:C100"))
       .setNumHeaders(1)
       .setMergeStrategy(Charts.ChartMergeStrategy.MERGE_COLUMNS)
       .setPosition(2, 8, 0, 0)
       .setOption("title", "Spending Account Forecast")
-      .setOption("fontName", "Overpass")
-      .setOption("titleTextStyle", { fontName: "Overpass" })
+      .setOption("titleTextStyle", { fontName: definition.presentation.fontFamily })
       .setOption("legend", { position: "none" })
-      .setOption("hAxis", { format: "M/d/yyyy", textStyle: { fontName: "Overpass" } })
-      .setOption("vAxis", { format: "$#,##0", textStyle: { fontName: "Overpass" } })
-      .setOption("series", { 0: { color: "#2563EB" } })
+      .setOption("hAxis", { format: "M/d/yyyy" })
+      .setOption("hAxis.textStyle.fontName", definition.presentation.fontFamily)
+      .setOption("vAxis", { format: "$#,##0" })
+      .setOption("vAxis.textStyle.fontName", definition.presentation.fontFamily)
+      .setOption("series", { 0: { color: definition.presentation.tabColors.activity } })
+      .setOption("fontName", definition.presentation.fontFamily)
+      .asLineChart()
       .build(),
   );
   sheet.hideColumns(15, 2);
