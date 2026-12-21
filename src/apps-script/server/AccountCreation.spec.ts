@@ -22,12 +22,11 @@ describe("manual Account creation", () => {
     uuid = vi.fn(() => "new-account-id");
     formatDate = vi.fn(() => "2026-12-06");
     flush = vi.fn();
-    ({ accounts, layout, createAccount, createPlaidAccount } =
-      makeAccountCreationEnvironment({
-        uuid,
-        formatDate,
-        flush,
-      }));
+    ({ accounts, layout, createAccount, createPlaidAccount } = makeAccountCreationEnvironment({
+      uuid,
+      formatDate,
+      flush,
+    }));
   });
 
   function createWithOpeningBalance(input: Record<string, unknown>) {
