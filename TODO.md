@@ -8,6 +8,9 @@ Landing page with insights
 Review for other tabs to provision
 
 Small:
+Accounts and Balance History - make Type 150px wide
+Transaction Tracker - fix status message and remove custom unless custom is selected, no status when data is displayed, no message about row spill
+Other configuration parameters to go into Settings tab?
 Striping in Balances tab from row 8 on down
 Improve visual aesthetics
 Styling on report headers for report tabs

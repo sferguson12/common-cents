@@ -71,22 +71,6 @@
         "numberFormat": "$#,##0.00"
       },
       {
-        "id": "month",
-        "header": "Month",
-        "ownership": "application",
-        "widthPixels": 100,
-        "horizontalAlignment": "left",
-        "numberFormat": "m/d/yyyy"
-      },
-      {
-        "id": "week",
-        "header": "Week",
-        "ownership": "application",
-        "widthPixels": 100,
-        "horizontalAlignment": "left",
-        "numberFormat": "m/d/yyyy"
-      },
-      {
         "id": "type",
         "header": "Type",
         "ownership": "application",
@@ -111,6 +95,38 @@
         "horizontalAlignment": "left"
       },
       {
+        "id": "month",
+        "header": "Month",
+        "ownership": "application",
+        "widthPixels": 100,
+        "horizontalAlignment": "left",
+        "numberFormat": "m/d/yyyy"
+      },
+      {
+        "id": "week",
+        "header": "Week",
+        "ownership": "application",
+        "widthPixels": 100,
+        "horizontalAlignment": "left",
+        "numberFormat": "m/d/yyyy"
+      },
+      {
+        "id": "quarter",
+        "header": "Quarter",
+        "ownership": "application",
+        "widthPixels": 100,
+        "horizontalAlignment": "left",
+        "numberFormat": "m/d/yyyy"
+      },
+      {
+        "id": "year",
+        "header": "Year",
+        "ownership": "application",
+        "widthPixels": 100,
+        "horizontalAlignment": "left",
+        "numberFormat": "m/d/yyyy"
+      },
+      {
         "id": "dateAdded",
         "header": "Date Added",
         "ownership": "application",
@@ -118,6 +134,7 @@
         "horizontalAlignment": "left",
         "numberFormat": "m/d/yyyy"
       }
-    ]
+    ],
+    "hiddenColumns": ["month", "week", "quarter", "year"]
   }
 }

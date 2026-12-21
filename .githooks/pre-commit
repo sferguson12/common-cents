@@ -1,0 +1,8 @@
+#!/bin/sh
+
+branch=$(git symbolic-ref --quiet --short HEAD || true)
+if [ "$branch" = "main" ]; then
+  printf '%s\n' "Direct commits to 'main' are blocked by this local pre-commit hook." >&2
+  printf '%s\n' "Create or switch to a feature branch before committing." >&2
+  exit 1
+fi

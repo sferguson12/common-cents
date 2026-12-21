@@ -14,3 +14,13 @@ When opening an issue, choose the matching form from GitHub's issue template cho
 - **Feature request** for a user-facing capability or improvement.
 - **Maintenance task** for non-user-facing engineering work, such as refactoring or infrastructure changes.
 - **Epic** for a larger outcome coordinated across multiple issues.
+
+## Local Git hooks
+
+Enable the repository's local hooks in each clone with:
+
+```sh
+git config core.hooksPath .githooks
+```
+
+The pre-commit hook blocks commits made directly on `main`.

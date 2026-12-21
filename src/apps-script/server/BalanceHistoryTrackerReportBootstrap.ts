@@ -41,14 +41,15 @@ function installBalanceHistoryTrackerReport_(
       .setFontFamily(definition.presentation.fontFamily)
       .setFontSize(definition.presentation.fontSize)
       .setFontColor(definition.presentation.textColor);
-    calc
-      .getRange("A1:B1")
-      .setBackground(definition.presentation.headerBackground)
-      .setFontSize(11)
-      .setVerticalAlignment("middle")
-      .setFontColor(definition.presentation.headerTextColor)
-      .setFontWeight("bold")
-      .setWrap(true);
+    for (const range of ["A1:B1", "D1:H1"])
+      calc
+        .getRange(range)
+        .setBackground(definition.presentation.headerBackground)
+        .setFontSize(11)
+        .setVerticalAlignment("middle")
+        .setFontColor(definition.presentation.headerTextColor)
+        .setFontWeight("bold")
+        .setWrap(true);
   }
   if (!reportCreated) return;
   const sheet = plan.sheets[report.id]!;
@@ -94,7 +95,7 @@ function installBalanceHistoryTrackerReport_(
     .setValue("Daily")
     .setDataValidation(
       SpreadsheetApp.newDataValidation()
-        .requireValueInList(["Daily"])
+        .requireValueInList(["Daily", "Weekly", "Monthly", "Quarterly", "Annually"])
         .setAllowInvalid(false)
         .build(),
     );
@@ -130,7 +131,7 @@ function installBalanceHistoryTrackerReport_(
   sheet
     .getRange("A6")
     .setFormula(
-      `=IF(${state}="none","Select criteria to see balance history.",IF(${state}="missing-custom-dates","Enter both custom dates.",IF(${state}="reversed-custom-dates","From must be on or before To.",IF(ISERROR(A10),"Results unavailable. Check the results table. Add rows at the bottom if needed.",IF(COUNT(A10:A)=0,"No matching balance entries.","For Custom, enter both dates. Add rows at the bottom if results exceed the available grid.")))))`,
+      `=IF(${state}="missing-frequency","Select a frequency to see balance history.",IF(${state}="none","Select criteria to see balance history.",IF(${state}="missing-custom-dates","Enter both custom dates.",IF(${state}="reversed-custom-dates","From must be on or before To.",IF(ISERROR(A10),"Results unavailable. Check the results table.",IF(COUNT(A10:A)=0,"No matching balance entries.",""))))))`,
     );
   sheet.getRange("A9:F9").setValues([BALANCE_HISTORY_TRACKER_HEADERS]);
   const ref = (field: string) => `COLUMN_REF("balance-history","${field}")`;
@@ -146,6 +147,10 @@ function installBalanceHistoryTrackerReport_(
         ref("balance"),
         ref("accountId"),
         ref("time"),
+        ref("month"),
+        ref("quarter"),
+        ref("year"),
+        ref("week"),
       ),
     );
   sheet
@@ -212,7 +217,7 @@ function installBalanceHistoryTrackerReport_(
 function balanceHistoryTrackerHelperFormulas_(): string[] {
   const report = "'Balance History Tracker'!";
   return [
-    `=IF(AND(${report}B2="",${report}B3="",${report}D3="",${report}F3="",${report}B4=""),"none",IF(AND(${report}B2="Custom",OR(${report}D2="",${report}F2="")),"missing-custom-dates",IF(AND(${report}B2="Custom",${report}D2>${report}F2),"reversed-custom-dates","ready")))`,
+    `=IF(${report}B5="","missing-frequency",IF(AND(${report}B2="",${report}B3="",${report}D3="",${report}F3="",${report}B4=""),"none",IF(AND(${report}B2="Custom",OR(${report}D2="",${report}F2="")),"missing-custom-dates",IF(AND(${report}B2="Custom",${report}D2>${report}F2),"reversed-custom-dates","ready"))))`,
     "=TODAY()",
     ...reportDateBoundaryFormulas_("Balance History Tracker", "$B$2", "$B$3", "$D$2", "$F$2"),
   ];
@@ -232,13 +237,20 @@ function balanceHistoryTrackerChoiceFormulas_(): [string, string][] {
   };
   const accountPairs = `=IF(COUNTIFS(${date},"<>",${id},"<>")=0,"",LET(validIds,FILTER(${id},${date}<>"",${id}<>""),validAccounts,FILTER(${account},${date}<>"",${id}<>""),validInstitutions,FILTER(${institution},${date}<>"",${id}<>""),ids,UNIQUE(validIds),labels,MAP(ids,LAMBDA(accountId,LET(row,MATCH(accountId,validIds,0),name,INDEX(validAccounts,row),bank,INDEX(validInstitutions,row),name&IF(AND(name<>"",bank<>"")," — ","")&bank))),SORT(HSTACK(labels,ids),1,TRUE)))`;
   return [
-    ["D1", `="Class"`], ["D2", choices("class")],
-    ["E1", `="Type"`], ["E2", choices("type")],
-    ["F1", `="Institution"`], ["F2", choices("institution")],
-    ["G1", `="Account"`], ["H1", `="Account ID"`],
+    ["D1", `="Class"`],
+    ["D2", choices("class")],
+    ["E1", `="Type"`],
+    ["E2", choices("type")],
+    ["F1", `="Institution"`],
+    ["F2", choices("institution")],
+    ["G1", `="Account"`],
+    ["H1", `="Account ID"`],
     ["G2", `=IF(COUNTIFS(${date},"<>",${id},"<>")=0,"",CHOOSECOLS(${accountPairs.slice(1)},1))`],
     ["H2", `=IF(COUNTIFS(${date},"<>",${id},"<>")=0,"",CHOOSECOLS(${accountPairs.slice(1)},2))`],
-    ["B6", `=IF('Balance History Tracker'!B3="","",XLOOKUP('Balance History Tracker'!B3,G2:G,H2:H,"",0))`],
+    [
+      "B6",
+      `=IF('Balance History Tracker'!B3="","",XLOOKUP('Balance History Tracker'!B3,G2:G,H2:H,"",0))`,
+    ],
   ];
 }
 
@@ -251,6 +263,10 @@ function balanceHistoryTrackerFormula_(
   balances: string,
   accountIds: string,
   times: string,
+  months: string,
+  quarters: string,
+  years: string,
+  weeks: string,
 ): string {
-  return `=LET(state,'Calc:Balance History Tracker'!$B$2,from,'Calc:Balance History Tracker'!$B$4,to,'Calc:Balance History Tracker'!$B$5,selectedAccount,'Calc:Balance History Tracker'!$B$6,selectedClass,'Balance History Tracker'!$D$3,selectedType,'Balance History Tracker'!$F$3,selectedInstitution,'Balance History Tracker'!$B$4,IF(state<>"ready","",LET(dates,${dates},account,${accounts},institution,${institutions},class,${classes},type,${types},balance,${balances},accountId,${accountIds},time,${times},source,HSTACK(dates,account,institution,class,type,balance,accountId,time,ARRAYFORMULA(ROW(dates))),mask,MAP(dates,class,type,institution,accountId,LAMBDA(date,cls,typ,inst,id,N(AND(date<>"",IF(AND(from="",to=""),TRUE,AND(date>=from,date<=to)),IF(selectedClass="",TRUE,LOWER(cls)=LOWER(selectedClass)),IF(selectedType="",TRUE,LOWER(typ)=LOWER(selectedType)),IF(selectedInstitution="",TRUE,LOWER(inst)=LOWER(selectedInstitution)),IF('Balance History Tracker'!$B$3="",TRUE,AND(selectedAccount<>"",id=selectedAccount)))))),matches,SUM(mask),IF(matches=0,"",LET(matched,FILTER(source,mask),sorted,SORT(matched,1,TRUE,7,TRUE,8,FALSE,9,TRUE),positions,SEQUENCE(ROWS(sorted)),keep,MAP(positions,LAMBDA(position,IF(position=1,1,N(OR(INDEX(sorted,position,1)<>INDEX(sorted,MAX(1,position-1),1),INDEX(sorted,position,7)<>INDEX(sorted,MAX(1,position-1),7)))))),daily,FILTER(sorted,keep),ordered,SORT(daily,1,FALSE,9,TRUE),CHOOSECOLS(ordered,1,2,3,4,5,6))))))`;
+  return `=LET(state,'Calc:Balance History Tracker'!$B$2,from,'Calc:Balance History Tracker'!$B$4,to,'Calc:Balance History Tracker'!$B$5,selectedAccount,'Calc:Balance History Tracker'!$B$6,selectedClass,'Balance History Tracker'!$D$3,selectedType,'Balance History Tracker'!$F$3,selectedInstitution,'Balance History Tracker'!$B$4,frequency,'Balance History Tracker'!$B$5,IF(state<>"ready","",LET(dates,${dates},account,${accounts},institution,${institutions},class,${classes},type,${types},balance,${balances},accountId,${accountIds},time,${times},month,${months},quarter,${quarters},year,${years},week,${weeks},source,HSTACK(dates,account,institution,class,type,balance,accountId,time,ARRAYFORMULA(ROW(dates)),month,quarter,year,week),mask,MAP(dates,class,type,institution,accountId,LAMBDA(date,cls,typ,inst,id,N(AND(date<>"",IF(AND(from="",to=""),TRUE,AND(date>=from,date<=to)),IF(selectedClass="",TRUE,LOWER(cls)=LOWER(selectedClass)),IF(selectedType="",TRUE,LOWER(typ)=LOWER(selectedType)),IF(selectedInstitution="",TRUE,LOWER(inst)=LOWER(selectedInstitution)),IF('Balance History Tracker'!$B$3="",TRUE,AND(selectedAccount<>"",id=selectedAccount)))))),matches,SUM(mask),IF(matches=0,"",LET(matched,FILTER(source,mask),sorted,SORT(matched,7,TRUE,1,FALSE,8,FALSE,9,TRUE),periodIndex,SWITCH(frequency,"Daily",1,"Weekly",13,"Monthly",10,"Quarterly",11,"Annually",12),positions,SEQUENCE(ROWS(sorted)),keep,MAP(positions,LAMBDA(position,IF(position=1,1,N(OR(INDEX(sorted,position,7)<>INDEX(sorted,MAX(1,position-1),7),INDEX(sorted,position,periodIndex)<>INDEX(sorted,MAX(1,position-1),periodIndex)))))),selected,FILTER(sorted,keep),ordered,SORT(selected,1,FALSE,9,TRUE),CHOOSECOLS(ordered,1,2,3,4,5,6))))))`;
 }

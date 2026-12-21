@@ -49,11 +49,13 @@ const balanceColumns = [
   "balanceId",
   "institution",
   "balance",
-  "month",
-  "week",
   "type",
   "class",
   "accountStatus",
+  "month",
+  "week",
+  "quarter",
+  "year",
   "dateAdded",
 ];
 const accountColumns = [
@@ -283,7 +285,7 @@ describe("Balance History", () => {
 
   afterEach(() => vi.useRealTimers());
 
-  it("defines the visible 14-column tab without Plaid source fields", () => {
+  it("defines the balance history tab columns and hidden calendar period fields", () => {
     const workbook = JSON.parse(
       readFileSync(new URL("config/workbook-definition.json", import.meta.url), "utf8"),
     );
@@ -296,12 +298,13 @@ describe("Balance History", () => {
     expect(definition.tab.columns.map((column: { id: string }) => column.id)).toEqual(
       balanceColumns,
     );
+    expect(definition.tab.hiddenColumns).toEqual(["month", "week", "quarter", "year"]);
     expect(
       definition.tab.columns.some((column: { id: string }) => column.id.startsWith("source")),
     ).toBe(false);
     expect(
       definition.tab.columns.map((column: { widthPixels: number }) => column.widthPixels),
-    ).toEqual([100, 100, 200, 100, 150, 150, 150, 100, 100, 100, 100, 100, 120, 100]);
+    ).toEqual([100, 100, 200, 100, 150, 150, 150, 100, 100, 100, 120, 100, 100, 100, 100, 100]);
     expect(
       definition.tab.columns.find((column: { id: string }) => column.id === "time")
         ?.horizontalAlignment,
@@ -356,6 +359,8 @@ describe("Balance History", () => {
     expect(valueAt(history, 2, "dateAdded")).toBe(46357);
     expect(valueAt(history, 2, "month")).toBe(46357);
     expect(valueAt(history, 2, "week")).toBe(46355);
+    expect(valueAt(history, 2, "quarter")).toBe(46296);
+    expect(valueAt(history, 2, "year")).toBe(46023);
     expect(valueAt(history, 3, "accountNumber")).toBe("=00123");
     expect(valueAt(history, 3, "class")).toBe("Asset");
     expect(valueAt(history, 3, "accountStatus")).toBe("Active");
@@ -365,6 +370,8 @@ describe("Balance History", () => {
     expect(valueAt(history, 3, "dateAdded")).toBe(46357);
     expect(valueAt(history, 3, "month")).toBe(46327);
     expect(valueAt(history, 3, "week")).toBe(46355);
+    expect(valueAt(history, 3, "quarter")).toBe(46296);
+    expect(valueAt(history, 3, "year")).toBe(46023);
     expect(history.values[3][14]).toBe("owner data");
     expect(uuid).toHaveBeenCalledTimes(2);
     vi.useRealTimers();
@@ -446,6 +453,32 @@ describe("Balance History", () => {
     expect(valueAt(history, 2, "dateAdded")).toBe(46371);
     expect(valueAt(history, 2, "month")).toBe(46357);
     expect(valueAt(history, 2, "week")).toBe(46362);
+    expect(valueAt(history, 2, "quarter")).toBe(46296);
+    expect(valueAt(history, 2, "year")).toBe(46023);
+    vi.useRealTimers();
+  });
+
+  it("derives quarter and year starts from the recorded date across year boundaries", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2027-01-02T12:00:00.000Z"));
+    const { history, recordBatch } = makeEnvironment();
+
+    recordBatch(
+      [
+        {
+          accountId: "account-1",
+          balance: 50,
+          retrievedAt: new Date("2027-01-01T00:15:00.000Z"),
+        },
+      ],
+      new Date("2027-01-02T12:00:00.000Z"),
+    );
+
+    expect(valueAt(history, 2, "date")).toBe(46388);
+    expect(valueAt(history, 2, "month")).toBe(46388);
+    expect(valueAt(history, 2, "week")).toBe(46383);
+    expect(valueAt(history, 2, "quarter")).toBe(46388);
+    expect(valueAt(history, 2, "year")).toBe(46388);
     vi.useRealTimers();
   });
 
