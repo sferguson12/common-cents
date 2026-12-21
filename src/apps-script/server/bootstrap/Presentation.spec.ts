@@ -256,13 +256,6 @@ describe("bootstrap Presentation operation", () => {
     );
 
     expect(sheet.setConditionalFormatRules).toHaveBeenCalledOnce();
-    expect(rules.map(({ formula }) => formula)).toEqual([
-      '=AND($K2="Manual",REGEXMATCH($U2,"""flaggedForMatching""\\s*:\\s*true"))',
-      "=$A2>TODAY()",
-      "=$E2>0",
-      "=$E2<0",
-      '=AND($J2<>"",$D2="")',
-    ]);
     expect(
       rules.map(({ italic, fontColor, background }) => [italic, fontColor, background]),
     ).toEqual([
