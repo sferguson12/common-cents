@@ -194,8 +194,8 @@ function installTransactionTrackerReport_(
   }
   reportSheet
     .getRange(`A${helpRow}`)
-    .setValue(
-      "Choose any criteria. For Custom, enter both dates. Amount bounds use signed dollars. Add rows at the bottom if results exceed the available grid.",
+    .setFormula(
+      `=IF(B2="Custom","Choose any criteria. Enter both custom dates. Amount bounds use signed dollars.","Choose any criteria. Amount bounds use signed dollars.")`,
     );
   reportSheet.getRange("A7:F7").merge();
   reportSheet.getRange("A8:F8").merge();
@@ -210,9 +210,7 @@ function installTransactionTrackerReport_(
     );
   reportSheet
     .getRange("A8")
-    .setFormula(
-      `=IF(${state}<>"ready","",IF(ISERROR(A${resultStartRow}),A${resultStartRow},TEXT(COUNT(A${resultStartRow}:A),"#,##0")&IF(COUNT(A${resultStartRow}:A)=1," matching transaction"," matching transactions")))`,
-    );
+    .setFormula(`=IF(${state}="ready","",IF(ISERROR(A${resultStartRow}),A${resultStartRow},""))`);
   reportSheet
     .getRange("G8")
     .setFormula(

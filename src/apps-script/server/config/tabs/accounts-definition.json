@@ -48,7 +48,7 @@
         "header": "Type",
         "ownership": "input",
         "numberFormat": "@",
-        "widthPixels": 100,
+        "widthPixels": 150,
         "horizontalAlignment": "left"
       },
       {

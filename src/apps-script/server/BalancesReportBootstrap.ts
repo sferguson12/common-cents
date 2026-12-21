@@ -136,6 +136,11 @@ function installBalancesReport_(definition: WorkbookDefinition, plan: WorkbookPl
     .setVerticalAlignment("middle")
     .setFontColor(definition.presentation.headerTextColor)
     .setFontWeight("bold");
+  const rowBanding = reportSheet
+    .getRange(8, 1, reportSheet.getMaxRows() - 7, report.columns)
+    .applyRowBanding(SpreadsheetApp.BandingTheme.LIGHT_GREY, false, false);
+  rowBanding.setFirstRowColor(definition.presentation.rowColors[0]);
+  rowBanding.setSecondRowColor(definition.presentation.rowColors[1]);
   reportSheet.getRange("H1:I1").setHorizontalAlignment("center");
   reportSheet.getRange("C4:D4").setHorizontalAlignment("center");
   reportSheet.getRange("H4:I4").setHorizontalAlignment("center");
