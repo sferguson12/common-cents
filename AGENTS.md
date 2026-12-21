@@ -107,7 +107,7 @@ The following objectives guide future discussions; they do not authorize impleme
 - Claim verification only for checks actually performed. Explicitly report failed or incomplete validation.
 - Architectural decisions require human review and approval before implementation.
 - Implementations require human review before merging.
-- Do not commit, push, merge, deploy, or provision infrastructure without explicit authorization.
+- Git commits are owner-only. Never create or amend a Git commit. Do not push, merge, deploy, or provision infrastructure without explicit authorization.
 
 ## Communication
 
