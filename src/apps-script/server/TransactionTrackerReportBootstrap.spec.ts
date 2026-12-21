@@ -24,7 +24,10 @@ function formulaFunctionArgumentCount(formula: string, callStart: number): numbe
 }
 
 describe("Transaction Tracker report bootstrap", () => {
-  const globals = loadAppsScriptGlobals({}, ["TransactionTrackerReportBootstrap.ts"]);
+  const globals = loadAppsScriptGlobals({}, [
+    "ReportDateRangeFormulas.ts",
+    "TransactionTrackerReportBootstrap.ts",
+  ]);
 
   it("builds all criteria and mapped transaction report formula", () => {
     const formula = globals.transactionTrackerFormula_ as (
@@ -334,7 +337,7 @@ describe("Transaction Tracker report bootstrap", () => {
           }),
         },
       },
-      ["TransactionTrackerReportBootstrap.ts"],
+      ["ReportDateRangeFormulas.ts", "TransactionTrackerReportBootstrap.ts"],
     );
     const validation = {
       setAllowInvalid: () => validation,

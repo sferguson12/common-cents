@@ -67,6 +67,7 @@ function runSpreadsheetBootstrap_(
     installBalancesReport_(definition, plan);
     installCashFlowForecastReport_(definition, plan);
     installTransactionTrackerReport_(definition, plan);
+    installBalanceHistoryTrackerReport_(definition, plan);
 
     activeOperation = "validation installation";
     reportProgress?.("Applying validation rules…");

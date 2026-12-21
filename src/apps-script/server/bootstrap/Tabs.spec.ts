@@ -311,6 +311,7 @@ describe("bootstrap Tabs operation", () => {
       "transactions",
       "transaction-tracker",
       "balance-history",
+      "balance-history-tracker",
       "reconciliation-history",
       "accounts",
       "account-types",
