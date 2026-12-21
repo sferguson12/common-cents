@@ -86,6 +86,271 @@ describe("single-sheet Cash Flow Forecast formulas", () => {
     expect(report.rows).toBe(100);
   });
 
+  it("installs the report controls, formatting, and configured forecast chart", () => {
+    const operations: Array<[string, unknown[], ...unknown[]]> = [];
+    const chartOperations: Array<[string, ...unknown[]]> = [];
+    const validations: Array<[string, ...unknown[]]> = [];
+    const conditionalRules: Array<Record<string, unknown>> = [];
+    const banding = {
+      setFirstRowColor: (color: string) => {
+        operations.push(["setFirstRowColor", [], color]);
+        return banding;
+      },
+      setSecondRowColor: (color: string) => {
+        operations.push(["setSecondRowColor", [], color]);
+        return banding;
+      },
+    };
+    const makeRange = (address: unknown[]) => {
+      const range = {
+        address,
+        setValue: (value: unknown) => {
+          operations.push(["setValue", address, value]);
+          return range;
+        },
+        setValues: (values: unknown) => {
+          operations.push(["setValues", address, values]);
+          return range;
+        },
+        setFormula: (formula: string) => {
+          operations.push(["setFormula", address, formula]);
+          return range;
+        },
+        setNumberFormat: (format: string) => {
+          operations.push(["setNumberFormat", address, format]);
+          return range;
+        },
+        setDataValidation: (validation: unknown) => {
+          operations.push(["setDataValidation", address, validation]);
+          return range;
+        },
+        setBackground: (color: string) => {
+          operations.push(["setBackground", address, color]);
+          return range;
+        },
+        setFontFamily: (font: string) => {
+          operations.push(["setFontFamily", address, font]);
+          return range;
+        },
+        setFontSize: (size: number) => {
+          operations.push(["setFontSize", address, size]);
+          return range;
+        },
+        setFontColor: (color: string) => {
+          operations.push(["setFontColor", address, color]);
+          return range;
+        },
+        setFontWeight: (weight: string) => {
+          operations.push(["setFontWeight", address, weight]);
+          return range;
+        },
+        setWrap: (wrap: boolean) => {
+          operations.push(["setWrap", address, wrap]);
+          return range;
+        },
+        setHorizontalAlignment: (alignment: string) => {
+          operations.push(["setHorizontalAlignment", address, alignment]);
+          return range;
+        },
+        merge: () => {
+          operations.push(["merge", address]);
+          return range;
+        },
+        applyRowBanding: (...args: unknown[]) => {
+          operations.push(["applyRowBanding", address, ...args]);
+          return banding;
+        },
+      };
+      return range;
+    };
+    const chartBuilder = {
+      addRange: (range: { address: unknown[] }) => {
+        chartOperations.push(["addRange", range.address]);
+        return chartBuilder;
+      },
+      setNumHeaders: (headers: number) => {
+        chartOperations.push(["setNumHeaders", headers]);
+        return chartBuilder;
+      },
+      setMergeStrategy: (strategy: unknown) => {
+        chartOperations.push(["setMergeStrategy", strategy]);
+        return chartBuilder;
+      },
+      setPosition: (...position: number[]) => {
+        chartOperations.push(["setPosition", ...position]);
+        return chartBuilder;
+      },
+      setOption: (option: string, value: unknown) => {
+        chartOperations.push(["setOption", option, value]);
+        return chartBuilder;
+      },
+      asLineChart: () => {
+        chartOperations.push(["asLineChart"]);
+        return chartBuilder;
+      },
+      build: () => {
+        chartOperations.push(["build"]);
+        return { chart: true };
+      },
+    };
+    const sheet = {
+      getRange: (...address: unknown[]) => makeRange(address),
+      getMaxRows: () => 100,
+      getMaxColumns: () => 16,
+      setColumnWidth: (column: number, width: number) =>
+        operations.push(["setColumnWidth", [], column, width]),
+      setHiddenGridlines: (hidden: boolean) => operations.push(["setHiddenGridlines", [], hidden]),
+      setConditionalFormatRules: (rules: unknown[]) =>
+        operations.push(["setConditionalFormatRules", [], rules]),
+      insertChart: (chart: unknown) => operations.push(["insertChart", [], chart]),
+      newChart: () => chartBuilder,
+      hideColumns: (start: number, count: number) =>
+        operations.push(["hideColumns", [], start, count]),
+    };
+    const validation = {
+      requireValueInRange: (range: unknown, showDropdown: boolean) => {
+        validations.push(["requireValueInRange", range, showDropdown]);
+        return validation;
+      },
+      requireFormulaSatisfied: (formula: string) => {
+        validations.push(["requireFormulaSatisfied", formula]);
+        return validation;
+      },
+      setAllowInvalid: (allow: boolean) => {
+        validations.push(["setAllowInvalid", allow]);
+        return validation;
+      },
+      build: () => ({ validation: true }),
+    };
+    const globals = loadAppsScriptGlobals(
+      {
+        Charts: { ChartMergeStrategy: { MERGE_COLUMNS: "MERGE_COLUMNS" } },
+        SpreadsheetApp: {
+          BandingTheme: { LIGHT_GREY: "LIGHT_GREY" },
+          newDataValidation: () => validation,
+          newConditionalFormatRule: () => {
+            const rule: Record<string, unknown> = {};
+            const builder = {
+              whenNumberLessThan: (value: number) => {
+                rule.condition = ["lessThan", value];
+                return builder;
+              },
+              setFontColor: (color: string) => {
+                rule.fontColor = color;
+                return builder;
+              },
+              setRanges: (ranges: unknown[]) => {
+                rule.ranges = ranges;
+                return builder;
+              },
+              build: () => {
+                conditionalRules.push(rule);
+                return rule;
+              },
+            };
+            return builder;
+          },
+        },
+      },
+      ["bootstrap/Tabs.ts", "CashFlowForecastReportBootstrap.ts"],
+    );
+    const install = globals.installCashFlowForecastReport_ as (
+      definition: Record<string, unknown>,
+      plan: Record<string, unknown>,
+    ) => void;
+
+    install(
+      {
+        reports: [{ id: "cash-flow-forecast", rows: 100, columns: 16 }],
+        presentation: {
+          fontFamily: "Overpass",
+          fontSize: 10,
+          textColor: "#1F2937",
+          accentBackground: "#166534",
+          headerBackground: "#164E63",
+          headerTextColor: "#FFFFFF",
+          rowColors: ["#FFFFFF", "#F1F5F9"],
+          tabColors: { activity: "#2563EB" },
+          transactionColors: { negativeAmountText: "#DC2626" },
+        },
+      },
+      {
+        createdTabs: ["cash-flow-forecast"],
+        sheets: { "cash-flow-forecast": sheet, accounts: { getMaxRows: () => 100 } },
+      },
+    );
+
+    expect(operations).toContainEqual([
+      "setValues",
+      ["A9:F9"],
+      [
+        [
+          "Date",
+          "Spending Activity",
+          "Spending Balance",
+          "Savings Activity",
+          "Savings Balance",
+          "Total",
+        ],
+      ],
+    ]);
+    expect(operations).toContainEqual([
+      "setFormula",
+      ["A10"],
+      expect.stringContaining("SEQUENCE("),
+    ]);
+    expect(operations).toContainEqual(["setDataValidation", ["B4"], { validation: true }]);
+    expect(operations).toContainEqual(["setDataValidation", ["B5"], { validation: true }]);
+    expect(operations).toContainEqual(["setDataValidation", ["B6"], { validation: true }]);
+    expect(validations).toContainEqual([
+      "requireValueInRange",
+      expect.objectContaining({ address: ["O2:O"] }),
+      true,
+    ]);
+    expect(validations).toContainEqual([
+      "requireFormulaSatisfied",
+      "=AND(ISNUMBER(B6),B6=INT(B6),B6>=1,B6<=90)",
+    ]);
+    expect(operations).toContainEqual([
+      "applyRowBanding",
+      ["A10:F100"],
+      "LIGHT_GREY",
+      false,
+      false,
+    ]);
+    expect(operations).toContainEqual(["setFirstRowColor", [], "#FFFFFF"]);
+    expect(operations).toContainEqual(["setSecondRowColor", [], "#F1F5F9"]);
+    expect(conditionalRules).toEqual([
+      {
+        condition: ["lessThan", 0],
+        fontColor: "#DC2626",
+        ranges: [
+          expect.objectContaining({ address: ["C10:C100"] }),
+          expect.objectContaining({ address: ["E10:E100"] }),
+        ],
+      },
+    ]);
+    expect(chartOperations).toContainEqual(["addRange", ["A9:A100"]]);
+    expect(chartOperations).toContainEqual(["addRange", ["C9:C100"]]);
+    expect(chartOperations).toContainEqual(["setNumHeaders", 1]);
+    expect(chartOperations).toContainEqual(["setMergeStrategy", "MERGE_COLUMNS"]);
+    expect(chartOperations).toContainEqual(["setPosition", 2, 8, 0, 0]);
+    expect(chartOperations).toContainEqual(["setOption", "title", "Spending Account Forecast"]);
+    expect(chartOperations).toContainEqual([
+      "setOption",
+      "titleTextStyle",
+      { fontName: "Overpass" },
+    ]);
+    expect(chartOperations).toContainEqual(["setOption", "hAxis", { format: "M/d/yyyy" }]);
+    expect(chartOperations).toContainEqual(["setOption", "hAxis.textStyle.fontName", "Overpass"]);
+    expect(chartOperations).toContainEqual(["setOption", "vAxis", { format: "$#,##0" }]);
+    expect(chartOperations).toContainEqual(["setOption", "vAxis.textStyle.fontName", "Overpass"]);
+    expect(chartOperations).toContainEqual(["setOption", "fontName", "Overpass"]);
+    expect(chartOperations).toContainEqual(["asLineChart"]);
+    expect(chartOperations).toContainEqual(["setOption", "series", { 0: { color: "#2563EB" } }]);
+    expect(operations).toContainEqual(["hideColumns", [], 15, 2]);
+  });
+
   it("places the uppercase title and current date on one header bar", () => {
     const install = globals.installCashFlowForecastHeader_ as (
       sheet: { getRange: (address: string) => Record<string, unknown> },
