@@ -375,6 +375,8 @@ const spreadsheetBootstrapFiles = [
   "bootstrap/Warnings.ts",
   "BalancesReport.ts",
   "BalancesReportBootstrap.ts",
+  "shared/TransactionMatchingFlags.ts",
+  "CashFlowForecastReportBootstrap.ts",
   "SpreadsheetBootstrapEngine.ts",
 ] as const;
 

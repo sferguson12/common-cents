@@ -3,7 +3,11 @@ import { loadAppsScriptGlobals } from "./shared/testing/testHarness";
 
 describe("flagged balance adjustments", () => {
   it("sums only rows with a top-level true matching flag by account", () => {
-    const globals = loadAppsScriptGlobals({}, ["shared/TextValidation.ts", "BalancesReport.ts"]);
+    const globals = loadAppsScriptGlobals({}, [
+      "shared/TextValidation.ts",
+      "shared/TransactionMatchingFlags.ts",
+      "BalancesReport.ts",
+    ]);
     const sum = globals.BALANCE_ADJUSTMENTS as (
       transactionAccountIds: Array<Array<string | number | boolean | Date>>,
       transactionSources: Array<Array<string | number | boolean | Date>>,
