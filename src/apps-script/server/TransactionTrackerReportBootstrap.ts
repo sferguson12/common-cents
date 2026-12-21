@@ -195,7 +195,7 @@ function installTransactionTrackerReport_(
   reportSheet
     .getRange(`A${helpRow}`)
     .setFormula(
-      `=IF(B2="Custom","Choose any criteria. Enter both custom dates. Amount bounds use signed dollars.","Choose any criteria. Amount bounds use signed dollars.")`,
+      `=IF(B2="Custom","Choose any criteria. Enter both custom dates.","Choose any criteria.")`,
     );
   reportSheet.getRange("A7:F7").merge();
   reportSheet.getRange("A8:F8").merge();
