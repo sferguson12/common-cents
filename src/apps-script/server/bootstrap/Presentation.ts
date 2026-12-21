@@ -81,20 +81,33 @@ function installSheetPresentation_(
   sheet.setFrozenColumns(presentation.frozenColumns);
   if (presentation.hiddenGridlines !== undefined)
     sheet.setHiddenGridlines(presentation.hiddenGridlines);
-  if (grid.headerRow !== undefined) {
+  const headerRow = grid.headerRow;
+  if (headerRow !== undefined) {
+    let headerRunStart: number | undefined;
+    const styleHeaderRun = (startColumn: number, endColumn: number) => {
+      sheet
+        .getRange(headerRow, startColumn, 1, endColumn - startColumn + 1)
+        .setHorizontalAlignment("left")
+        .setVerticalAlignment("middle")
+        .setFontSize(11)
+        .setFontWeight("bold")
+        .setBackground(presentation.headerBackground)
+        .setFontColor(presentation.headerTextColor)
+        .setWrap(true);
+    };
     columns.forEach((column, index) => {
-      if (column.header !== undefined)
-        sheet.getRange(grid.headerRow!, index + 1).setValue(literalValue_(column.header));
+      const number = index + 1;
+      if (column.header === undefined) {
+        if (headerRunStart !== undefined) {
+          styleHeaderRun(headerRunStart, number - 1);
+          headerRunStart = undefined;
+        }
+        return;
+      }
+      sheet.getRange(headerRow, number).setValue(literalValue_(column.header));
+      headerRunStart ??= number;
     });
-    sheet
-      .getRange(grid.headerRow, 1, 1, columns.length)
-      .setHorizontalAlignment("left")
-      .setVerticalAlignment("middle")
-      .setFontSize(11)
-      .setFontWeight("bold")
-      .setBackground(presentation.headerBackground)
-      .setFontColor(presentation.headerTextColor)
-      .setWrap(true);
+    if (headerRunStart !== undefined) styleHeaderRun(headerRunStart, columns.length);
   }
   for (const [index, column] of columns.entries()) {
     const number = index + 1;
@@ -114,13 +127,13 @@ function installSheetPresentation_(
   const reportPresentation = presentation as typeof presentation & WorkbookReportPresentation;
   if (reportPresentation.banding) {
     const range = sheet.getRange(reportPresentation.banding.range);
-    range
-      .applyRowBanding(
-        SpreadsheetApp.BandingTheme.LIGHT_GREY,
-        reportPresentation.banding.header,
-        false,
-      )
-      .setHeaderRowColor(presentation.headerBackground)
+    const banding = range.applyRowBanding(
+      SpreadsheetApp.BandingTheme.LIGHT_GREY,
+      reportPresentation.banding.header,
+      false,
+    );
+    if (reportPresentation.banding.header) banding.setHeaderRowColor(presentation.headerBackground);
+    banding
       .setFirstRowColor(presentation.rowColors[0])
       .setSecondRowColor(presentation.rowColors[1]);
   }

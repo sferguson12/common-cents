@@ -4,8 +4,14 @@ import { loadAppsScriptGlobals } from "./shared/testing/testHarness";
 const conditionalRuleBuilder = {
   whenFormulaSatisfied: () => conditionalRuleBuilder,
   whenNumberGreaterThan: () => conditionalRuleBuilder,
-  setBackground: () => conditionalRuleBuilder,
-  setFontColor: () => conditionalRuleBuilder,
+  setBackground: (value: string) => {
+    conditionalBackgrounds.push(value);
+    return conditionalRuleBuilder;
+  },
+  setFontColor: (value: string) => {
+    conditionalFontColors.push(value);
+    return conditionalRuleBuilder;
+  },
   setBold: (value: boolean) => {
     conditionalBoldValues.push(value);
     return conditionalRuleBuilder;
@@ -14,6 +20,8 @@ const conditionalRuleBuilder = {
   build: () => ({}),
 };
 const conditionalBoldValues: boolean[] = [];
+const conditionalBackgrounds: string[] = [];
+const conditionalFontColors: string[] = [];
 
 describe("Balances report bootstrap formulas", () => {
   const globals = loadAppsScriptGlobals(
@@ -196,6 +204,8 @@ describe("Balances report bootstrap formulas", () => {
               frozenHeaderRows: 0,
               frozenColumns: 0,
               hiddenGridlines: true,
+              headerBackground: "#0F766E",
+              headerTextColor: "#E0F2FE",
               banding: { range: "A8:I", header: false },
               rangeStyles: [
                 {
@@ -264,7 +274,7 @@ describe("Balances report bootstrap formulas", () => {
       range: ["A8:I"],
       args: ["LIGHT_GREY", false, false],
     });
-    expect(bandingColors).toEqual(["#164E63", "#FFFFFF", "#F1F5F9"]);
+    expect(bandingColors).toEqual(["#FFFFFF", "#F1F5F9"]);
     expect(reportRanges).not.toContainEqual(["A3:D3"]);
     expect(reportRanges).not.toContainEqual(["F3:I3"]);
     expect(reportRanges).not.toContainEqual(["A3:I3"]);
@@ -275,23 +285,26 @@ describe("Balances report bootstrap formulas", () => {
     expect(hiddenGridlines).toEqual([true]);
     expect(columnVisibilityWrites).toContainEqual(["hide", 9]);
     expect(columnVisibilityWrites).toContainEqual(["hide", 11]);
-    expect(calculationRanges).toContainEqual([1, 1, 1, 11]);
+    expect(calculationRanges).toContainEqual([1, 1, 1, 7]);
+    expect(calculationRanges).toContainEqual([1, 10, 1, 2]);
     expect(conditionalRules).toHaveLength(1);
+    expect(conditionalBackgrounds).toContain("#0F766E");
+    expect(conditionalFontColors).toContain("#E0F2FE");
     expect(conditionalBoldValues).toEqual([true, true]);
     expect(fontFamilies).toEqual(["Overpass", "Overpass"]);
     expect(fontColors).toContain("#FDFDFD");
-    expect(fontColorWrites).toContainEqual({ range: ["A1:I2"], color: "#FDFDFD" });
+    expect(fontColorWrites).toContainEqual({ range: ["A1:I2"], color: "#E0F2FE" });
     expect(horizontalAlignmentWrites).toContainEqual({ range: ["H1:I1"], alignment: "center" });
     expect(horizontalAlignmentWrites).toContainEqual({ range: ["C4:D4"], alignment: "center" });
     expect(horizontalAlignmentWrites).toContainEqual({ range: ["H4:I4"], alignment: "center" });
-    expect(backgrounds).toContain("#164E63");
+    expect(backgrounds).toContain("#0F766E");
     expect(backgrounds).toContain("#14532D");
     expect(reportRanges).toContainEqual(["B7:B"]);
     expect(reportRanges).toContainEqual(["G7:G"]);
     expect(reportRanges).toContainEqual([7, 1, 106, 4]);
     expect(reportRanges).toContainEqual([7, 6, 106, 4]);
     expect(fontWeights).toContain("bold");
-    expect(wrappedRanges).toBe(3);
+    expect(wrappedRanges).toBe(4);
   });
 
   it("installs the calculation sheet when only its helper sheet is newly created", () => {

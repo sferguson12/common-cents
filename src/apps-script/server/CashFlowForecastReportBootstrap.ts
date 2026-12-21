@@ -3,22 +3,18 @@ function installCashFlowForecastReport_(definition: WorkbookDefinition, plan: Wo
   const report = definition.reports?.find((item) => item.id === "cash-flow-forecast");
   if (!report || !plan.createdTabs.includes(report.id)) return;
   const sheet = plan.sheets[report.id]!;
+  const presentation = { ...definition.presentation, ...report.presentation };
   ensureGrid_(
     sheet,
     Math.max(report.rows, plan.sheets.accounts!.getMaxRows()),
     report.columns.length,
   );
-  installSheetPresentation_(
-    sheet,
-    report.columns,
-    { ...definition.presentation, ...report.presentation },
-    {
-      rows: sheet.getMaxRows(),
-      headerRow: report.headerRow,
-      dataRows: report.dataRows,
-      hiddenColumns: report.hiddenColumns,
-    },
-  );
+  installSheetPresentation_(sheet, report.columns, presentation, {
+    rows: sheet.getMaxRows(),
+    headerRow: report.headerRow,
+    dataRows: report.dataRows,
+    hiddenColumns: report.hiddenColumns,
+  });
 
   sheet.getRange("A3").setValue("Settings");
   sheet.getRange("B3:C3").merge().setValue("Account Selection");
@@ -84,14 +80,14 @@ function installCashFlowForecastReport_(definition: WorkbookDefinition, plan: Wo
       .setMergeStrategy(Charts.ChartMergeStrategy.MERGE_COLUMNS)
       .setPosition(2, 8, 0, 0)
       .setOption("title", "Spending Account Forecast")
-      .setOption("titleTextStyle", { fontName: definition.presentation.fontFamily })
+      .setOption("titleTextStyle", { fontName: presentation.fontFamily })
       .setOption("legend", { position: "none" })
       .setOption("hAxis", { format: "M/d/yyyy" })
-      .setOption("hAxis.textStyle.fontName", definition.presentation.fontFamily)
+      .setOption("hAxis.textStyle.fontName", presentation.fontFamily)
       .setOption("vAxis", { format: "$#,##0" })
-      .setOption("vAxis.textStyle.fontName", definition.presentation.fontFamily)
-      .setOption("series", { 0: { color: definition.presentation.tabColors.activity } })
-      .setOption("fontName", definition.presentation.fontFamily)
+      .setOption("vAxis.textStyle.fontName", presentation.fontFamily)
+      .setOption("series", { 0: { color: presentation.tabColors.activity } })
+      .setOption("fontName", presentation.fontFamily)
       .asLineChart()
       .build(),
   );

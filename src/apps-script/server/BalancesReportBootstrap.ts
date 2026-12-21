@@ -6,6 +6,7 @@ function installBalancesReport_(definition: WorkbookDefinition, plan: WorkbookPl
   const reportCreated = plan.createdTabs.includes(report.id);
   const helperCreated = plan.createdTabs.includes(helper.id);
   if (!reportCreated && !helperCreated) return;
+  const presentation = { ...definition.presentation, ...report.presentation };
   const calculationSheet = plan.sheets[helper.id]!;
   if (helperCreated)
     installSheetPresentation_(
@@ -64,17 +65,12 @@ function installBalancesReport_(definition: WorkbookDefinition, plan: WorkbookPl
 
   if (!reportCreated) return;
   const reportSheet = plan.sheets[report.id]!;
-  installSheetPresentation_(
-    reportSheet,
-    report.columns,
-    { ...definition.presentation, ...report.presentation },
-    {
-      rows: reportSheet.getMaxRows(),
-      headerRow: report.headerRow,
-      dataRows: report.dataRows,
-      hiddenColumns: report.hiddenColumns,
-    },
-  );
+  installSheetPresentation_(reportSheet, report.columns, presentation, {
+    rows: reportSheet.getMaxRows(),
+    headerRow: report.headerRow,
+    dataRows: report.dataRows,
+    hiddenColumns: report.hiddenColumns,
+  });
   const data = "'Calc:Balances'!A2:G";
   const write = (cell: string, value: string) => reportSheet.getRange(cell).setValue(value);
   write("A1", "NET WORTH");
@@ -105,15 +101,15 @@ function installBalancesReport_(definition: WorkbookDefinition, plan: WorkbookPl
   const updatedRanges = [reportSheet.getRange("B7:B"), reportSheet.getRange("G7:G")];
   const groupRule = SpreadsheetApp.newConditionalFormatRule()
     .whenFormulaSatisfied('=AND($A7<>"",$B7="Updated")')
-    .setBackground(definition.presentation.headerBackground)
-    .setFontColor(definition.presentation.headerTextColor)
+    .setBackground(presentation.headerBackground)
+    .setFontColor(presentation.headerTextColor)
     .setBold(true)
     .setRanges([reportSheet.getRange(7, 1, reportSheet.getMaxRows() - 6, 4)])
     .build();
   const liabilityGroupRule = SpreadsheetApp.newConditionalFormatRule()
     .whenFormulaSatisfied('=AND($F7<>"",$G7="Updated")')
-    .setBackground(definition.presentation.headerBackground)
-    .setFontColor(definition.presentation.headerTextColor)
+    .setBackground(presentation.headerBackground)
+    .setFontColor(presentation.headerTextColor)
     .setBold(true)
     .setRanges([reportSheet.getRange(7, 6, reportSheet.getMaxRows() - 6, 4)])
     .build();

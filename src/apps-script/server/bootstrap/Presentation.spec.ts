@@ -130,7 +130,6 @@ describe("bootstrap Presentation operation", () => {
       hideColumns: vi.fn(),
       showColumns: vi.fn(),
     };
-
     installSheetPresentation(
       sheet,
       [
@@ -148,7 +147,7 @@ describe("bootstrap Presentation operation", () => {
       { rows: 100, headerRow: 9, dataRows: { start: 10, end: 100 } },
     );
 
-    expect(sheet.getRange).toHaveBeenCalledWith(9, 1, 1, 2);
+    expect(sheet.getRange).toHaveBeenCalledWith(9, 1, 1, 1);
     expect(sheet.getRange).toHaveBeenCalledWith(9, 1);
     expect(range.setValue).toHaveBeenCalledWith("Date");
     expect(sheet.getRange).not.toHaveBeenCalledWith(9, 2);
@@ -156,6 +155,54 @@ describe("bootstrap Presentation operation", () => {
     expect(range.setNumberFormat).toHaveBeenCalledWith("m/d/yyyy");
     expect(sheet.setColumnWidth).toHaveBeenCalledWith(1, 100);
     expect(sheet.setColumnWidth).toHaveBeenCalledWith(2, 150);
+  });
+
+  it("styles only contiguous columns that declare headers", () => {
+    const range = {
+      setFontFamily: vi.fn(() => range),
+      setFontSize: vi.fn(() => range),
+      setFontColor: vi.fn(() => range),
+      setBackground: vi.fn(() => range),
+      setNumberFormat: vi.fn(() => range),
+      setHorizontalAlignment: vi.fn(() => range),
+      setVerticalAlignment: vi.fn(() => range),
+      setFontWeight: vi.fn(() => range),
+      setWrap: vi.fn(() => range),
+      setValue: vi.fn(() => range),
+      setValues: vi.fn(() => range),
+    };
+    const sheet = {
+      getRange: vi.fn(() => range),
+      setColumnWidth: vi.fn(),
+      setFrozenRows: vi.fn(),
+      setFrozenColumns: vi.fn(),
+      setHiddenGridlines: vi.fn(),
+      hideColumns: vi.fn(),
+      showColumns: vi.fn(),
+    };
+
+    installSheetPresentation(
+      sheet,
+      [
+        { header: "Calculation", widthPixels: 100 },
+        { header: "Value", widthPixels: 100 },
+        { widthPixels: 24 },
+        { header: "Class", widthPixels: 100 },
+      ],
+      {
+        fontFamily: "Overpass",
+        fontSize: 10,
+        textColor: "#1F2937",
+        frozenHeaderRows: 0,
+        frozenColumns: 0,
+        hiddenGridlines: true,
+      },
+      { rows: 20, headerRow: 1 },
+    );
+
+    expect(sheet.getRange).toHaveBeenCalledWith(1, 1, 1, 2);
+    expect(sheet.getRange).toHaveBeenCalledWith(1, 4, 1, 1);
+    expect(sheet.getRange).not.toHaveBeenCalledWith(1, 1, 1, 4);
   });
 
   it("applies column defaults before range overrides and honors report visibility without table banding", () => {
@@ -214,12 +261,59 @@ describe("bootstrap Presentation operation", () => {
     expect(sheet.hideColumns).toHaveBeenCalledWith(1);
   });
 
+  it("does not apply header background to the first row of a headerless banding range", () => {
+    const range = {
+      setFontFamily: vi.fn(() => range),
+      setFontSize: vi.fn(() => range),
+      setFontColor: vi.fn(() => range),
+      setNumberFormat: vi.fn(() => range),
+      setHorizontalAlignment: vi.fn(() => range),
+      setValues: vi.fn(() => range),
+      applyRowBanding: vi.fn(() => range),
+      setHeaderRowColor: vi.fn(() => range),
+      setFirstRowColor: vi.fn(() => range),
+      setSecondRowColor: vi.fn(() => range),
+    };
+    const sheet = {
+      getRange: vi.fn(() => range),
+      setColumnWidth: vi.fn(),
+      setFrozenRows: vi.fn(),
+      setFrozenColumns: vi.fn(),
+      setHiddenGridlines: vi.fn(),
+      hideColumns: vi.fn(),
+      showColumns: vi.fn(),
+    };
+    serverGlobals.SpreadsheetApp = { BandingTheme: { LIGHT_GREY: "LIGHT_GREY" } };
+
+    installSheetPresentation(
+      sheet,
+      [{ id: "account", widthPixels: 100 }],
+      {
+        fontFamily: "Overpass",
+        fontSize: 10,
+        textColor: "#1F2937",
+        frozenHeaderRows: 0,
+        frozenColumns: 0,
+        hiddenGridlines: true,
+        banding: { range: "A8:I", header: false },
+        rowColors: ["#FFFFFF", "#F1F5F9"],
+        headerBackground: "#164E63",
+      } as never,
+      { rows: 20 },
+    );
+
+    expect(range.setHeaderRowColor).not.toHaveBeenCalled();
+    expect(range.setFirstRowColor).toHaveBeenCalledWith("#FFFFFF");
+    expect(range.setSecondRowColor).toHaveBeenCalledWith("#F1F5F9");
+  });
+
   it("applies the configured initial presentation to a new tab", () => {
     const range = {
       setHorizontalAlignment: vi.fn(() => range),
       setVerticalAlignment: vi.fn(() => range),
       setFontWeight: vi.fn(() => range),
       setWrap: vi.fn(() => range),
+      setValue: vi.fn(() => range),
       setValues: vi.fn(() => range),
       setFontFamily: vi.fn(() => range),
       setFontSize: vi.fn(() => range),
@@ -267,7 +361,7 @@ describe("bootstrap Presentation operation", () => {
           {
             id: "settings",
             initialDataRows: 3,
-            columns: [{ horizontalAlignment: "left", widthPixels: 140 }],
+            columns: [{ header: "Setting", horizontalAlignment: "left", widthPixels: 140 }],
             presentation: { frozenColumns: 2 },
           },
         ],

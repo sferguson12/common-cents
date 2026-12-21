@@ -245,6 +245,7 @@ describe("single-sheet Cash Flow Forecast bootstrap", () => {
               frozenHeaderRows: 0,
               frozenColumns: 0,
               hiddenGridlines: true,
+              fontFamily: "Forecast Font",
               banding: { range: "A10:F100", header: false },
               rangeStyles: [
                 {
@@ -290,6 +291,9 @@ describe("single-sheet Cash Flow Forecast bootstrap", () => {
     expect(operations).toContainEqual(["setValue", [9, 6], "Total"]);
     expect(operations).not.toContainEqual(["setValue", [9, 15], expect.anything()]);
     expect(operations).not.toContainEqual(["setValue", [9, 16], expect.anything()]);
+    expect(operations).toContainEqual(["setBackground", [9, 1, 1, 6], "#164E63"]);
+    expect(operations).not.toContainEqual(["setBackground", [9, 1, 1, 16], "#164E63"]);
+    expect(operations).not.toContainEqual(["setHeaderRowColor", [], "#164E63"]);
     expect(operations).toContainEqual([
       "setFormula",
       ["A10"],
@@ -335,13 +339,21 @@ describe("single-sheet Cash Flow Forecast bootstrap", () => {
     expect(chartOperations).toContainEqual([
       "setOption",
       "titleTextStyle",
-      { fontName: "Overpass" },
+      { fontName: "Forecast Font" },
     ]);
     expect(chartOperations).toContainEqual(["setOption", "hAxis", { format: "M/d/yyyy" }]);
-    expect(chartOperations).toContainEqual(["setOption", "hAxis.textStyle.fontName", "Overpass"]);
+    expect(chartOperations).toContainEqual([
+      "setOption",
+      "hAxis.textStyle.fontName",
+      "Forecast Font",
+    ]);
     expect(chartOperations).toContainEqual(["setOption", "vAxis", { format: "$#,##0" }]);
-    expect(chartOperations).toContainEqual(["setOption", "vAxis.textStyle.fontName", "Overpass"]);
-    expect(chartOperations).toContainEqual(["setOption", "fontName", "Overpass"]);
+    expect(chartOperations).toContainEqual([
+      "setOption",
+      "vAxis.textStyle.fontName",
+      "Forecast Font",
+    ]);
+    expect(chartOperations).toContainEqual(["setOption", "fontName", "Forecast Font"]);
     expect(chartOperations).toContainEqual(["asLineChart"]);
     expect(chartOperations).toContainEqual(["setOption", "series", { 0: { color: "#2563EB" } }]);
     expect(operations).toContainEqual(["hideColumns", [], 15, undefined]);
