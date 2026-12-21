@@ -1,8 +1,6 @@
-import { readFileSync } from "node:fs";
-import { createContext, runInContext } from "node:vm";
-import { transformSync } from "esbuild";
 import { describe, expect, it, vi } from "vitest";
 import { HttpStatus } from "../../cloud-run/shared/http-status.js";
+import { createAppsScriptContext } from "./shared/testing/testHarness";
 
 function loadImporter(
   fetch: (
@@ -49,24 +47,25 @@ function loadImporter(
     getUi: () => ({ alert: vi.fn() }),
   };
   const showDialogOrInitializationRequired_ = vi.fn();
-  const context = createContext({
-    HttpStatus,
-    Date,
-    SpreadsheetApp,
-    plaidTransactionApiFetch_: fetch,
-    resolveTabLayout_: () => ({ accounts: {} }),
-    readTabColumns_: () => accountRows,
-    readPlaidAccountMappings_: () => [
-      { itemId: "item-1", plaidAccountId: "plaid-1", accountId: "common-1" },
-      { itemId: "item-1", plaidAccountId: "plaid-2", accountId: "common-2" },
-    ],
-    recordBalanceHistory_,
-    recordPlaidBalanceHistoryBatch_,
-    hasSpreadsheetInitializationRecord_: () => overrides.initialized ?? true,
-    showDialogOrInitializationRequired_,
-  });
-  const source = readFileSync(new URL("./PlaidBalanceImport.ts", import.meta.url), "utf8");
-  runInContext(transformSync(source, { loader: "ts", target: "es2020" }).code, context);
+  const context = createAppsScriptContext(
+    {
+      HttpStatus,
+      Date,
+      SpreadsheetApp,
+      plaidTransactionApiFetch_: fetch,
+      resolveTabLayout_: () => ({ accounts: {} }),
+      readTabColumns_: () => accountRows,
+      readPlaidAccountMappings_: () => [
+        { itemId: "item-1", plaidAccountId: "plaid-1", accountId: "common-1" },
+        { itemId: "item-1", plaidAccountId: "plaid-2", accountId: "common-2" },
+      ],
+      recordBalanceHistory_,
+      recordPlaidBalanceHistoryBatch_,
+      hasSpreadsheetInitializationRecord_: () => overrides.initialized ?? true,
+      showDialogOrInitializationRequired_,
+    },
+    ["PlaidBalanceImport.ts"],
+  );
   return {
     run: context.importPlaidBalances as () => { status: string; message: string },
     importAccount: context.importPlaidAccountBalances as (

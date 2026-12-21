@@ -1,7 +1,5 @@
-import { readFileSync } from "node:fs";
-import { createContext, runInContext } from "node:vm";
-import { transformSync } from "esbuild";
 import { describe, expect, it } from "vitest";
+import { createAppsScriptContext } from "./shared/testing/testHarness";
 import { transactionColumnCount } from "./shared/testing/transactionSchema";
 
 type Row = Record<string, string | number | Date>;
@@ -204,40 +202,38 @@ function makeImportEnvironment(
       columns: Object.fromEntries(transactionColumns.map((id, index) => [id, index + 1])),
     },
   };
-  const context = createContext({
-    Date,
-    SpreadsheetApp: {
-      getActiveSpreadsheet: () => ({
-        getSpreadsheetTimeZone: () => "Etc/UTC",
-        getSheetByName: () => transactions,
-      }),
+  const context = createAppsScriptContext(
+    {
+      Date,
+      SpreadsheetApp: {
+        getActiveSpreadsheet: () => ({
+          getSpreadsheetTimeZone: () => "Etc/UTC",
+          getSheetByName: () => transactions,
+        }),
+      },
+      Utilities: {
+        getUuid: () => "new-transaction",
+        formatDate: (date: Date) => date.toISOString().slice(0, 10),
+        parseDate: (value: string) => new Date(`${value}T00:00:00Z`),
+      },
+      resolveTabLayout_: (_spreadsheet: unknown, requests: Array<{ id: string }>) =>
+        Object.fromEntries(requests.map(({ id }) => [id, tabs[id as keyof typeof tabs]])),
+      readTabColumns_: (tab: { rows: Row[] }) => tab.rows,
+      literalValue_: (value: string) => (value.startsWith("=") ? `'${value}` : value),
+      HtmlService: {
+        createHtmlOutputFromFile: () => ({
+          setWidth() {
+            return this;
+          },
+          setHeight() {
+            return this;
+          },
+        }),
+      },
+      console,
     },
-    Utilities: {
-      getUuid: () => "new-transaction",
-      formatDate: (date: Date) => date.toISOString().slice(0, 10),
-      parseDate: (value: string) => new Date(`${value}T00:00:00Z`),
-    },
-    resolveTabLayout_: (_spreadsheet: unknown, requests: Array<{ id: string }>) =>
-      Object.fromEntries(requests.map(({ id }) => [id, tabs[id as keyof typeof tabs]])),
-    readTabColumns_: (tab: { rows: Row[] }) => tab.rows,
-    literalValue_: (value: string) => (value.startsWith("=") ? `'${value}` : value),
-    HtmlService: {
-      createHtmlOutputFromFile: () => ({
-        setWidth() {
-          return this;
-        },
-        setHeight() {
-          return this;
-        },
-      }),
-    },
-    console,
-  });
-  for (const file of ["shared/TextValidation.ts", "shared/TransactionRows.ts", "CsvImport.ts"]) {
-    const source = readFileSync(new URL(file, import.meta.url), "utf8");
-    const javascript = transformSync(source, { loader: "ts" }).code;
-    runInContext(javascript, context);
-  }
+    ["shared/TextValidation.ts", "shared/TransactionRows.ts", "CsvImport.ts"],
+  );
   return Object.assign(
     context as unknown as {
       previewCsvImport: (

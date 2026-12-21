@@ -1,7 +1,5 @@
-import { readFileSync } from "node:fs";
-import { createContext, runInContext } from "node:vm";
-import { transformSync } from "esbuild";
 import { describe, expect, it } from "vitest";
+import { createAppsScriptContext } from "./shared/testing/testHarness";
 
 type Cell = string | number | boolean | Date;
 type Range = {
@@ -166,34 +164,33 @@ function makeEnvironment() {
   };
   const flushes: number[] = [];
   let timezoneReads = 0;
-  const globals = createContext({
-    Date,
-    Utilities: {
-      formatDate: (date: Date, _timezone: string, _format: string) =>
-        date.toISOString().slice(0, 10),
-      parseDate: (value: string) => new Date(`${value}T00:00:00.000Z`),
+  const globals = createAppsScriptContext(
+    {
+      Date,
+      Utilities: {
+        formatDate: (date: Date, _timezone: string, _format: string) =>
+          date.toISOString().slice(0, 10),
+        parseDate: (value: string) => new Date(`${value}T00:00:00.000Z`),
+      },
+      SpreadsheetApp: {
+        getActiveSpreadsheet: () => ({
+          getSheetByName: (name: string) => sheets[name] ?? null,
+          getSpreadsheetTimeZone: () => {
+            timezoneReads += 1;
+            return "UTC";
+          },
+        }),
+        flush: () => flushes.push(1),
+      },
     },
-    SpreadsheetApp: {
-      getActiveSpreadsheet: () => ({
-        getSheetByName: (name: string) => sheets[name] ?? null,
-        getSpreadsheetTimeZone: () => {
-          timezoneReads += 1;
-          return "UTC";
-        },
-      }),
-      flush: () => flushes.push(1),
-    },
-  });
-  for (const file of [
-    "shared/TextValidation.ts",
-    "shared/SpreadsheetValues.ts",
-    "shared/TabLayout.ts",
-    "shared/Settings.ts",
-    "MatchTransactions.ts",
-  ]) {
-    const source = readFileSync(new URL(file, import.meta.url), "utf8");
-    runInContext(transformSync(source, { loader: "ts", target: "es2020" }).code, globals);
-  }
+    [
+      "shared/TextValidation.ts",
+      "shared/SpreadsheetValues.ts",
+      "shared/TabLayout.ts",
+      "shared/Settings.ts",
+      "MatchTransactions.ts",
+    ],
+  );
   function row(data: Record<string, Cell>, extra: Record<number, Cell> = {}) {
     const values = Array<Cell>(35).fill("");
     const formulas = Array<string>(35).fill("");

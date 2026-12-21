@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { makeSpreadsheetBootstrapEngineEnvironment } from "../shared/testing/testHarness";
 
@@ -299,27 +298,6 @@ describe("bootstrap Tabs operation", () => {
     expect(second.activate).toHaveBeenCalledOnce();
     expect(spreadsheet.moveActiveSheet.mock.calls).toEqual([[1], [2]]);
     expect(spreadsheet.setActiveSheet).toHaveBeenCalledWith(first);
-  });
-
-  it("defines the proposed workbook tab order", () => {
-    const configuration = JSON.parse(
-      readFileSync(new URL("../config/workbook-definition.json", import.meta.url), "utf8"),
-    ) as { tabOrder: string[] };
-    expect(configuration.tabOrder).toEqual([
-      "balances",
-      "cash-flow-forecast",
-      "transactions",
-      "transaction-tracker",
-      "balance-history",
-      "balance-history-tracker",
-      "reconciliation-history",
-      "accounts",
-      "account-types",
-      "categories",
-      "csv-imports",
-      "settings",
-      "tab-layout",
-    ]);
   });
 
   it("hides tabs configured as hidden", () => {

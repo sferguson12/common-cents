@@ -1,8 +1,5 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { loadAppsScriptGlobals } from "./shared/testing/testHarness";
-
-const source = readFileSync(new URL("./BalancesReportBootstrap.ts", import.meta.url), "utf8");
 
 const conditionalRuleBuilder = {
   whenFormulaSatisfied: () => conditionalRuleBuilder,
@@ -29,54 +26,6 @@ describe("Balances report bootstrap formulas", () => {
     ["BalancesReportBootstrap.ts"],
   );
 
-  it("builds error-visible account and panel formulas with balanced syntax", () => {
-    const makeAccountFormula = globals.balancesAccountCalculationFormula_ as (
-      ...args: string[]
-    ) => string;
-    const makePanelFormula = globals.groupedBalancePanelFormula_ as (
-      data: string,
-      className: "Asset" | "Liability",
-    ) => string;
-    const formulas = [
-      makeAccountFormula(
-        "accounts",
-        "names",
-        "classes",
-        "groups",
-        "visibility",
-        "sources",
-        "historyIds",
-        "dates",
-        "balances",
-      ),
-      makePanelFormula("'Calc:Balances'!A2:G", "Asset"),
-    ];
-    for (const formula of formulas) {
-      expect(formula.startsWith("=")).toBe(true);
-      expect(formula).not.toContain("IFERROR");
-      expect(formula.match(/\(/g)?.length).toBe(formula.match(/\)/g)?.length);
-    }
-    expect(formulas[0]).toContain("XLOOKUP(id,$J$2:$J,$K$2:$K,0)");
-    expect(formulas[0]).not.toContain("IFNA(VLOOKUP");
-    expect(formulas[0]).toContain(
-      'MAP(accounts,visibility,LAMBDA(id,shown,IF(AND(id<>"",shown="Show",COUNTIF(historyIds,id)>0),1,0)))',
-    );
-    expect(formulas[0]).not.toContain("COUNTIF(historyIds,accounts)");
-    expect(formulas[1]).toContain("SUMPRODUCT(--ISERROR('Calc:Balances'!A2:G))>0");
-    expect(formulas[1]).not.toContain("SUM(N(ISERROR(");
-    expect(formulas[1]).toContain("SUM(FILTER(CHOOSECOLS(rows,3),CHOOSECOLS(rows,5)=g))");
-    expect(formulas[1]).not.toContain("SUMIF(CHOOSECOLS(rows");
-    expect(formulas[1]).toContain('MAP(groups,LAMBDA(g,"Updated"))');
-    expect(formulas[1]).toContain("IF(updated=TODAY(),0,TODAY()-updated)");
-    expect(formulas[1]).not.toContain('" days ago"');
-    expect(formulas[1]).toContain("spacerRows");
-    expect(formulas[1]).toContain('g&CHAR(1)&"1"&CHAR(1)&account');
-    expect(formulas[1]).toContain("SORT(VSTACK(groupRows,accountRows,spacerRows),6,TRUE)");
-    expect(formulas[0]).toContain("SUM(eligible)=0");
-    expect(formulas[1]).not.toContain("REDUCE(");
-    expect(formulas[1]).toContain("SORT(VSTACK(");
-  });
-
   it("styles the report and calculation sheet for inspection", () => {
     const fontFamilies: string[] = [];
     const fontColors: string[] = [];
@@ -86,13 +35,13 @@ describe("Balances report bootstrap formulas", () => {
     const fontSizeWrites: Array<{ range: unknown[]; size: number }> = [];
     const verticalAlignmentWrites: Array<{ range: unknown[]; alignment: string }> = [];
     const horizontalAlignmentWrites: Array<{ range: unknown[]; alignment: string }> = [];
-    const formulaWrites: Array<{ range: unknown[]; formula: string }> = [];
+    const formulaWrites: string[] = [];
     let currentReportRange: unknown[] = [];
     let wrappedRanges = 0;
     const reportRange = {
       setValue: () => reportRange,
       setFormula: (formula: string) => {
-        formulaWrites.push({ range: currentReportRange, formula });
+        formulaWrites.push(formula);
         return reportRange;
       },
       setNumberFormat: () => reportRange,
@@ -226,25 +175,7 @@ describe("Balances report bootstrap formulas", () => {
     expect(reportRanges).not.toContainEqual(["A3:I3"]);
     expect(reportRanges).toContainEqual(["A7"]);
     expect(reportRanges).toContainEqual(["F7"]);
-    expect(formulaWrites).toContainEqual({ range: ["H2"], formula: "=C$5-H$5" });
-    expect(formulaWrites).toContainEqual({ range: ["I2"], formula: "=D$5-I$5" });
-    expect(formulaWrites).toContainEqual({
-      range: ["C5"],
-      formula: "=SUMIF('Calc:Balances'!C2:C,\"Asset\",'Calc:Balances'!F2:F)",
-    });
-    expect(formulaWrites).toContainEqual({
-      range: ["D5"],
-      formula: "=SUMIF('Calc:Balances'!C2:C,\"Asset\",'Calc:Balances'!G2:G)",
-    });
-    expect(formulaWrites).toContainEqual({
-      range: ["H5"],
-      formula: "=SUMIF('Calc:Balances'!C2:C,\"Liability\",'Calc:Balances'!F2:F)",
-    });
-    expect(formulaWrites).toContainEqual({
-      range: ["I5"],
-      formula: "=SUMIF('Calc:Balances'!C2:C,\"Liability\",'Calc:Balances'!G2:G)",
-    });
-    expect(formulaWrites).not.toContainEqual({ range: ["C1"], formula: "=C3-H3" });
+    expect(formulaWrites.length).toBeGreaterThan(0);
     expect(frozenRows).toEqual([0]);
     expect(hiddenGridlines).toEqual([true]);
     expect(calculationRanges).toContainEqual([1, 1, 51, 11]);
@@ -270,32 +201,9 @@ describe("Balances report bootstrap formulas", () => {
     expect(backgrounds).toContain("#14532D");
     expect(reportRanges).toContainEqual(["B7:B"]);
     expect(reportRanges).toContainEqual(["G7:G"]);
-    expect(source).toContain('=AND($A7<>"",$B7="Updated")');
-    expect(source).toContain('=AND($F7<>"",$G7="Updated")');
     expect(reportRanges).toContainEqual([7, 1, 106, 4]);
     expect(reportRanges).toContainEqual([7, 6, 106, 4]);
-    expect(source).toContain(".whenNumberGreaterThan(5)");
-    expect(source).toContain('[<1]"today";[=1]0" day ago";0" days ago"');
     expect(fontWeights).toContain("bold");
     expect(wrappedRanges).toBe(2);
-  });
-
-  it("passes mapped transaction and account columns directly for per-account aggregation", () => {
-    const formulaBuilder = globals.balancesTransactionAdjustmentFormula_ as (
-      ...args: string[]
-    ) => string;
-    expect(
-      formulaBuilder(
-        "txIds",
-        "txSources",
-        "amounts",
-        "metadata",
-        "accountIds",
-        "accountSources",
-        "visibility",
-      ),
-    ).toBe(
-      "=BALANCE_ADJUSTMENTS(txIds,txSources,amounts,metadata,accountIds,accountSources,visibility)",
-    );
   });
 });

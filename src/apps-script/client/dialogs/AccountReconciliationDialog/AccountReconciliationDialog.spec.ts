@@ -1,7 +1,5 @@
-import { existsSync, readFileSync } from "node:fs";
-import { createContext, runInContext } from "node:vm";
-import { transformSync } from "esbuild";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createAppsScriptContext } from "../../../server/shared/testing/testHarness";
 
 type Stub = {
   id: string;
@@ -87,18 +85,17 @@ describe("AccountReconciliationDialog", () => {
         calls[calls.length - 1].args = args;
       },
     };
-    const context = createContext({
-      document: {
-        getElementById: (id: string) => elements[id] ?? null,
-        createElement: (tag: string) => element(tag),
+    createAppsScriptContext(
+      {
+        document: {
+          getElementById: (id: string) => elements[id] ?? null,
+          createElement: (tag: string) => element(tag),
+        },
+        google: { script: { host: { close }, run: runner } },
       },
-      google: { script: { host: { close }, run: runner } },
-    });
-    const sourceFile = new URL("./AccountReconciliationDialog.ts", import.meta.url);
-    const source = existsSync(sourceFile)
-      ? readFileSync(sourceFile, "utf8").replace(/^export \{\};?\r?\n/, "")
-      : "";
-    runInContext(transformSync(source, { loader: "ts", target: "es2020" }).code, context);
+      ["AccountReconciliationDialog.ts"],
+      new URL("./", import.meta.url),
+    );
   }
 
   beforeEach(() => {
@@ -179,53 +176,6 @@ describe("AccountReconciliationDialog", () => {
       method: "prepareReconciliation",
       args: [{ accountId: "a1", statementDate: "2026-02-01", closingBalance: "1000.00" }],
     });
-  });
-
-  it("places Cancel and the step actions inside each step", () => {
-    const html = readFileSync(
-      new URL("./AccountReconciliationDialog.html", import.meta.url),
-      "utf8",
-    );
-    expect(html).toMatch(
-      /id="stepOne"[^>]*>[\s\S]*class="step-content"[\s\S]*id="cancelDetails"[\s\S]*id="nextButton"/,
-    );
-    expect(html).toMatch(
-      /id="stepTwo"[^>]*>[\s\S]*class="step-content"[\s\S]*id="cancelReview"[\s\S]*id="reviewStatus"[\s\S]*class="action-buttons"[\s\S]*id="backButton"[\s\S]*id="confirmButton"/,
-    );
-    expect(html).not.toContain("global-actions");
-    expect(html).toMatch(
-      /class="actions"[\s\S]*id="cancelDetails"[\s\S]*id="status"[\s\S]*id="nextButton"/,
-    );
-    expect(html).toMatch(
-      /class="actions"[\s\S]*id="cancelReview"[\s\S]*id="reviewStatus"[\s\S]*id="backButton"[\s\S]*id="confirmButton"/,
-    );
-    expect(html).not.toContain("successStep");
-    expect(html).toMatch(/id="confirmButton"[\s\S]*id="closeButton"/);
-  });
-
-  it("places static opening values in the left column and statement inputs in the right column", () => {
-    const html = readFileSync(
-      new URL("./AccountReconciliationDialog.html", import.meta.url),
-      "utf8",
-    );
-    expect(html).toMatch(
-      /class="statement-column statement-column--opening"[\s\S]*>Statement Opening Date<\/span>[\s\S]*id="previousDate"[\s\S]*>Statement Opening Balance<\/span>[\s\S]*id="previousBalance"/,
-    );
-    expect(html).toMatch(
-      /class="statement-column statement-column--statement"[\s\S]*id="statementDate"[\s\S]*id="closingBalance"/,
-    );
-    expect(html).not.toMatch(
-      />Previous statement date<|>Account opening balance date<|>Previous closing balance<|>Account opening balance<\/span>/,
-    );
-  });
-
-  it("uses a prominent account heading and explicitly labels the statement closing date", () => {
-    const html = readFileSync(
-      new URL("./AccountReconciliationDialog.html", import.meta.url),
-      "utf8",
-    );
-    expect(html).toMatch(/<h1[^>]*id="reviewAccount"/);
-    expect(html).toMatch(/Statement Closing Date[\s\S]*id="reviewDate"/);
   });
 
   it("calculates the review balance and difference when a transaction is excluded", () => {

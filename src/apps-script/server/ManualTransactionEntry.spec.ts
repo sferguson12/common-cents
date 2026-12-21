@@ -1,7 +1,5 @@
-import { readFileSync } from "node:fs";
-import { createContext, runInContext } from "node:vm";
-import { transformSync } from "esbuild";
 import { describe, expect, it, vi } from "vitest";
+import { createAppsScriptContext } from "./shared/testing/testHarness";
 
 type TestSheet = {
   name: string;
@@ -247,33 +245,29 @@ function makeEnvironment(transactionDataRows = 5): {
   };
   let uuidIndex = 0;
   const uuids = ["transaction-1", "transaction-2", "transfer-1", "transaction-3"];
-  const context = createContext({
-    Date,
-    Utilities: {
-      getUuid: () => uuids[uuidIndex++] ?? `generated-${uuidIndex}`,
-      formatDate: (date: Date) => date.toISOString().slice(0, 10),
-      parseDate: (value: string) => new Date(`${value}T00:00:00.000Z`),
+  const context = createAppsScriptContext(
+    {
+      Date,
+      Utilities: {
+        getUuid: () => uuids[uuidIndex++] ?? `generated-${uuidIndex}`,
+        formatDate: (date: Date) => date.toISOString().slice(0, 10),
+        parseDate: (value: string) => new Date(`${value}T00:00:00.000Z`),
+      },
+      SpreadsheetApp: {
+        getActiveSpreadsheet: () => ({
+          getSheetByName: (name: string) => sheets[name] ?? null,
+          getSpreadsheetTimeZone: () => "UTC",
+        }),
+      },
     },
-    SpreadsheetApp: {
-      getActiveSpreadsheet: () => ({
-        getSheetByName: (name: string) => sheets[name] ?? null,
-        getSpreadsheetTimeZone: () => "UTC",
-      }),
-    },
-  });
-  const sourceDirectory = new URL("./", import.meta.url);
-  for (const file of [
-    "shared/TextValidation.ts",
-    "shared/SpreadsheetValues.ts",
-    "shared/TabLayout.ts",
-    "shared/TransactionRows.ts",
-    "ManualTransactionEntry.ts",
-  ]) {
-    const source = readFileSync(new URL(file, sourceDirectory), "utf8");
-    runInContext(transformSync(source, { loader: "ts", target: "es2020" }).code, context, {
-      filename: file,
-    });
-  }
+    [
+      "shared/TextValidation.ts",
+      "shared/SpreadsheetValues.ts",
+      "shared/TabLayout.ts",
+      "shared/TransactionRows.ts",
+      "ManualTransactionEntry.ts",
+    ],
+  );
 
   return {
     accounts,
@@ -657,12 +651,9 @@ describe("manual transaction menu", () => {
       addToUi: vi.fn(),
     };
     const createMenu = vi.fn(() => menu);
-    const onOpenSource = readFileSync(
-      new URL("./SpreadsheetBootstrap.ts", import.meta.url),
-      "utf8",
-    );
-    const globals = createContext({ SpreadsheetApp: { getUi: () => ({ createMenu }) } });
-    runInContext(transformSync(onOpenSource, { loader: "ts", target: "es2020" }).code, globals);
+    const globals = createAppsScriptContext({ SpreadsheetApp: { getUi: () => ({ createMenu }) } }, [
+      "SpreadsheetBootstrap.ts",
+    ]);
     (globals as { onOpen: () => void }).onOpen();
 
     expect(menu.addItem).toHaveBeenCalledWith(

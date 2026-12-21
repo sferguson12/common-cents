@@ -1,7 +1,5 @@
-import { existsSync, readFileSync } from "node:fs";
-import { createContext, runInContext } from "node:vm";
-import { transformSync } from "esbuild";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createAppsScriptContext } from "../../../server/shared/testing/testHarness";
 
 type ElementStub = {
   id: string;
@@ -77,17 +75,14 @@ describe("ManualBalanceUpdateDialog", () => {
       getElementById: (id: string) => elements[id] ?? null,
       createElement: (tagName: string) => makeElement(tagName),
     };
-    const context = createContext({
-      document: documentStub,
-      google: { script: { host: { close }, run: runner } },
-    });
-    const sourceFile = new URL("./ManualBalanceUpdateDialog.ts", import.meta.url);
-    const source = existsSync(sourceFile)
-      ? readFileSync(sourceFile, "utf8").replace(/^export \{\};?\r?\n/, "")
-      : "";
-    runInContext(transformSync(source, { loader: "ts", target: "es2020" }).code, context, {
-      filename: "ManualBalanceUpdateDialog.ts",
-    });
+    createAppsScriptContext(
+      {
+        document: documentStub,
+        google: { script: { host: { close }, run: runner } },
+      },
+      ["ManualBalanceUpdateDialog.ts"],
+      new URL("./", import.meta.url),
+    );
   }
 
   beforeEach(() => {

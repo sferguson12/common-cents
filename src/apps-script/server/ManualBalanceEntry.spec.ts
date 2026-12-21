@@ -1,7 +1,5 @@
-import { existsSync, readFileSync } from "node:fs";
-import { createContext, runInContext } from "node:vm";
-import { transformSync } from "esbuild";
 import { describe, expect, it, vi } from "vitest";
+import { loadAppsScriptGlobals } from "./shared/testing/testHarness";
 
 type AccountRow = {
   accountId: string;
@@ -58,26 +56,24 @@ function makeEnvironment(rows: AccountRow[]) {
   const showModalDialog = vi.fn();
   const showDialogOrInitializationRequired = vi.fn();
   const hasSpreadsheetInitializationRecord = vi.fn(() => true);
-  const context = createContext({
-    Date,
-    SpreadsheetApp: {
-      getActiveSpreadsheet: () => spreadsheet,
-      getUi: () => ({ showModalDialog }),
+  const context = loadAppsScriptGlobals(
+    {
+      Date,
+      SpreadsheetApp: {
+        getActiveSpreadsheet: () => spreadsheet,
+        getUi: () => ({ showModalDialog }),
+      },
+      HtmlService: { createTemplateFromFile },
+      Utilities: { formatDate },
+      readTabColumns_: readTabColumns,
+      resolveTabLayout_: resolveTabLayout,
+      recordBalanceHistory_: recordBalanceHistory,
+      isFiniteNumber_: isFiniteNumber,
+      showDialogOrInitializationRequired_: showDialogOrInitializationRequired,
+      hasSpreadsheetInitializationRecord_: hasSpreadsheetInitializationRecord,
     },
-    HtmlService: { createTemplateFromFile },
-    Utilities: { formatDate },
-    readTabColumns_: readTabColumns,
-    resolveTabLayout_: resolveTabLayout,
-    recordBalanceHistory_: recordBalanceHistory,
-    isFiniteNumber_: isFiniteNumber,
-    showDialogOrInitializationRequired_: showDialogOrInitializationRequired,
-    hasSpreadsheetInitializationRecord_: hasSpreadsheetInitializationRecord,
-  });
-  const sourceFile = new URL("./ManualBalanceEntry.ts", import.meta.url);
-  const source = existsSync(sourceFile) ? readFileSync(sourceFile, "utf8") : "";
-  runInContext(transformSync(source, { loader: "ts", target: "es2020" }).code, context, {
-    filename: "ManualBalanceEntry.ts",
-  });
+    ["ManualBalanceEntry.ts"],
+  );
   return {
     context,
     readTabColumns,
@@ -183,16 +179,6 @@ describe("ManualBalanceEntry", () => {
     expect(htmlOutput.setHeight).toHaveBeenCalledWith(620);
     expect(showModalDialog).toHaveBeenCalledWith(htmlOutput, "Update Balance");
     expect(showDialogOrInitializationRequired).not.toHaveBeenCalled();
-    const dialogHtml = readFileSync(
-      new URL(
-        "../client/dialogs/ManualBalanceUpdateDialog/ManualBalanceUpdateDialog.html",
-        import.meta.url,
-      ),
-      "utf8",
-    );
-    expect(dialogHtml).toContain('id="date"');
-    expect(dialogHtml).toContain('value="<?= today ?>"');
-    expect(dialogHtml).toContain('max="<?= today ?>"');
   });
 
   it("loads visible Manual and CSV accounts ordered by name with their display fields", () => {

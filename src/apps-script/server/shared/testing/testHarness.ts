@@ -336,7 +336,10 @@ export function makeAccountCreationEnvironment(dependencies: {
     "shared/TabLayout.ts",
     "AccountCreation.ts",
   ]) {
-    const source = readFileSync(new URL(file, sourceDirectory), "utf8");
+    const source = readFileSync(new URL(file, sourceDirectory), "utf8").replace(
+      /^export \{\};?\r?\n/,
+      "",
+    );
     const script = transformSync(source, { loader: "ts", target: "es2020" }).code;
     runInContext(script, context, { filename: file });
   }
@@ -446,14 +449,25 @@ export function loadAppsScriptGlobals(
   globals: Record<string, unknown>,
   sourceFiles: readonly string[],
 ): Record<string, unknown> {
+  createAppsScriptContext(globals, sourceFiles);
+  return globals;
+}
+
+export function createAppsScriptContext(
+  globals: Record<string, unknown>,
+  sourceFiles: readonly string[],
+  sourceDirectory = new URL("../../", import.meta.url),
+): ReturnType<typeof createContext> {
   const context = createContext(globals);
-  const sourceDirectory = new URL("../../", import.meta.url);
   for (const file of sourceFiles) {
-    const source = readFileSync(new URL(file, sourceDirectory), "utf8");
+    const source = readFileSync(new URL(file, sourceDirectory), "utf8").replace(
+      /^export \{\};?\r?\n/,
+      "",
+    );
     const script = transformSync(source, { loader: "ts", target: "es2020" }).code;
     runInContext(script, context, { filename: file });
   }
-  return globals;
+  return context;
 }
 
 export function writeAccount(

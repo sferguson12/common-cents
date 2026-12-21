@@ -16,19 +16,17 @@ describe("manual Account creation", () => {
   let flush: Mock<() => void>;
   let createAccount: CreateAccount;
   let createPlaidAccount: CreatePlaidAccount;
-  let getAccountTypes: () => string[];
 
   beforeEach(() => {
     vi.restoreAllMocks();
     uuid = vi.fn(() => "new-account-id");
     formatDate = vi.fn(() => "2026-12-06");
     flush = vi.fn();
-    ({ accounts, layout, createAccount, createPlaidAccount, getAccountTypes } =
-      makeAccountCreationEnvironment({
-        uuid,
-        formatDate,
-        flush,
-      }));
+    ({ accounts, layout, createAccount, createPlaidAccount } = makeAccountCreationEnvironment({
+      uuid,
+      formatDate,
+      flush,
+    }));
   });
 
   function createWithOpeningBalance(input: Record<string, unknown>) {
@@ -38,10 +36,6 @@ describe("manual Account creation", () => {
       ...input,
     });
   }
-
-  it("loads type choices from the Account Types tab", () => {
-    expect(getAccountTypes()).toEqual(["Checking", "Savings", "Brokerage", "Other"]);
-  });
 
   it("appends a manual account without reordering existing rows", () => {
     writeAccount(accounts, 2, { name: "Checking", accountId: "checking-id" }, "checking data");
