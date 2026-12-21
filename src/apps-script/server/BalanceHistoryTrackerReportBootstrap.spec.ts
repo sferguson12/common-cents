@@ -2,11 +2,6 @@ import { describe, expect, it } from "vitest";
 import { loadAppsScriptGlobals } from "./shared/testing/testHarness";
 
 describe("Balance History Tracker report bootstrap", () => {
-  const globals = loadAppsScriptGlobals({}, [
-    "ReportDateRangeFormulas.ts",
-    "BalanceHistoryTrackerReportBootstrap.ts",
-  ]);
-
   it("installs the specified filter and frequency rows", () => {
     const writes: string[] = [];
     const validations: string[][] = [];

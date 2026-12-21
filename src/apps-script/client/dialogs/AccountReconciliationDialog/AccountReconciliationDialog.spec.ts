@@ -85,7 +85,7 @@ describe("AccountReconciliationDialog", () => {
         calls[calls.length - 1].args = args;
       },
     };
-    const context = createAppsScriptContext(
+    createAppsScriptContext(
       {
         document: {
           getElementById: (id: string) => elements[id] ?? null,
