@@ -13,21 +13,13 @@ function installPresentation_(definition: WorkbookDefinition, plan: WorkbookPlan
       );
     }
     if (plan.createdTabs.includes(tab.id)) {
-      const header = sheet.getRange(1, 1, 1, tab.columns.length);
+      installSheetPresentation_(sheet, tab.columns, presentation, {
+        rows: sheet.getMaxRows(),
+        headerRow: 1,
+        dataRows: { start: 2 },
+        hiddenColumns: tab.hiddenColumns,
+      });
       const grid = sheet.getRange(1, 1, sheet.getMaxRows(), tab.columns.length);
-      header.setHorizontalAlignment("left").setVerticalAlignment("middle");
-      grid
-        .setFontFamily(presentation.fontFamily)
-        .setFontSize(presentation.fontSize)
-        .setFontColor(presentation.textColor);
-      sheet.setFrozenRows(presentation.frozenHeaderRows);
-      sheet.setFrozenColumns(presentation.frozenColumns);
-      header
-        .setFontSize(11)
-        .setFontWeight("bold")
-        .setBackground(presentation.headerBackground)
-        .setFontColor(presentation.headerTextColor)
-        .setWrap(true);
       if (presentation.bandedRows) {
         grid
           .applyRowBanding(SpreadsheetApp.BandingTheme.LIGHT_GREY, true, false)
@@ -35,15 +27,6 @@ function installPresentation_(definition: WorkbookDefinition, plan: WorkbookPlan
           .setFirstRowColor(presentation.rowColors[0])
           .setSecondRowColor(presentation.rowColors[1]);
       }
-      tab.columns.forEach((column, index) => {
-        const number = index + 1;
-        if (column.numberFormat)
-          sheet.getRange(2, number, sheet.getMaxRows() - 1, 1).setNumberFormat(column.numberFormat);
-        sheet
-          .getRange(2, number, sheet.getMaxRows() - 1, 1)
-          .setHorizontalAlignment(column.horizontalAlignment);
-        sheet.setColumnWidth(number, column.widthPixels);
-      });
       continue;
     }
 
@@ -63,6 +46,115 @@ function installPresentation_(definition: WorkbookDefinition, plan: WorkbookPlan
       .setFirstRowColor(presentation.rowColors[0])
       .setSecondRowColor(presentation.rowColors[1]);
   }
+}
+
+// oxlint-disable-next-line no-unused-vars -- Shared by table and report initializers.
+function installSheetPresentation_(
+  sheet: GoogleAppsScript.Spreadsheet.Sheet,
+  columns: Array<WorkbookColumnDefinition | WorkbookReportColumnDefinition>,
+  presentation: Pick<
+    WorkbookPresentation,
+    | "fontFamily"
+    | "fontSize"
+    | "textColor"
+    | "accentBackground"
+    | "headerBackground"
+    | "headerTextColor"
+    | "rowColors"
+    | "bandedRows"
+    | "frozenHeaderRows"
+    | "frozenColumns"
+  > & { hiddenGridlines?: boolean },
+  grid: {
+    rows: number;
+    headerRow?: number;
+    dataRows?: { start: number; end?: number };
+    hiddenColumns?: string[];
+  },
+): void {
+  sheet
+    .getRange(1, 1, grid.rows, columns.length)
+    .setFontFamily(presentation.fontFamily)
+    .setFontSize(presentation.fontSize)
+    .setFontColor(presentation.textColor);
+  sheet.setFrozenRows(presentation.frozenHeaderRows);
+  sheet.setFrozenColumns(presentation.frozenColumns);
+  if (presentation.hiddenGridlines !== undefined)
+    sheet.setHiddenGridlines(presentation.hiddenGridlines);
+  if (grid.headerRow !== undefined) {
+    columns.forEach((column, index) => {
+      if (column.header !== undefined)
+        sheet.getRange(grid.headerRow!, index + 1).setValue(literalValue_(column.header));
+    });
+    sheet
+      .getRange(grid.headerRow, 1, 1, columns.length)
+      .setHorizontalAlignment("left")
+      .setVerticalAlignment("middle")
+      .setFontSize(11)
+      .setFontWeight("bold")
+      .setBackground(presentation.headerBackground)
+      .setFontColor(presentation.headerTextColor)
+      .setWrap(true);
+  }
+  for (const [index, column] of columns.entries()) {
+    const number = index + 1;
+    if (column.widthPixels !== undefined) sheet.setColumnWidth(number, column.widthPixels);
+    if (grid.hiddenColumns?.includes(column.id)) sheet.hideColumns(number);
+    else if (grid.hiddenColumns) sheet.showColumns(number);
+    if (!grid.dataRows) continue;
+    const end = grid.dataRows.end ?? grid.rows;
+    const count = end - grid.dataRows.start + 1;
+    if (column.numberFormat)
+      sheet.getRange(grid.dataRows.start, number, count, 1).setNumberFormat(column.numberFormat);
+    if (column.horizontalAlignment)
+      sheet
+        .getRange(grid.dataRows.start, number, count, 1)
+        .setHorizontalAlignment(column.horizontalAlignment);
+  }
+  const reportPresentation = presentation as typeof presentation & WorkbookReportPresentation;
+  if (reportPresentation.banding) {
+    const range = sheet.getRange(reportPresentation.banding.range);
+    range
+      .applyRowBanding(
+        SpreadsheetApp.BandingTheme.LIGHT_GREY,
+        reportPresentation.banding.header,
+        false,
+      )
+      .setHeaderRowColor(presentation.headerBackground)
+      .setFirstRowColor(presentation.rowColors[0])
+      .setSecondRowColor(presentation.rowColors[1]);
+  }
+  for (const style of reportPresentation.rangeStyles ?? []) {
+    for (const a1 of style.ranges) {
+      const range = sheet.getRange(a1);
+      if (style.numberFormat) range.setNumberFormat(style.numberFormat);
+      if (style.horizontalAlignment) range.setHorizontalAlignment(style.horizontalAlignment);
+      if (style.verticalAlignment) range.setVerticalAlignment(style.verticalAlignment);
+      if (style.fontSize) range.setFontSize(style.fontSize);
+      if (style.fontWeight) range.setFontWeight(style.fontWeight);
+      if (style.wrap !== undefined) range.setWrap(style.wrap);
+      if (style.background)
+        range.setBackground(resolvePresentationColor_(style.background, presentation));
+      if (style.fontColor)
+        range.setFontColor(resolvePresentationColor_(style.fontColor, presentation));
+    }
+  }
+  for (const rowHeight of reportPresentation.rowHeights ?? [])
+    for (const row of rowHeight.rows) sheet.setRowHeight(row, rowHeight.heightPixels);
+}
+
+function resolvePresentationColor_(
+  color: string,
+  presentation: Pick<
+    WorkbookPresentation,
+    "headerBackground" | "accentBackground" | "headerTextColor" | "textColor"
+  >,
+): string {
+  if (color === "headerBackground") return presentation.headerBackground;
+  if (color === "accentBackground") return presentation.accentBackground;
+  if (color === "headerTextColor") return presentation.headerTextColor;
+  if (color === "textColor") return presentation.textColor;
+  return color;
 }
 
 function installTransactionConditionalFormatting_(

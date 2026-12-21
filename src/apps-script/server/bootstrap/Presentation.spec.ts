@@ -43,18 +43,165 @@ const installPresentation = serverGlobals.installPresentation_ as (
     sheets: Record<string, object>;
   },
 ) => void;
+const installSheetPresentation = serverGlobals.installSheetPresentation_ as (
+  sheet: {
+    getRange: (...args: unknown[]) => {
+      setFontFamily: (value: string) => unknown;
+      setFontSize: (value: number) => unknown;
+      setFontColor: (value: string) => unknown;
+      setNumberFormat: (value: string) => unknown;
+      setHorizontalAlignment: (value: string) => unknown;
+      setValue?: (value: string) => unknown;
+      setValues: (values: string[][]) => unknown;
+    };
+    setColumnWidth: (column: number, width: number) => void;
+    setFrozenRows: (rows: number) => void;
+    setFrozenColumns: (columns: number) => void;
+    setHiddenGridlines: (hidden: boolean) => void;
+    hideColumns: (column: number) => void;
+    showColumns: (column: number) => void;
+  },
+  columns: Array<{
+    id?: string;
+    header?: string;
+    widthPixels?: number;
+    numberFormat?: string;
+    horizontalAlignment?: string;
+  }>,
+  presentation: {
+    fontFamily: string;
+    fontSize: number;
+    textColor: string;
+    frozenHeaderRows: number;
+    frozenColumns: number;
+    hiddenGridlines: boolean;
+  },
+  grid: {
+    rows: number;
+    headerRow?: number;
+    dataRows?: { start: number; end?: number };
+    hiddenColumns?: string[];
+  },
+) => void;
 
 describe("bootstrap Presentation operation", () => {
+  it("shares initial headings and column presentation for a report with offset rows", () => {
+    const range = {
+      setFontFamily: vi.fn(() => range),
+      setFontSize: vi.fn(() => range),
+      setFontColor: vi.fn(() => range),
+      setBackground: vi.fn(() => range),
+      setNumberFormat: vi.fn(() => range),
+      setHorizontalAlignment: vi.fn(() => range),
+      setVerticalAlignment: vi.fn(() => range),
+      setFontWeight: vi.fn(() => range),
+      setWrap: vi.fn(() => range),
+      setValue: vi.fn(() => range),
+      setValues: vi.fn(() => range),
+    };
+    const sheet = {
+      getRange: vi.fn(() => range),
+      setColumnWidth: vi.fn(),
+      setFrozenRows: vi.fn(),
+      setFrozenColumns: vi.fn(),
+      setHiddenGridlines: vi.fn(),
+      hideColumns: vi.fn(),
+      showColumns: vi.fn(),
+    };
+
+    installSheetPresentation(
+      sheet,
+      [
+        { header: "Date", widthPixels: 100, numberFormat: "m/d/yyyy", horizontalAlignment: "left" },
+        { widthPixels: 150 },
+      ],
+      {
+        fontFamily: "Overpass",
+        fontSize: 10,
+        textColor: "#1F2937",
+        frozenHeaderRows: 9,
+        frozenColumns: 0,
+        hiddenGridlines: false,
+      },
+      { rows: 100, headerRow: 9, dataRows: { start: 10, end: 100 } },
+    );
+
+    expect(sheet.getRange).toHaveBeenCalledWith(9, 1, 1, 2);
+    expect(sheet.getRange).toHaveBeenCalledWith(9, 1);
+    expect(range.setValue).toHaveBeenCalledWith("Date");
+    expect(sheet.getRange).not.toHaveBeenCalledWith(9, 2);
+    expect(sheet.getRange).toHaveBeenCalledWith(10, 1, 91, 1);
+    expect(range.setNumberFormat).toHaveBeenCalledWith("m/d/yyyy");
+    expect(sheet.setColumnWidth).toHaveBeenCalledWith(2, 150);
+  });
+
+  it("applies column defaults before range overrides and honors report visibility without table banding", () => {
+    const operations: string[] = [];
+    const range = {
+      setFontFamily: vi.fn(() => range),
+      setFontSize: vi.fn(() => range),
+      setFontColor: vi.fn(() => range),
+      setBackground: vi.fn(() => range),
+      setNumberFormat: vi.fn((value: string) => {
+        operations.push(`format:${value}`);
+        return range;
+      }),
+      setHorizontalAlignment: vi.fn((value: string) => {
+        operations.push(`align:${value}`);
+        return range;
+      }),
+      setVerticalAlignment: vi.fn(() => range),
+      setFontWeight: vi.fn(() => range),
+      setWrap: vi.fn(() => range),
+      setValues: vi.fn(() => range),
+      applyRowBanding: vi.fn(() => range),
+      setHeaderRowColor: vi.fn(() => range),
+      setFirstRowColor: vi.fn(() => range),
+      setSecondRowColor: vi.fn(() => range),
+    };
+    const sheet = {
+      getRange: vi.fn(() => range),
+      setColumnWidth: vi.fn(),
+      setFrozenRows: vi.fn(),
+      setFrozenColumns: vi.fn(),
+      setHiddenGridlines: vi.fn(),
+      hideColumns: vi.fn(),
+      showColumns: vi.fn(),
+    };
+
+    installSheetPresentation(
+      sheet,
+      [{ id: "result", numberFormat: "default", horizontalAlignment: "left" }],
+      {
+        fontFamily: "Overpass",
+        fontSize: 10,
+        textColor: "#1F2937",
+        frozenHeaderRows: 0,
+        frozenColumns: 0,
+        hiddenGridlines: true,
+        bandedRows: true,
+        banding: undefined,
+        rangeStyles: [{ ranges: ["A1"], numberFormat: "override", horizontalAlignment: "right" }],
+      } as never,
+      { rows: 20, dataRows: { start: 2 }, hiddenColumns: ["result"] },
+    );
+
+    expect(operations).toEqual(["format:default", "align:left", "format:override", "align:right"]);
+    expect(range.applyRowBanding).not.toHaveBeenCalled();
+    expect(sheet.hideColumns).toHaveBeenCalledWith(1);
+  });
+
   it("applies the configured initial presentation to a new tab", () => {
     const range = {
       setHorizontalAlignment: vi.fn(() => range),
       setVerticalAlignment: vi.fn(() => range),
+      setFontWeight: vi.fn(() => range),
+      setWrap: vi.fn(() => range),
+      setValues: vi.fn(() => range),
       setFontFamily: vi.fn(() => range),
       setFontSize: vi.fn(() => range),
       setFontColor: vi.fn(() => range),
-      setFontWeight: vi.fn(() => range),
       setBackground: vi.fn(() => range),
-      setWrap: vi.fn(() => range),
     };
     const sheet = {
       getMaxRows: () => 4,

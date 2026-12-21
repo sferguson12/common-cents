@@ -52,14 +52,16 @@ describe("workbook definition reports", () => {
           id: "balances",
           name: "Balances",
           rows: 100,
-          columns: 9,
+          columns: Array.from({ length: 9 }, (_, index) => ({ id: `column-${index}` })),
+          presentation: { frozenHeaderRows: 0, frozenColumns: 0, hiddenGridlines: true },
           tabColorGroup: "report",
           internalSheets: [
             {
               id: "calc-balances",
               name: "Calc:Balances",
               rows: 51,
-              columns: 11,
+              columns: Array.from({ length: 11 }, (_, index) => ({ id: `column-${index}` })),
+              presentation: { frozenHeaderRows: 0, frozenColumns: 0, hiddenGridlines: true },
               tabColorGroup: "internal",
             },
           ],

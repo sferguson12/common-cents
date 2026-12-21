@@ -20,28 +20,55 @@ function ensureTab_(
   spreadsheet: GoogleAppsScript.Spreadsheet.Spreadsheet,
   tabColors: WorkbookTabColors,
 ): GoogleAppsScript.Spreadsheet.Sheet {
-  let sheet = plan.sheets[tab.id];
-  if (sheet) {
-    if (tab.tabColorGroup) sheet.setTabColor(tabColors[tab.tabColorGroup]);
-    return sheet;
-  }
-
-  sheet = spreadsheet.getSheetByName(tab.name);
-  if (sheet) {
-    if (tab.tabColorGroup) sheet.setTabColor(tabColors[tab.tabColorGroup]);
-    plan.sheets[tab.id] = sheet;
-    return sheet;
-  }
-
-  sheet = spreadsheet.insertSheet(tab.name);
-  const extraColumns = sheet.getMaxColumns() - tab.columns.length;
-  if (extraColumns > 0) sheet.deleteColumns(tab.columns.length + 1, extraColumns);
-  plan.sheets[tab.id] = sheet;
-  plan.createdTabs.push(tab.id);
-  if (tab.tabColorGroup) sheet.setTabColor(tabColors[tab.tabColorGroup]);
-  ensureInitialGrid_(sheet, tab.initialDataRows + 1, tab.columns.length);
+  const sheet = ensureManagedSheet_(
+    tab.id,
+    tab.name,
+    tab.initialDataRows + 1,
+    tab.columns.length,
+    tab.tabColorGroup,
+    false,
+    plan,
+    spreadsheet,
+    tabColors,
+  );
+  if (!plan.createdTabs.includes(tab.id)) return sheet;
   const headers = tab.columns.map((column) => literalValue_(column.header));
   sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+  return sheet;
+}
+
+function ensureManagedSheet_(
+  id: string,
+  name: string,
+  rows: number,
+  columns: number,
+  tabColorGroup: WorkbookTabColorGroup | undefined,
+  hidden: boolean,
+  plan: WorkbookPlan,
+  spreadsheet: GoogleAppsScript.Spreadsheet.Spreadsheet,
+  tabColors: WorkbookTabColors,
+): GoogleAppsScript.Spreadsheet.Sheet {
+  let sheet = plan.sheets[id];
+  if (sheet) {
+    if (tabColorGroup) sheet.setTabColor(tabColors[tabColorGroup]);
+    return sheet;
+  }
+
+  sheet = spreadsheet.getSheetByName(name);
+  if (sheet) {
+    if (tabColorGroup) sheet.setTabColor(tabColors[tabColorGroup]);
+    plan.sheets[id] = sheet;
+    return sheet;
+  }
+
+  sheet = spreadsheet.insertSheet(name);
+  plan.sheets[id] = sheet;
+  plan.createdTabs.push(id);
+  if (tabColorGroup) sheet.setTabColor(tabColors[tabColorGroup]);
+  const extraColumns = sheet.getMaxColumns() - columns;
+  if (extraColumns > 0) sheet.deleteColumns(columns + 1, extraColumns);
+  ensureInitialGrid_(sheet, rows, columns);
+  if (hidden) sheet.hideSheet();
   return sheet;
 }
 
@@ -57,33 +84,27 @@ function ensureReportSheets_(
       id: report.id,
       name: report.name,
       rows: report.rows,
-      columns: report.columns,
+      columns: report.columns.length,
       hidden: false,
       tabColorGroup: report.tabColorGroup,
     },
-    ...report.internalSheets.map((sheet) => ({ ...sheet, hidden: true })),
+    ...report.internalSheets.map((sheet) => ({
+      ...sheet,
+      columns: sheet.columns.length,
+      hidden: true,
+    })),
   ]) {
-    let sheet = plan.sheets[internal.id];
-    if (sheet) {
-      if (internal.tabColorGroup) sheet.setTabColor(tabColors[internal.tabColorGroup]);
-      continue;
-    }
-
-    sheet = spreadsheet.getSheetByName(internal.name);
-    if (sheet) {
-      if (internal.tabColorGroup) sheet.setTabColor(tabColors[internal.tabColorGroup]);
-      plan.sheets[internal.id] = sheet;
-      continue;
-    }
-
-    sheet = spreadsheet.insertSheet(internal.name);
-    plan.sheets[internal.id] = sheet;
-    plan.createdTabs.push(internal.id);
-    if (internal.tabColorGroup) sheet.setTabColor(tabColors[internal.tabColorGroup]);
-    const extraColumns = sheet.getMaxColumns() - internal.columns;
-    if (extraColumns > 0) sheet.deleteColumns(internal.columns + 1, extraColumns);
-    ensureInitialGrid_(sheet, internal.rows, internal.columns);
-    if (internal.hidden) sheet.hideSheet();
+    ensureManagedSheet_(
+      internal.id,
+      internal.name,
+      internal.rows,
+      internal.columns,
+      internal.tabColorGroup,
+      internal.hidden,
+      plan,
+      spreadsheet,
+      tabColors,
+    );
   }
 }
 // oxlint-disable-next-line no-unused-vars -- Called by SpreadsheetBootstrapEngine in the Apps Script global runtime.

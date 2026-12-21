@@ -18,12 +18,13 @@ const conditionalBoldValues: boolean[] = [];
 describe("Balances report bootstrap formulas", () => {
   const globals = loadAppsScriptGlobals(
     {
+      literalValue_: (value: string) => value,
       SpreadsheetApp: {
         BandingTheme: { LIGHT_GREY: "LIGHT_GREY" },
         newConditionalFormatRule: () => conditionalRuleBuilder,
       },
     },
-    ["BalancesReportBootstrap.ts"],
+    ["bootstrap/Presentation.ts", "BalancesReportBootstrap.ts"],
   );
 
   it("styles the report and calculation sheet for inspection", () => {
@@ -85,6 +86,10 @@ describe("Balances report bootstrap formulas", () => {
       },
     };
     const bandingRange = {
+      setHeaderRowColor: (color: string) => {
+        bandingColors.push(color);
+        return bandingRange;
+      },
       setFirstRowColor: (color: string) => {
         bandingColors.push(color);
         return bandingRange;
@@ -106,7 +111,11 @@ describe("Balances report bootstrap formulas", () => {
       getMaxColumns: () => 9,
       setColumnWidth: () => undefined,
       setFrozenRows: (value: number) => frozenRows.push(value),
+      setFrozenColumns: () => undefined,
+      setRowHeight: () => undefined,
       setHiddenGridlines: (value: boolean) => hiddenGridlines.push(value),
+      hideColumns: (column: number) => columnVisibilityWrites.push(["hide", column]),
+      showColumns: (column: number) => columnVisibilityWrites.push(["show", column]),
       setConditionalFormatRules: (rules: unknown[]) => conditionalRules.push(rules),
     };
     const calculationSheet = {
@@ -119,6 +128,8 @@ describe("Balances report bootstrap formulas", () => {
       getMaxRows: () => 51,
       getMaxColumns: () => 11,
       setFrozenRows: () => undefined,
+      setFrozenColumns: () => undefined,
+      setRowHeight: () => undefined,
       setHiddenGridlines: () => undefined,
       setConditionalFormatRules: () => undefined,
       hideSheet: () => undefined,
@@ -127,6 +138,7 @@ describe("Balances report bootstrap formulas", () => {
     const calculationRanges: unknown[][] = [];
     const frozenRows: number[] = [];
     const hiddenGridlines: boolean[] = [];
+    const columnVisibilityWrites: Array<["hide" | "show", number]> = [];
     const conditionalRules: unknown[][] = [];
     const install = globals.installBalancesReport_ as (
       definition: {
@@ -139,7 +151,22 @@ describe("Balances report bootstrap formulas", () => {
           headerTextColor: string;
           rowColors: string[];
         };
-        reports: Array<{ id: string; columns: number; internalSheets: Array<{ id: string }> }>;
+        reports: Array<{
+          id: string;
+          rows: number;
+          columns: Array<Record<string, unknown>>;
+          hiddenColumns?: string[];
+          dataRows: { start: number };
+          presentation: Record<string, unknown>;
+          internalSheets: Array<{
+            id: string;
+            rows: number;
+            columns: Array<Record<string, unknown>>;
+            hiddenColumns?: string[];
+            headerRow: number;
+            presentation: Record<string, unknown>;
+          }>;
+        }>;
       },
       plan: { createdTabs: string[]; sheets: Record<string, object> },
     ) => void;
@@ -155,10 +182,78 @@ describe("Balances report bootstrap formulas", () => {
           headerTextColor: "#FDFDFD",
           rowColors: ["#FFFFFF", "#F1F5F9"],
         },
-        reports: [{ id: "balances", columns: 9, internalSheets: [{ id: "calc-balances" }] }],
+        reports: [
+          {
+            id: "balances",
+            rows: 112,
+            columns: Array.from({ length: 9 }, (_, index) => ({
+              id: `report-${index}`,
+              widthPixels: 100,
+            })),
+            hiddenColumns: ["report-8"],
+            dataRows: { start: 7 },
+            presentation: {
+              frozenHeaderRows: 0,
+              frozenColumns: 0,
+              hiddenGridlines: true,
+              banding: { range: "A8:I", header: false },
+              rangeStyles: [
+                {
+                  ranges: ["A1:I2"],
+                  background: "accentBackground",
+                  fontColor: "headerTextColor",
+                  fontSize: 11,
+                  fontWeight: "bold",
+                  verticalAlignment: "middle",
+                },
+                {
+                  ranges: ["A4:D5", "F4:I5"],
+                  background: "headerBackground",
+                  fontColor: "headerTextColor",
+                  fontSize: 11,
+                  fontWeight: "bold",
+                  verticalAlignment: "middle",
+                },
+                { ranges: ["H1:I1", "C4:D4", "H4:I4"], horizontalAlignment: "center" },
+              ],
+            },
+            internalSheets: [
+              {
+                id: "calc-balances",
+                rows: 51,
+                headerRow: 1,
+                columns: Array.from({ length: 11 }, (_, index) => ({
+                  id: `helper-${index}`,
+                  ...(index < 7
+                    ? { header: `Header ${index}` }
+                    : index > 8
+                      ? { header: `Header ${index}` }
+                      : {}),
+                })),
+                hiddenColumns: ["helper-10"],
+                presentation: {
+                  frozenHeaderRows: 0,
+                  frozenColumns: 0,
+                  hiddenGridlines: true,
+                  rangeStyles: [
+                    {
+                      ranges: ["A1:G1", "J1:K1"],
+                      background: "headerBackground",
+                      fontColor: "headerTextColor",
+                      fontSize: 11,
+                      fontWeight: "bold",
+                      verticalAlignment: "middle",
+                      wrap: true,
+                    },
+                  ],
+                },
+              },
+            ],
+          },
+        ],
       },
       {
-        createdTabs: ["balances"],
+        createdTabs: ["balances", "calc-balances"],
         sheets: { balances: reportSheet, "calc-balances": calculationSheet },
       },
     );
@@ -166,10 +261,10 @@ describe("Balances report bootstrap formulas", () => {
     expect(reportRanges).toContainEqual(["A4:D5"]);
     expect(reportRanges).toContainEqual(["F4:I5"]);
     expect(bandingCalls).toContainEqual({
-      range: [8, 1, 105, 9],
+      range: ["A8:I"],
       args: ["LIGHT_GREY", false, false],
     });
-    expect(bandingColors).toEqual(["#FFFFFF", "#F1F5F9"]);
+    expect(bandingColors).toEqual(["#164E63", "#FFFFFF", "#F1F5F9"]);
     expect(reportRanges).not.toContainEqual(["A3:D3"]);
     expect(reportRanges).not.toContainEqual(["F3:I3"]);
     expect(reportRanges).not.toContainEqual(["A3:I3"]);
@@ -178,25 +273,17 @@ describe("Balances report bootstrap formulas", () => {
     expect(formulaWrites.length).toBeGreaterThan(0);
     expect(frozenRows).toEqual([0]);
     expect(hiddenGridlines).toEqual([true]);
-    expect(calculationRanges).toContainEqual([1, 1, 51, 11]);
+    expect(columnVisibilityWrites).toContainEqual(["hide", 9]);
+    expect(columnVisibilityWrites).toContainEqual(["hide", 11]);
+    expect(calculationRanges).toContainEqual([1, 1, 1, 11]);
     expect(conditionalRules).toHaveLength(1);
     expect(conditionalBoldValues).toEqual([true, true]);
     expect(fontFamilies).toEqual(["Overpass", "Overpass"]);
     expect(fontColors).toContain("#FDFDFD");
     expect(fontColorWrites).toContainEqual({ range: ["A1:I2"], color: "#FDFDFD" });
-    expect(fontSizeWrites).toContainEqual({ range: ["A1:I2"], size: 11 });
-    expect(fontSizeWrites).toContainEqual({ range: ["A4:D5"], size: 11 });
-    expect(fontSizeWrites).toContainEqual({ range: ["F4:I5"], size: 11 });
-    expect(fontSizeWrites).toContainEqual({ range: ["A1:G1"], size: 11 });
-    expect(fontSizeWrites).toContainEqual({ range: ["J1:K1"], size: 11 });
-    expect(verticalAlignmentWrites).toContainEqual({ range: ["A1:I2"], alignment: "middle" });
-    expect(verticalAlignmentWrites).toContainEqual({ range: ["A4:D5"], alignment: "middle" });
-    expect(verticalAlignmentWrites).toContainEqual({ range: ["F4:I5"], alignment: "middle" });
     expect(horizontalAlignmentWrites).toContainEqual({ range: ["H1:I1"], alignment: "center" });
     expect(horizontalAlignmentWrites).toContainEqual({ range: ["C4:D4"], alignment: "center" });
     expect(horizontalAlignmentWrites).toContainEqual({ range: ["H4:I4"], alignment: "center" });
-    expect(verticalAlignmentWrites).toContainEqual({ range: ["A1:G1"], alignment: "middle" });
-    expect(verticalAlignmentWrites).toContainEqual({ range: ["J1:K1"], alignment: "middle" });
     expect(backgrounds).toContain("#164E63");
     expect(backgrounds).toContain("#14532D");
     expect(reportRanges).toContainEqual(["B7:B"]);
@@ -204,6 +291,73 @@ describe("Balances report bootstrap formulas", () => {
     expect(reportRanges).toContainEqual([7, 1, 106, 4]);
     expect(reportRanges).toContainEqual([7, 6, 106, 4]);
     expect(fontWeights).toContain("bold");
-    expect(wrappedRanges).toBe(2);
+    expect(wrappedRanges).toBe(3);
+  });
+
+  it("installs the calculation sheet when only its helper sheet is newly created", () => {
+    const formulaWrites: Array<[string, string]> = [];
+    const range = {
+      setFormula: (formula: string) => {
+        const address = currentAddress;
+        formulaWrites.push([address, formula]);
+        return range;
+      },
+      setFontFamily: () => range,
+      setFontSize: () => range,
+      setFontColor: () => range,
+      setValues: () => range,
+      setHorizontalAlignment: () => range,
+      setVerticalAlignment: () => range,
+      setFontWeight: () => range,
+      setBackground: () => range,
+      setWrap: () => range,
+    };
+    let currentAddress = "";
+    const helperSheet = {
+      getRange: (address: string) => {
+        currentAddress = address;
+        return range;
+      },
+      getMaxRows: () => 51,
+      getMaxColumns: () => 11,
+      setFrozenRows: () => undefined,
+      setFrozenColumns: () => undefined,
+      setHiddenGridlines: () => undefined,
+      setColumnWidth: () => undefined,
+    };
+    const install = globals.installBalancesReport_ as (
+      definition: Record<string, unknown>,
+      plan: { createdTabs: string[]; sheets: Record<string, object> },
+    ) => void;
+    install(
+      {
+        presentation: {
+          fontFamily: "Overpass",
+          fontSize: 10,
+          textColor: "#1F2937",
+          accentBackground: "#14532D",
+          headerBackground: "#164E63",
+          headerTextColor: "#FDFDFD",
+          rowColors: ["#FFFFFF", "#F1F5F9"],
+          frozenHeaderRows: 0,
+          frozenColumns: 0,
+        },
+        reports: [
+          {
+            id: "balances",
+            internalSheets: [
+              {
+                id: "calc-balances",
+                rows: 51,
+                columns: [],
+                presentation: {},
+              },
+            ],
+          },
+        ],
+      },
+      { createdTabs: ["calc-balances"], sheets: { "calc-balances": helperSheet } },
+    );
+    expect(formulaWrites.map(([cell]) => cell)).toEqual(["J2", "A2"]);
   });
 });

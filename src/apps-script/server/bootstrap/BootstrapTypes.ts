@@ -6,6 +6,13 @@ type WorkbookColumnDefinition = {
   widthPixels: number;
   horizontalAlignment: "left" | "center" | "right";
 };
+type WorkbookReportColumnDefinition = {
+  id: string;
+  header?: string;
+  numberFormat?: string;
+  widthPixels?: number;
+  horizontalAlignment?: "left" | "center" | "right";
+};
 type WorkbookTabColorGroup = "report" | "activity" | "reference" | "configuration" | "internal";
 type WorkbookTabColors = Record<WorkbookTabColorGroup, string>;
 type WorkbookTabDefinition = {
@@ -23,15 +30,41 @@ type WorkbookReportDefinition = {
   id: string;
   name: string;
   rows: number;
-  columns: number;
+  columns: WorkbookReportColumnDefinition[];
+  headerRow?: number;
+  dataRows?: { start: number; end?: number };
+  hiddenColumns?: string[];
+  presentation?: WorkbookReportPresentation;
   tabColorGroup?: WorkbookTabColorGroup;
   internalSheets: WorkbookInternalSheetDefinition[];
+};
+type WorkbookReportPresentation = Partial<WorkbookPresentation> & {
+  frozenHeaderRows: number;
+  frozenColumns: number;
+  hiddenGridlines: boolean;
+  banding?: { range: string; header: boolean };
+  rowHeights?: Array<{ rows: number[]; heightPixels: number }>;
+  rangeStyles?: Array<{
+    ranges: string[];
+    numberFormat?: string;
+    horizontalAlignment?: "left" | "center" | "right";
+    verticalAlignment?: "top" | "middle" | "bottom";
+    fontSize?: number;
+    fontWeight?: "bold" | "normal";
+    wrap?: boolean;
+    background?: string;
+    fontColor?: string;
+  }>;
 };
 type WorkbookInternalSheetDefinition = {
   id: string;
   name: string;
   rows: number;
-  columns: number;
+  columns: WorkbookReportColumnDefinition[];
+  headerRow?: number;
+  dataRows?: { start: number; end?: number };
+  hiddenColumns?: string[];
+  presentation?: WorkbookReportPresentation;
   tabColorGroup?: WorkbookTabColorGroup;
 };
 type WorkbookPresentation = {

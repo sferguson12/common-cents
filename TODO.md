@@ -7,6 +7,16 @@ Create a help file pointing to a persistent repository file and link to it on th
 Landing page with insights
 Review for other tabs to provision
 
+Cleanup:
+
+- Only one blank column on Calc:Balances
+- Add real ids to columns on calc sheets in JSON
+- Make width required on all columns
+- Why does installSheetPresentation_ use Pick?
+- Why does resolvePresentationColor_ use Pick? Why is its color string not a type union?
+- Why TRANSACTION_TRACKER_HEADERS instead of from the JSON?
+- Why CASH_FLOW_FORECAST_HEADERS instead of from the JSON?
+
 Small:
 Balance History Tracker - make Type 150px wide
 Other configuration parameters to go into Settings tab?

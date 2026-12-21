@@ -1,18 +1,24 @@
-const CASH_FLOW_FORECAST_HEADERS = [
-  "Date",
-  "Spending Activity",
-  "Spending Balance",
-  "Savings Activity",
-  "Savings Balance",
-  "Total",
-];
-
 // oxlint-disable-next-line no-unused-vars -- Called during report installation.
 function installCashFlowForecastReport_(definition: WorkbookDefinition, plan: WorkbookPlan): void {
   const report = definition.reports?.find((item) => item.id === "cash-flow-forecast");
   if (!report || !plan.createdTabs.includes(report.id)) return;
   const sheet = plan.sheets[report.id]!;
-  ensureGrid_(sheet, Math.max(report.rows, plan.sheets.accounts!.getMaxRows()), report.columns);
+  ensureGrid_(
+    sheet,
+    Math.max(report.rows, plan.sheets.accounts!.getMaxRows()),
+    report.columns.length,
+  );
+  installSheetPresentation_(
+    sheet,
+    report.columns,
+    { ...definition.presentation, ...report.presentation },
+    {
+      rows: sheet.getMaxRows(),
+      headerRow: report.headerRow,
+      dataRows: report.dataRows,
+      hiddenColumns: report.hiddenColumns,
+    },
+  );
 
   sheet.getRange("A3").setValue("Settings");
   sheet.getRange("B3:C3").merge().setValue("Account Selection");
@@ -28,7 +34,6 @@ function installCashFlowForecastReport_(definition: WorkbookDefinition, plan: Wo
   sheet.getRange("F5").setFormula('=IF(D5="","",D5+E5)');
   sheet.getRange("A7").setFormula(cashFlowForecastReadinessFormula_());
   sheet.getRange("A7:F7").merge();
-  sheet.getRange("A9:F9").setValues([CASH_FLOW_FORECAST_HEADERS]);
   sheet.getRange("A10").setFormula(cashFlowForecastDateFormula_());
   sheet.getRange("B10").setFormula(cashFlowForecastActivityFormula_("B4"));
   sheet.getRange("C10").setFormula(cashFlowForecastBalanceFormula_("F4", "B"));
@@ -62,43 +67,7 @@ function installCashFlowForecastReport_(definition: WorkbookDefinition, plan: Wo
         .build(),
     );
 
-  sheet.setColumnWidth(1, 125);
-  for (const column of [2, 3, 4, 5, 6]) sheet.setColumnWidth(column, 100);
-  sheet.setColumnWidth(7, 24);
-  sheet.setColumnWidth(8, 100);
-  sheet.setColumnWidth(9, 100);
-  sheet.setColumnWidth(10, 100);
-  sheet.setColumnWidth(11, 100);
-  sheet.setColumnWidth(12, 100);
-  sheet.setColumnWidth(13, 100);
-  sheet.setColumnWidth(14, 100);
-  sheet.setHiddenGridlines(true);
-
-  sheet
-    .getRange(1, 1, report.rows, report.columns)
-    .setFontFamily(definition.presentation.fontFamily)
-    .setFontSize(definition.presentation.fontSize)
-    .setFontColor(definition.presentation.textColor);
-  installCashFlowForecastHeader_(sheet, definition.presentation);
-  sheet
-    .getRange("A3:F3")
-    .setBackground(definition.presentation.headerBackground)
-    .setFontColor(definition.presentation.headerTextColor)
-    .setFontWeight("bold")
-    .setWrap(true);
-  sheet
-    .getRange("A9:F9")
-    .setBackground(definition.presentation.headerBackground)
-    .setFontColor(definition.presentation.headerTextColor)
-    .setFontWeight("bold")
-    .setWrap(true);
-  sheet.getRange("B4:C5").setBackground("#DCFCE7");
-  sheet.getRange("B6").setBackground("#DCFCE7").setHorizontalAlignment("left");
-  sheet
-    .getRange("A10:F100")
-    .applyRowBanding(SpreadsheetApp.BandingTheme.LIGHT_GREY, false, false)
-    .setFirstRowColor(definition.presentation.rowColors[0])
-    .setSecondRowColor(definition.presentation.rowColors[1]);
+  installCashFlowForecastHeader_(sheet);
   sheet.setConditionalFormatRules([
     SpreadsheetApp.newConditionalFormatRule()
       .whenNumberLessThan(0)
@@ -126,26 +95,12 @@ function installCashFlowForecastReport_(definition: WorkbookDefinition, plan: Wo
       .asLineChart()
       .build(),
   );
-  sheet.hideColumns(15, 2);
 }
 
-function installCashFlowForecastHeader_(
-  sheet: GoogleAppsScript.Spreadsheet.Sheet,
-  presentation: WorkbookPresentation,
-): void {
+function installCashFlowForecastHeader_(sheet: GoogleAppsScript.Spreadsheet.Sheet): void {
   sheet.getRange("A1").setValue("CASH FLOW FORECAST");
-  sheet.getRange("A1:E1").merge().setHorizontalAlignment("left");
-  sheet
-    .getRange("F1")
-    .setFormula("=TODAY()")
-    .setNumberFormat("m/d/yyyy")
-    .setHorizontalAlignment("right");
-  sheet
-    .getRange("A1:F1")
-    .setBackground(presentation.accentBackground)
-    .setFontColor(presentation.headerTextColor)
-    .setFontWeight("bold")
-    .setFontSize(11);
+  sheet.getRange("A1:E1").merge();
+  sheet.getRange("F1").setFormula("=TODAY()");
 }
 
 function cashFlowForecastAccountChoicesFormula_(): string {
