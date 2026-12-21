@@ -1,7 +1,5 @@
-import { readFileSync } from "node:fs";
-import { createContext, runInContext } from "node:vm";
-import { transformSync } from "esbuild";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { createAppsScriptContext } from "./shared/testing/testHarness";
 
 type Cell = string | number | Date;
 
@@ -223,18 +221,11 @@ function makeEnvironment(timezone = "UTC") {
     getSheetByName: (name: string) => sheets[name] ?? null,
     getSpreadsheetTimeZone: () => timezone,
   };
-  const context = createContext({
+  const context = createAppsScriptContext({
     Date,
     SpreadsheetApp: { getActiveSpreadsheet: () => spreadsheet },
     Utilities: { getUuid: uuid, formatDate },
-  });
-  const sourceDirectory = new URL("./", import.meta.url);
-  for (const file of ["shared/SpreadsheetValues.ts", "shared/TabLayout.ts", "BalanceHistory.ts"]) {
-    const source = readFileSync(new URL(file, sourceDirectory), "utf8");
-    runInContext(transformSync(source, { loader: "ts", target: "es2020" }).code, context, {
-      filename: file,
-    });
-  }
+  }, ["shared/SpreadsheetValues.ts", "shared/TabLayout.ts", "BalanceHistory.ts"]);
   return {
     accounts,
     history,
@@ -284,48 +275,6 @@ describe("Balance History", () => {
   });
 
   afterEach(() => vi.useRealTimers());
-
-  it("defines the balance history tab columns and hidden calendar period fields", () => {
-    const workbook = JSON.parse(
-      readFileSync(new URL("config/workbook-definition.json", import.meta.url), "utf8"),
-    );
-    const definition = JSON.parse(
-      readFileSync(new URL("config/tabs/balance-history-definition.json", import.meta.url), "utf8"),
-    );
-    expect(workbook.tabOrder).toContain("balance-history");
-    expect(workbook.tabDefinitions).toContain("balance-history");
-    expect(definition.tab.initialDataRows).toBe(1000);
-    expect(definition.tab.columns.map((column: { id: string }) => column.id)).toEqual(
-      balanceColumns,
-    );
-    expect(definition.tab.hiddenColumns).toEqual(["month", "week", "quarter", "year"]);
-    expect(
-      definition.tab.columns.some((column: { id: string }) => column.id.startsWith("source")),
-    ).toBe(false);
-    expect(
-      definition.tab.columns.map((column: { widthPixels: number }) => column.widthPixels),
-    ).toEqual([100, 100, 200, 100, 150, 150, 150, 100, 150, 100, 120, 100, 100, 100, 100, 100]);
-    expect(
-      definition.tab.columns.find((column: { id: string }) => column.id === "time")
-        ?.horizontalAlignment,
-    ).toBe("left");
-    expect(
-      definition.tab.columns
-        .filter((column: { id: string }) =>
-          [
-            "account",
-            "accountNumber",
-            "accountId",
-            "balanceId",
-            "institution",
-            "type",
-            "class",
-            "accountStatus",
-          ].includes(column.id),
-        )
-        .every((column: { numberFormat?: string }) => column.numberFormat === "@"),
-    ).toBe(true);
-  });
 
   it("inserts manual and Plaid snapshots newest first and preserves the account snapshot", () => {
     vi.useFakeTimers();

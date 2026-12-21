@@ -1,7 +1,5 @@
-import { readFileSync } from "node:fs";
-import { createContext, runInContext } from "node:vm";
-import { transformSync } from "esbuild";
 import { describe, expect, it } from "vitest";
+import { createAppsScriptContext } from "./shared/testing/testHarness";
 import { transactionColumnCount } from "./shared/testing/transactionSchema";
 
 type Row = Record<string, string | number | Date>;
@@ -204,7 +202,7 @@ function makeImportEnvironment(
       columns: Object.fromEntries(transactionColumns.map((id, index) => [id, index + 1])),
     },
   };
-  const context = createContext({
+  const context = createAppsScriptContext({
     Date,
     SpreadsheetApp: {
       getActiveSpreadsheet: () => ({
@@ -232,12 +230,7 @@ function makeImportEnvironment(
       }),
     },
     console,
-  });
-  for (const file of ["shared/TextValidation.ts", "shared/TransactionRows.ts", "CsvImport.ts"]) {
-    const source = readFileSync(new URL(file, import.meta.url), "utf8");
-    const javascript = transformSync(source, { loader: "ts" }).code;
-    runInContext(javascript, context);
-  }
+  }, ["shared/TextValidation.ts", "shared/TransactionRows.ts", "CsvImport.ts"]);
   return Object.assign(
     context as unknown as {
       previewCsvImport: (

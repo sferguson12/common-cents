@@ -1,9 +1,7 @@
-import { readFileSync } from "node:fs";
-import { createContext, runInContext } from "node:vm";
-import { transformSync } from "esbuild";
 import { describe, expect, it } from "vitest";
 import { HttpStatus } from "../../cloud-run/shared/http-status.js";
 import { transactionColumnCount } from "./shared/testing/transactionSchema";
+import { createAppsScriptContext } from "./shared/testing/testHarness";
 
 const transactionFields = [
   "date",
@@ -63,8 +61,7 @@ const changes = [
 ];
 
 function loadPlaidFunctions(globals: Record<string, unknown>) {
-  const context = createContext(globals);
-  for (const file of [
+  return createAppsScriptContext(globals, [
     "shared/HttpStatus.ts",
     "shared/TextValidation.ts",
     "shared/SpreadsheetValues.ts",
@@ -73,11 +70,7 @@ function loadPlaidFunctions(globals: Record<string, unknown>) {
     "CsvImport.ts",
     "PlaidBalanceImport.ts",
     "PlaidTransactions.ts",
-  ]) {
-    const source = readFileSync(new URL(file, import.meta.url), "utf8");
-    runInContext(transformSync(source, { loader: "ts" }).code, context, { filename: file });
-  }
-  return context;
+  ]);
 }
 
 function createMappedSheetEnvironment(

@@ -1,7 +1,5 @@
-import { readFileSync } from "node:fs";
-import { createContext, runInContext } from "node:vm";
-import { transformSync } from "esbuild";
 import { describe, expect, it } from "vitest";
+import { createAppsScriptContext } from "./testing/testHarness";
 
 type InsertionCall = { method: "before" | "after"; row: number; count: number };
 type FormatCopy = { sourceRow: number; startRow: number; endRow: number };
@@ -21,9 +19,7 @@ function getInserter(
   const formatCopies: FormatCopy[] = [];
   const validationCopies: ValidationCopy[] = [];
   const validationReads: number[] = [];
-  const context = createContext({});
-  const source = readFileSync(new URL("./TransactionRows.ts", import.meta.url), "utf8");
-  runInContext(transformSync(source, { loader: "ts" }).code, context);
+  const context = createAppsScriptContext({}, ["shared/TransactionRows.ts"]);
   const sheet = {
     getLastRow: () => lastUsedRow,
     getMaxColumns: () => 22,

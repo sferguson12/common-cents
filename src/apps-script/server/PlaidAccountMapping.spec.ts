@@ -1,32 +1,7 @@
-import { readFileSync } from "node:fs";
-import { createContext, runInContext } from "node:vm";
-import { transformSync } from "esbuild";
+import { runInContext } from "node:vm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { HttpStatus } from "../../cloud-run/shared/http-status.js";
-
-const httpStatusSource = readFileSync(new URL("./shared/HttpStatus.ts", import.meta.url), "utf8");
-const spreadsheetValuesSource = readFileSync(
-  new URL("./shared/SpreadsheetValues.ts", import.meta.url),
-  "utf8",
-);
-const connectionSource = readFileSync(
-  new URL("./PlaidInstitutionConnection.ts", import.meta.url),
-  "utf8",
-);
-const textValidationSource = readFileSync(
-  new URL("./shared/TextValidation.ts", import.meta.url),
-  "utf8",
-);
-const mappingSource = readFileSync(new URL("./PlaidAccountMapping.ts", import.meta.url), "utf8");
-const script = [
-  httpStatusSource,
-  spreadsheetValuesSource,
-  textValidationSource,
-  connectionSource,
-  mappingSource,
-]
-  .map((source) => transformSync(source, { loader: "ts", target: "es2020" }).code)
-  .join("\n");
+import { createAppsScriptContext } from "./shared/testing/testHarness";
 
 type AccountRow = Record<string, string | null>;
 
@@ -44,7 +19,7 @@ function makeContext(accountRows: AccountRow[], plaidAccounts = [plaidAccount]) 
     getResponseCode: () => HttpStatus.Ok,
     getContentText: () => JSON.stringify({ accounts: plaidAccounts }),
   }));
-  const context = createContext({
+  const context = createAppsScriptContext({
     PropertiesService: {
       getScriptProperties: () => ({ getProperty: () => "https://private-api-abc.a.run.app" }),
     },
@@ -56,8 +31,13 @@ function makeContext(accountRows: AccountRow[], plaidAccounts = [plaidAccount]) 
     },
     resolveTabLayout_: resolveTabLayout,
     readTabColumns_: readTabColumns,
-  });
-  runInContext(script, context);
+  }, [
+    "shared/HttpStatus.ts",
+    "shared/SpreadsheetValues.ts",
+    "shared/TextValidation.ts",
+    "PlaidInstitutionConnection.ts",
+    "PlaidAccountMapping.ts",
+  ]);
   return { context, fetch, flush, getRange, setValues };
 }
 

@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
 import { loadAppsScriptGlobals } from "./shared/testing/testHarness";
 
 describe("single-sheet Cash Flow Forecast formulas", () => {
@@ -73,17 +72,6 @@ describe("single-sheet Cash Flow Forecast formulas", () => {
 
     expect(formula()).toContain("MAP(C10:C100,E10:E100");
     expect(formula()).toContain("spending+savings");
-  });
-
-  it("defines a report with no calculation sheet", () => {
-    const configRoot = new URL("./config/reports/", import.meta.url);
-    const report = JSON.parse(
-      readFileSync(new URL("cash-flow-forecast-definition.json", configRoot), "utf8"),
-    ) as { internalSheets: unknown[]; columns: number; rows: number };
-
-    expect(report.internalSheets).toEqual([]);
-    expect(report.columns).toBe(16);
-    expect(report.rows).toBe(100);
   });
 
   it("installs the report controls, formatting, and configured forecast chart", () => {

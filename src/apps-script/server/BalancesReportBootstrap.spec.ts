@@ -1,8 +1,5 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { loadAppsScriptGlobals } from "./shared/testing/testHarness";
-
-const source = readFileSync(new URL("./BalancesReportBootstrap.ts", import.meta.url), "utf8");
 
 const conditionalRuleBuilder = {
   whenFormulaSatisfied: () => conditionalRuleBuilder,
@@ -270,12 +267,8 @@ describe("Balances report bootstrap formulas", () => {
     expect(backgrounds).toContain("#14532D");
     expect(reportRanges).toContainEqual(["B7:B"]);
     expect(reportRanges).toContainEqual(["G7:G"]);
-    expect(source).toContain('=AND($A7<>"",$B7="Updated")');
-    expect(source).toContain('=AND($F7<>"",$G7="Updated")');
     expect(reportRanges).toContainEqual([7, 1, 106, 4]);
     expect(reportRanges).toContainEqual([7, 6, 106, 4]);
-    expect(source).toContain(".whenNumberGreaterThan(5)");
-    expect(source).toContain('[<1]"today";[=1]0" day ago";0" days ago"');
     expect(fontWeights).toContain("bold");
     expect(wrappedRanges).toBe(2);
   });

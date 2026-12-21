@@ -1,17 +1,7 @@
-import { readFileSync } from "node:fs";
-import { createContext, runInContext } from "node:vm";
-import { transformSync } from "esbuild";
+import { runInContext } from "node:vm";
 import { describe, expect, it, vi } from "vitest";
 import { HttpStatus } from "../../cloud-run/shared/http-status.js";
-
-const httpStatusSource = readFileSync(new URL("./shared/HttpStatus.ts", import.meta.url), "utf8");
-const connectionSource = readFileSync(
-  new URL("./PlaidInstitutionConnection.ts", import.meta.url),
-  "utf8",
-);
-const script = [httpStatusSource, connectionSource]
-  .map((source) => transformSync(source, { loader: "ts", target: "es2020" }).code)
-  .join("\n");
+import { createAppsScriptContext } from "./shared/testing/testHarness";
 
 describe("Plaid institution connection Apps Script", () => {
   it("starts a session with the owner identity token and returns only URL and reference", () => {
@@ -23,15 +13,13 @@ describe("Plaid institution connection Apps Script", () => {
           sessionRef: "a".repeat(64),
         }),
     }));
-    const context = createContext({
+    const context = createAppsScriptContext({
       PropertiesService: {
         getScriptProperties: () => ({ getProperty: () => "https://private-api-abc.a.run.app" }),
       },
       ScriptApp: { getIdentityToken: () => "owner-identity-token" },
       UrlFetchApp: { fetch },
-    });
-
-    runInContext(script, context);
+    }, ["shared/HttpStatus.ts", "PlaidInstitutionConnection.ts"]);
     const result = runInContext("startPlaidInstitutionConnection()", context);
 
     expect(fetch).toHaveBeenCalledWith(
@@ -58,15 +46,13 @@ describe("Plaid institution connection Apps Script", () => {
           sessionRef: "a".repeat(64),
         }),
     }));
-    const context = createContext({
+    const context = createAppsScriptContext({
       PropertiesService: {
         getScriptProperties: () => ({ getProperty: () => "https://private-api-abc.a.run.app" }),
       },
       ScriptApp: { getIdentityToken: () => "owner-identity-token" },
       UrlFetchApp: { fetch },
-    });
-
-    runInContext(script, context);
+    }, ["shared/HttpStatus.ts", "PlaidInstitutionConnection.ts"]);
 
     expect(() => runInContext("startPlaidInstitutionConnection()", context)).toThrow(
       "Could not start a connection. Check setup and try again.",
@@ -78,15 +64,13 @@ describe("Plaid institution connection Apps Script", () => {
       getResponseCode: () => HttpStatus.NotFound,
       getContentText: () => "",
     }));
-    const context = createContext({
+    const context = createAppsScriptContext({
       PropertiesService: {
         getScriptProperties: () => ({ getProperty: () => "https://private-api-abc.a.run.app" }),
       },
       ScriptApp: { getIdentityToken: () => "owner-identity-token" },
       UrlFetchApp: { fetch },
-    });
-
-    runInContext(script, context);
+    }, ["shared/HttpStatus.ts", "PlaidInstitutionConnection.ts"]);
     const result = runInContext(
       `getPlaidInstitutionConnectionStatus("${"a".repeat(64)}")`,
       context,
@@ -103,15 +87,13 @@ describe("Plaid institution connection Apps Script", () => {
     const fetch = vi.fn(() => {
       throw new Error("Network connection refused");
     });
-    const context = createContext({
+    const context = createAppsScriptContext({
       PropertiesService: {
         getScriptProperties: () => ({ getProperty: () => "https://private-api-abc.a.run.app" }),
       },
       ScriptApp: { getIdentityToken: () => "owner-identity-token" },
       UrlFetchApp: { fetch },
-    });
-
-    runInContext(script, context);
+    }, ["shared/HttpStatus.ts", "PlaidInstitutionConnection.ts"]);
     const result = runInContext(
       `getPlaidInstitutionConnectionStatus("${"a".repeat(64)}")`,
       context,
@@ -128,15 +110,13 @@ describe("Plaid institution connection Apps Script", () => {
       getResponseCode: () => HttpStatus.ServiceUnavailable,
       getContentText: () => JSON.stringify({ error: "service_unavailable" }),
     }));
-    const context = createContext({
+    const context = createAppsScriptContext({
       PropertiesService: {
         getScriptProperties: () => ({ getProperty: () => "https://private-api-abc.a.run.app" }),
       },
       ScriptApp: { getIdentityToken: () => "owner-identity-token" },
       UrlFetchApp: { fetch },
-    });
-
-    runInContext(script, context);
+    }, ["shared/HttpStatus.ts", "PlaidInstitutionConnection.ts"]);
     const result = runInContext(
       `getPlaidInstitutionConnectionStatus("${"a".repeat(64)}")`,
       context,

@@ -1,7 +1,5 @@
-import { readFileSync } from "node:fs";
-import { createContext, runInContext } from "node:vm";
-import { transformSync } from "esbuild";
 import { describe, expect, it } from "vitest";
+import { createAppsScriptContext } from "./testing/testHarness";
 
 type TestSheet = {
   getLastRow: () => number;
@@ -36,9 +34,7 @@ function makeEnvironment(mappings: unknown[][]) {
       return name === "Tab Layout" ? layout : name === "Owner Accounts" ? configuredSheet : null;
     },
   };
-  const context = createContext({});
-  const source = readFileSync(new URL("TabLayout.ts", import.meta.url), "utf8");
-  runInContext(transformSync(source, { loader: "ts", target: "es2020" }).code, context);
+  const context = createAppsScriptContext({}, ["shared/TabLayout.ts"]);
   return { context, spreadsheet, configuredSheet, names };
 }
 

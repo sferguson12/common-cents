@@ -1,7 +1,5 @@
-import { readFileSync } from "node:fs";
-import { createContext, runInContext } from "node:vm";
-import { transformSync } from "esbuild";
 import { describe, expect, it, vi } from "vitest";
+import { createAppsScriptContext } from "./shared/testing/testHarness";
 
 function load(rows: {
   accounts: Record<string, unknown>[];
@@ -51,7 +49,7 @@ function load(rows: {
       ],
   );
   const spreadsheet = { getSpreadsheetTimeZone: () => "America/New_York" };
-  const context = createContext({
+  const context = createAppsScriptContext({
     Date,
     SpreadsheetApp: { getActiveSpreadsheet: () => spreadsheet },
     Utilities: { formatDate: () => "2026-12-17" },
@@ -62,9 +60,7 @@ function load(rows: {
     })),
     readTabColumns_: readTabColumns,
     literalValue_: (value: string) => value,
-  });
-  const source = readFileSync(new URL("./AccountReconciliation.ts", import.meta.url), "utf8");
-  runInContext(transformSync(source, { loader: "ts", target: "es2020" }).code, context);
+  }, ["AccountReconciliation.ts"]);
   return { context, readTabColumns, transactionsTab, historyTab, transactionDateWrite };
 }
 

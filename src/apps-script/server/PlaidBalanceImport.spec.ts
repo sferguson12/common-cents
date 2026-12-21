@@ -1,8 +1,6 @@
-import { readFileSync } from "node:fs";
-import { createContext, runInContext } from "node:vm";
-import { transformSync } from "esbuild";
 import { describe, expect, it, vi } from "vitest";
 import { HttpStatus } from "../../cloud-run/shared/http-status.js";
+import { createAppsScriptContext } from "./shared/testing/testHarness";
 
 function loadImporter(
   fetch: (
@@ -49,7 +47,7 @@ function loadImporter(
     getUi: () => ({ alert: vi.fn() }),
   };
   const showDialogOrInitializationRequired_ = vi.fn();
-  const context = createContext({
+  const context = createAppsScriptContext({
     HttpStatus,
     Date,
     SpreadsheetApp,
@@ -64,9 +62,7 @@ function loadImporter(
     recordPlaidBalanceHistoryBatch_,
     hasSpreadsheetInitializationRecord_: () => overrides.initialized ?? true,
     showDialogOrInitializationRequired_,
-  });
-  const source = readFileSync(new URL("./PlaidBalanceImport.ts", import.meta.url), "utf8");
-  runInContext(transformSync(source, { loader: "ts", target: "es2020" }).code, context);
+  }, ["PlaidBalanceImport.ts"]);
   return {
     run: context.importPlaidBalances as () => { status: string; message: string },
     importAccount: context.importPlaidAccountBalances as (

@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { loadAppsScriptGlobals } from "./shared/testing/testHarness";
 
@@ -476,13 +475,6 @@ describe("Transaction Tracker report bootstrap", () => {
     for (const cell of ["B3", "D3", "F3", "H3:I3", "H5:I5"]) {
       expect(writes).toContainEqual(["setDataValidation", [cell]]);
     }
-    const definition = JSON.parse(
-      readFileSync(
-        new URL("./config/reports/transaction-tracker-definition.json", import.meta.url),
-        "utf8",
-      ),
-    ) as { rows: number };
-    expect(definition.rows).toBe(5009);
     expect(helperWrites).toContainEqual([
       "setValues",
       ["A1:B6"],

@@ -1,7 +1,5 @@
-import { readFileSync } from "node:fs";
-import { createContext, runInContext } from "node:vm";
-import { transformSync } from "esbuild";
 import { describe, expect, it } from "vitest";
+import { createAppsScriptContext } from "./testing/testHarness";
 
 type Sheet = {
   values: Array<Array<string | number | boolean | Date>>;
@@ -51,18 +49,14 @@ function makeEnvironment(settings: Array<Array<string | number | boolean | Date>
     ["settings", "Owner Settings", "setting", "Setting", 3],
     ["settings", "Owner Settings", "value", "Value", 6],
   ]);
-  const context = createContext({
+  const context = createAppsScriptContext({
     SpreadsheetApp: {
       getActiveSpreadsheet: () => ({
         getSheetByName: (name: string) =>
           name === "Tab Layout" ? layout : name === "Owner Settings" ? settingSheet : null,
       }),
     },
-  });
-  for (const file of ["TabLayout.ts", "Settings.ts"]) {
-    const source = readFileSync(new URL(file, import.meta.url), "utf8");
-    runInContext(transformSync(source, { loader: "ts", target: "es2020" }).code, context);
-  }
+  }, ["shared/TabLayout.ts", "shared/Settings.ts"]);
   return { context, settingSheet };
 }
 
