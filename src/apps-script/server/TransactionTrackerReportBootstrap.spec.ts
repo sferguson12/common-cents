@@ -407,7 +407,7 @@ describe("Transaction Tracker report bootstrap", () => {
     expect(writes).toContainEqual([
       "setFormula",
       ["A8"],
-      expect.stringContaining('TEXT(COUNT(A10:A),"#,##0")'),
+      expect.stringContaining('IF(\'Calc:Transaction Tracker\'!$B$2="ready",""'),
     ]);
     expect(writes).toContainEqual(["setFormula", ["G8"], expect.stringContaining("SUM(G10:G)")]);
     expect(writes).toContainEqual(["setValue", ["A3"], "Group"]);
