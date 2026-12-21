@@ -1,7 +1,7 @@
 {
   "$schema": "../schema/workbook-manifest.schema.json",
   "formatVersion": 1,
-  "revision": "initial-32",
+  "revision": "initial-33",
   "presentation": {
     "fontFamily": "Overpass",
     "fontSize": 10,
@@ -30,6 +30,7 @@
   },
   "tabOrder": [
     "balances",
+    "cash-flow-forecast",
     "transactions",
     "transaction-tracker",
     "balance-history",
@@ -52,5 +53,5 @@
     "csv-imports",
     "settings"
   ],
-  "reportDefinitions": ["balances", "transaction-tracker"]
+  "reportDefinitions": ["balances", "cash-flow-forecast", "transaction-tracker"]
 }

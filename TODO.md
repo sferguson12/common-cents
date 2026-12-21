@@ -12,6 +12,7 @@ New Tabs:
 - Landing page with insights
 
 Small:
+Striping in Balances tab from row 8 on down
 Improve visual aesthetics
 Styling on report headers for report tabs
 Should the Account Name and Institution name in the Transactions sheet be array formulas?

@@ -1,0 +1,8 @@
+{
+  "id": "cash-flow-forecast",
+  "name": "Cash Flow Forecast",
+  "tabColorGroup": "report",
+  "rows": 100,
+  "columns": 16,
+  "internalSheets": []
+}
