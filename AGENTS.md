@@ -112,6 +112,7 @@ The following objectives guide future discussions; they do not authorize impleme
 
 - Address the specific question or task under discussion.
 - Keep responses concise, technically precise, and actionable.
+- Do not repeat the caveat that bootstrap only installs report formulas when it creates a sheet or that existing reports are not automatically upgraded. Mention this behavior only when the user asks about it or it directly blocks the requested task, and explain it once.
 - Clearly identify assumptions, uncertainties, blockers, and unresolved decisions.
 - Report what changed, why it changed, and how it was validated.
 - Never apologize to the user. When acknowledging a correction or failure, state the concrete error and respond with corrective action or a direct factual answer.
