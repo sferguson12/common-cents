@@ -13,13 +13,16 @@ describe("Plaid institution connection Apps Script", () => {
           sessionRef: "a".repeat(64),
         }),
     }));
-    const context = createAppsScriptContext({
-      PropertiesService: {
-        getScriptProperties: () => ({ getProperty: () => "https://private-api-abc.a.run.app" }),
+    const context = createAppsScriptContext(
+      {
+        PropertiesService: {
+          getScriptProperties: () => ({ getProperty: () => "https://private-api-abc.a.run.app" }),
+        },
+        ScriptApp: { getIdentityToken: () => "owner-identity-token" },
+        UrlFetchApp: { fetch },
       },
-      ScriptApp: { getIdentityToken: () => "owner-identity-token" },
-      UrlFetchApp: { fetch },
-    }, ["shared/HttpStatus.ts", "PlaidInstitutionConnection.ts"]);
+      ["shared/HttpStatus.ts", "PlaidInstitutionConnection.ts"],
+    );
     const result = runInContext("startPlaidInstitutionConnection()", context);
 
     expect(fetch).toHaveBeenCalledWith(
@@ -46,13 +49,16 @@ describe("Plaid institution connection Apps Script", () => {
           sessionRef: "a".repeat(64),
         }),
     }));
-    const context = createAppsScriptContext({
-      PropertiesService: {
-        getScriptProperties: () => ({ getProperty: () => "https://private-api-abc.a.run.app" }),
+    const context = createAppsScriptContext(
+      {
+        PropertiesService: {
+          getScriptProperties: () => ({ getProperty: () => "https://private-api-abc.a.run.app" }),
+        },
+        ScriptApp: { getIdentityToken: () => "owner-identity-token" },
+        UrlFetchApp: { fetch },
       },
-      ScriptApp: { getIdentityToken: () => "owner-identity-token" },
-      UrlFetchApp: { fetch },
-    }, ["shared/HttpStatus.ts", "PlaidInstitutionConnection.ts"]);
+      ["shared/HttpStatus.ts", "PlaidInstitutionConnection.ts"],
+    );
 
     expect(() => runInContext("startPlaidInstitutionConnection()", context)).toThrow(
       "Could not start a connection. Check setup and try again.",
@@ -64,13 +70,16 @@ describe("Plaid institution connection Apps Script", () => {
       getResponseCode: () => HttpStatus.NotFound,
       getContentText: () => "",
     }));
-    const context = createAppsScriptContext({
-      PropertiesService: {
-        getScriptProperties: () => ({ getProperty: () => "https://private-api-abc.a.run.app" }),
+    const context = createAppsScriptContext(
+      {
+        PropertiesService: {
+          getScriptProperties: () => ({ getProperty: () => "https://private-api-abc.a.run.app" }),
+        },
+        ScriptApp: { getIdentityToken: () => "owner-identity-token" },
+        UrlFetchApp: { fetch },
       },
-      ScriptApp: { getIdentityToken: () => "owner-identity-token" },
-      UrlFetchApp: { fetch },
-    }, ["shared/HttpStatus.ts", "PlaidInstitutionConnection.ts"]);
+      ["shared/HttpStatus.ts", "PlaidInstitutionConnection.ts"],
+    );
     const result = runInContext(
       `getPlaidInstitutionConnectionStatus("${"a".repeat(64)}")`,
       context,
@@ -87,13 +96,16 @@ describe("Plaid institution connection Apps Script", () => {
     const fetch = vi.fn(() => {
       throw new Error("Network connection refused");
     });
-    const context = createAppsScriptContext({
-      PropertiesService: {
-        getScriptProperties: () => ({ getProperty: () => "https://private-api-abc.a.run.app" }),
+    const context = createAppsScriptContext(
+      {
+        PropertiesService: {
+          getScriptProperties: () => ({ getProperty: () => "https://private-api-abc.a.run.app" }),
+        },
+        ScriptApp: { getIdentityToken: () => "owner-identity-token" },
+        UrlFetchApp: { fetch },
       },
-      ScriptApp: { getIdentityToken: () => "owner-identity-token" },
-      UrlFetchApp: { fetch },
-    }, ["shared/HttpStatus.ts", "PlaidInstitutionConnection.ts"]);
+      ["shared/HttpStatus.ts", "PlaidInstitutionConnection.ts"],
+    );
     const result = runInContext(
       `getPlaidInstitutionConnectionStatus("${"a".repeat(64)}")`,
       context,
@@ -110,13 +122,16 @@ describe("Plaid institution connection Apps Script", () => {
       getResponseCode: () => HttpStatus.ServiceUnavailable,
       getContentText: () => JSON.stringify({ error: "service_unavailable" }),
     }));
-    const context = createAppsScriptContext({
-      PropertiesService: {
-        getScriptProperties: () => ({ getProperty: () => "https://private-api-abc.a.run.app" }),
+    const context = createAppsScriptContext(
+      {
+        PropertiesService: {
+          getScriptProperties: () => ({ getProperty: () => "https://private-api-abc.a.run.app" }),
+        },
+        ScriptApp: { getIdentityToken: () => "owner-identity-token" },
+        UrlFetchApp: { fetch },
       },
-      ScriptApp: { getIdentityToken: () => "owner-identity-token" },
-      UrlFetchApp: { fetch },
-    }, ["shared/HttpStatus.ts", "PlaidInstitutionConnection.ts"]);
+      ["shared/HttpStatus.ts", "PlaidInstitutionConnection.ts"],
+    );
     const result = runInContext(
       `getPlaidInstitutionConnectionStatus("${"a".repeat(64)}")`,
       context,

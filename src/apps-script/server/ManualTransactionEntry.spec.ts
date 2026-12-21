@@ -245,26 +245,29 @@ function makeEnvironment(transactionDataRows = 5): {
   };
   let uuidIndex = 0;
   const uuids = ["transaction-1", "transaction-2", "transfer-1", "transaction-3"];
-  const context = createAppsScriptContext({
-    Date,
-    Utilities: {
-      getUuid: () => uuids[uuidIndex++] ?? `generated-${uuidIndex}`,
-      formatDate: (date: Date) => date.toISOString().slice(0, 10),
-      parseDate: (value: string) => new Date(`${value}T00:00:00.000Z`),
+  const context = createAppsScriptContext(
+    {
+      Date,
+      Utilities: {
+        getUuid: () => uuids[uuidIndex++] ?? `generated-${uuidIndex}`,
+        formatDate: (date: Date) => date.toISOString().slice(0, 10),
+        parseDate: (value: string) => new Date(`${value}T00:00:00.000Z`),
+      },
+      SpreadsheetApp: {
+        getActiveSpreadsheet: () => ({
+          getSheetByName: (name: string) => sheets[name] ?? null,
+          getSpreadsheetTimeZone: () => "UTC",
+        }),
+      },
     },
-    SpreadsheetApp: {
-      getActiveSpreadsheet: () => ({
-        getSheetByName: (name: string) => sheets[name] ?? null,
-        getSpreadsheetTimeZone: () => "UTC",
-      }),
-    },
-  }, [
-    "shared/TextValidation.ts",
-    "shared/SpreadsheetValues.ts",
-    "shared/TabLayout.ts",
-    "shared/TransactionRows.ts",
-    "ManualTransactionEntry.ts",
-  ]);
+    [
+      "shared/TextValidation.ts",
+      "shared/SpreadsheetValues.ts",
+      "shared/TabLayout.ts",
+      "shared/TransactionRows.ts",
+      "ManualTransactionEntry.ts",
+    ],
+  );
 
   return {
     accounts,
@@ -648,10 +651,9 @@ describe("manual transaction menu", () => {
       addToUi: vi.fn(),
     };
     const createMenu = vi.fn(() => menu);
-    const globals = createAppsScriptContext(
-      { SpreadsheetApp: { getUi: () => ({ createMenu }) } },
-      ["SpreadsheetBootstrap.ts"],
-    );
+    const globals = createAppsScriptContext({ SpreadsheetApp: { getUi: () => ({ createMenu }) } }, [
+      "SpreadsheetBootstrap.ts",
+    ]);
     (globals as { onOpen: () => void }).onOpen();
 
     expect(menu.addItem).toHaveBeenCalledWith(

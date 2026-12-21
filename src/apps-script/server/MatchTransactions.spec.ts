@@ -164,30 +164,33 @@ function makeEnvironment() {
   };
   const flushes: number[] = [];
   let timezoneReads = 0;
-  const globals = createAppsScriptContext({
-    Date,
-    Utilities: {
-      formatDate: (date: Date, _timezone: string, _format: string) =>
-        date.toISOString().slice(0, 10),
-      parseDate: (value: string) => new Date(`${value}T00:00:00.000Z`),
+  const globals = createAppsScriptContext(
+    {
+      Date,
+      Utilities: {
+        formatDate: (date: Date, _timezone: string, _format: string) =>
+          date.toISOString().slice(0, 10),
+        parseDate: (value: string) => new Date(`${value}T00:00:00.000Z`),
+      },
+      SpreadsheetApp: {
+        getActiveSpreadsheet: () => ({
+          getSheetByName: (name: string) => sheets[name] ?? null,
+          getSpreadsheetTimeZone: () => {
+            timezoneReads += 1;
+            return "UTC";
+          },
+        }),
+        flush: () => flushes.push(1),
+      },
     },
-    SpreadsheetApp: {
-      getActiveSpreadsheet: () => ({
-        getSheetByName: (name: string) => sheets[name] ?? null,
-        getSpreadsheetTimeZone: () => {
-          timezoneReads += 1;
-          return "UTC";
-        },
-      }),
-      flush: () => flushes.push(1),
-    },
-  }, [
-    "shared/TextValidation.ts",
-    "shared/SpreadsheetValues.ts",
-    "shared/TabLayout.ts",
-    "shared/Settings.ts",
-    "MatchTransactions.ts",
-  ]);
+    [
+      "shared/TextValidation.ts",
+      "shared/SpreadsheetValues.ts",
+      "shared/TabLayout.ts",
+      "shared/Settings.ts",
+      "MatchTransactions.ts",
+    ],
+  );
   function row(data: Record<string, Cell>, extra: Record<number, Cell> = {}) {
     const values = Array<Cell>(35).fill("");
     const formulas = Array<string>(35).fill("");

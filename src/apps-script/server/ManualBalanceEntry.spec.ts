@@ -56,21 +56,24 @@ function makeEnvironment(rows: AccountRow[]) {
   const showModalDialog = vi.fn();
   const showDialogOrInitializationRequired = vi.fn();
   const hasSpreadsheetInitializationRecord = vi.fn(() => true);
-  const context = loadAppsScriptGlobals({
-    Date,
-    SpreadsheetApp: {
-      getActiveSpreadsheet: () => spreadsheet,
-      getUi: () => ({ showModalDialog }),
+  const context = loadAppsScriptGlobals(
+    {
+      Date,
+      SpreadsheetApp: {
+        getActiveSpreadsheet: () => spreadsheet,
+        getUi: () => ({ showModalDialog }),
+      },
+      HtmlService: { createTemplateFromFile },
+      Utilities: { formatDate },
+      readTabColumns_: readTabColumns,
+      resolveTabLayout_: resolveTabLayout,
+      recordBalanceHistory_: recordBalanceHistory,
+      isFiniteNumber_: isFiniteNumber,
+      showDialogOrInitializationRequired_: showDialogOrInitializationRequired,
+      hasSpreadsheetInitializationRecord_: hasSpreadsheetInitializationRecord,
     },
-    HtmlService: { createTemplateFromFile },
-    Utilities: { formatDate },
-    readTabColumns_: readTabColumns,
-    resolveTabLayout_: resolveTabLayout,
-    recordBalanceHistory_: recordBalanceHistory,
-    isFiniteNumber_: isFiniteNumber,
-    showDialogOrInitializationRequired_: showDialogOrInitializationRequired,
-    hasSpreadsheetInitializationRecord_: hasSpreadsheetInitializationRecord,
-  }, ["ManualBalanceEntry.ts"]);
+    ["ManualBalanceEntry.ts"],
+  );
   return {
     context,
     readTabColumns,

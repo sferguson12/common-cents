@@ -85,13 +85,17 @@ describe("AccountReconciliationDialog", () => {
         calls[calls.length - 1].args = args;
       },
     };
-    const context = createAppsScriptContext({
-      document: {
-        getElementById: (id: string) => elements[id] ?? null,
-        createElement: (tag: string) => element(tag),
+    const context = createAppsScriptContext(
+      {
+        document: {
+          getElementById: (id: string) => elements[id] ?? null,
+          createElement: (tag: string) => element(tag),
+        },
+        google: { script: { host: { close }, run: runner } },
       },
-      google: { script: { host: { close }, run: runner } },
-    }, ["AccountReconciliationDialog.ts"], new URL("./", import.meta.url));
+      ["AccountReconciliationDialog.ts"],
+      new URL("./", import.meta.url),
+    );
   }
 
   beforeEach(() => {

@@ -49,14 +49,17 @@ function makeEnvironment(settings: Array<Array<string | number | boolean | Date>
     ["settings", "Owner Settings", "setting", "Setting", 3],
     ["settings", "Owner Settings", "value", "Value", 6],
   ]);
-  const context = createAppsScriptContext({
-    SpreadsheetApp: {
-      getActiveSpreadsheet: () => ({
-        getSheetByName: (name: string) =>
-          name === "Tab Layout" ? layout : name === "Owner Settings" ? settingSheet : null,
-      }),
+  const context = createAppsScriptContext(
+    {
+      SpreadsheetApp: {
+        getActiveSpreadsheet: () => ({
+          getSheetByName: (name: string) =>
+            name === "Tab Layout" ? layout : name === "Owner Settings" ? settingSheet : null,
+        }),
+      },
     },
-  }, ["shared/TabLayout.ts", "shared/Settings.ts"]);
+    ["shared/TabLayout.ts", "shared/Settings.ts"],
+  );
   return { context, settingSheet };
 }
 

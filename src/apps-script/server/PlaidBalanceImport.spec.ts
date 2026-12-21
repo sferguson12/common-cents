@@ -47,22 +47,25 @@ function loadImporter(
     getUi: () => ({ alert: vi.fn() }),
   };
   const showDialogOrInitializationRequired_ = vi.fn();
-  const context = createAppsScriptContext({
-    HttpStatus,
-    Date,
-    SpreadsheetApp,
-    plaidTransactionApiFetch_: fetch,
-    resolveTabLayout_: () => ({ accounts: {} }),
-    readTabColumns_: () => accountRows,
-    readPlaidAccountMappings_: () => [
-      { itemId: "item-1", plaidAccountId: "plaid-1", accountId: "common-1" },
-      { itemId: "item-1", plaidAccountId: "plaid-2", accountId: "common-2" },
-    ],
-    recordBalanceHistory_,
-    recordPlaidBalanceHistoryBatch_,
-    hasSpreadsheetInitializationRecord_: () => overrides.initialized ?? true,
-    showDialogOrInitializationRequired_,
-  }, ["PlaidBalanceImport.ts"]);
+  const context = createAppsScriptContext(
+    {
+      HttpStatus,
+      Date,
+      SpreadsheetApp,
+      plaidTransactionApiFetch_: fetch,
+      resolveTabLayout_: () => ({ accounts: {} }),
+      readTabColumns_: () => accountRows,
+      readPlaidAccountMappings_: () => [
+        { itemId: "item-1", plaidAccountId: "plaid-1", accountId: "common-1" },
+        { itemId: "item-1", plaidAccountId: "plaid-2", accountId: "common-2" },
+      ],
+      recordBalanceHistory_,
+      recordPlaidBalanceHistoryBatch_,
+      hasSpreadsheetInitializationRecord_: () => overrides.initialized ?? true,
+      showDialogOrInitializationRequired_,
+    },
+    ["PlaidBalanceImport.ts"],
+  );
   return {
     run: context.importPlaidBalances as () => { status: string; message: string },
     importAccount: context.importPlaidAccountBalances as (

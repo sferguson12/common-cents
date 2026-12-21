@@ -75,10 +75,14 @@ describe("ManualBalanceUpdateDialog", () => {
       getElementById: (id: string) => elements[id] ?? null,
       createElement: (tagName: string) => makeElement(tagName),
     };
-    createAppsScriptContext({
-      document: documentStub,
-      google: { script: { host: { close }, run: runner } },
-    }, ["ManualBalanceUpdateDialog.ts"], new URL("./", import.meta.url));
+    createAppsScriptContext(
+      {
+        document: documentStub,
+        google: { script: { host: { close }, run: runner } },
+      },
+      ["ManualBalanceUpdateDialog.ts"],
+      new URL("./", import.meta.url),
+    );
   }
 
   beforeEach(() => {

@@ -206,6 +206,4 @@ describe("Balances report bootstrap formulas", () => {
     expect(fontWeights).toContain("bold");
     expect(wrappedRanges).toBe(2);
   });
-
-
 });

@@ -19,25 +19,28 @@ function makeContext(accountRows: AccountRow[], plaidAccounts = [plaidAccount]) 
     getResponseCode: () => HttpStatus.Ok,
     getContentText: () => JSON.stringify({ accounts: plaidAccounts }),
   }));
-  const context = createAppsScriptContext({
-    PropertiesService: {
-      getScriptProperties: () => ({ getProperty: () => "https://private-api-abc.a.run.app" }),
+  const context = createAppsScriptContext(
+    {
+      PropertiesService: {
+        getScriptProperties: () => ({ getProperty: () => "https://private-api-abc.a.run.app" }),
+      },
+      ScriptApp: { getIdentityToken: () => "owner-identity-token" },
+      UrlFetchApp: { fetch },
+      SpreadsheetApp: {
+        getActiveSpreadsheet: () => ({}),
+        flush,
+      },
+      resolveTabLayout_: resolveTabLayout,
+      readTabColumns_: readTabColumns,
     },
-    ScriptApp: { getIdentityToken: () => "owner-identity-token" },
-    UrlFetchApp: { fetch },
-    SpreadsheetApp: {
-      getActiveSpreadsheet: () => ({}),
-      flush,
-    },
-    resolveTabLayout_: resolveTabLayout,
-    readTabColumns_: readTabColumns,
-  }, [
-    "shared/HttpStatus.ts",
-    "shared/SpreadsheetValues.ts",
-    "shared/TextValidation.ts",
-    "PlaidInstitutionConnection.ts",
-    "PlaidAccountMapping.ts",
-  ]);
+    [
+      "shared/HttpStatus.ts",
+      "shared/SpreadsheetValues.ts",
+      "shared/TextValidation.ts",
+      "PlaidInstitutionConnection.ts",
+      "PlaidAccountMapping.ts",
+    ],
+  );
   return { context, fetch, flush, getRange, setValues };
 }
 

@@ -49,18 +49,21 @@ function load(rows: {
       ],
   );
   const spreadsheet = { getSpreadsheetTimeZone: () => "America/New_York" };
-  const context = createAppsScriptContext({
-    Date,
-    SpreadsheetApp: { getActiveSpreadsheet: () => spreadsheet },
-    Utilities: { formatDate: () => "2026-12-17" },
-    resolveTabLayout_: vi.fn(() => ({
-      accounts: accountsTab,
-      transactions: transactionsTab,
-      "reconciliation-history": historyTab,
-    })),
-    readTabColumns_: readTabColumns,
-    literalValue_: (value: string) => value,
-  }, ["AccountReconciliation.ts"]);
+  const context = createAppsScriptContext(
+    {
+      Date,
+      SpreadsheetApp: { getActiveSpreadsheet: () => spreadsheet },
+      Utilities: { formatDate: () => "2026-12-17" },
+      resolveTabLayout_: vi.fn(() => ({
+        accounts: accountsTab,
+        transactions: transactionsTab,
+        "reconciliation-history": historyTab,
+      })),
+      readTabColumns_: readTabColumns,
+      literalValue_: (value: string) => value,
+    },
+    ["AccountReconciliation.ts"],
+  );
   return { context, readTabColumns, transactionsTab, historyTab, transactionDateWrite };
 }
 

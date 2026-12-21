@@ -221,11 +221,14 @@ function makeEnvironment(timezone = "UTC") {
     getSheetByName: (name: string) => sheets[name] ?? null,
     getSpreadsheetTimeZone: () => timezone,
   };
-  const context = createAppsScriptContext({
-    Date,
-    SpreadsheetApp: { getActiveSpreadsheet: () => spreadsheet },
-    Utilities: { getUuid: uuid, formatDate },
-  }, ["shared/SpreadsheetValues.ts", "shared/TabLayout.ts", "BalanceHistory.ts"]);
+  const context = createAppsScriptContext(
+    {
+      Date,
+      SpreadsheetApp: { getActiveSpreadsheet: () => spreadsheet },
+      Utilities: { getUuid: uuid, formatDate },
+    },
+    ["shared/SpreadsheetValues.ts", "shared/TabLayout.ts", "BalanceHistory.ts"],
+  );
   return {
     accounts,
     history,

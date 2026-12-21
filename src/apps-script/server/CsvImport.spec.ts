@@ -202,35 +202,38 @@ function makeImportEnvironment(
       columns: Object.fromEntries(transactionColumns.map((id, index) => [id, index + 1])),
     },
   };
-  const context = createAppsScriptContext({
-    Date,
-    SpreadsheetApp: {
-      getActiveSpreadsheet: () => ({
-        getSpreadsheetTimeZone: () => "Etc/UTC",
-        getSheetByName: () => transactions,
-      }),
+  const context = createAppsScriptContext(
+    {
+      Date,
+      SpreadsheetApp: {
+        getActiveSpreadsheet: () => ({
+          getSpreadsheetTimeZone: () => "Etc/UTC",
+          getSheetByName: () => transactions,
+        }),
+      },
+      Utilities: {
+        getUuid: () => "new-transaction",
+        formatDate: (date: Date) => date.toISOString().slice(0, 10),
+        parseDate: (value: string) => new Date(`${value}T00:00:00Z`),
+      },
+      resolveTabLayout_: (_spreadsheet: unknown, requests: Array<{ id: string }>) =>
+        Object.fromEntries(requests.map(({ id }) => [id, tabs[id as keyof typeof tabs]])),
+      readTabColumns_: (tab: { rows: Row[] }) => tab.rows,
+      literalValue_: (value: string) => (value.startsWith("=") ? `'${value}` : value),
+      HtmlService: {
+        createHtmlOutputFromFile: () => ({
+          setWidth() {
+            return this;
+          },
+          setHeight() {
+            return this;
+          },
+        }),
+      },
+      console,
     },
-    Utilities: {
-      getUuid: () => "new-transaction",
-      formatDate: (date: Date) => date.toISOString().slice(0, 10),
-      parseDate: (value: string) => new Date(`${value}T00:00:00Z`),
-    },
-    resolveTabLayout_: (_spreadsheet: unknown, requests: Array<{ id: string }>) =>
-      Object.fromEntries(requests.map(({ id }) => [id, tabs[id as keyof typeof tabs]])),
-    readTabColumns_: (tab: { rows: Row[] }) => tab.rows,
-    literalValue_: (value: string) => (value.startsWith("=") ? `'${value}` : value),
-    HtmlService: {
-      createHtmlOutputFromFile: () => ({
-        setWidth() {
-          return this;
-        },
-        setHeight() {
-          return this;
-        },
-      }),
-    },
-    console,
-  }, ["shared/TextValidation.ts", "shared/TransactionRows.ts", "CsvImport.ts"]);
+    ["shared/TextValidation.ts", "shared/TransactionRows.ts", "CsvImport.ts"],
+  );
   return Object.assign(
     context as unknown as {
       previewCsvImport: (
