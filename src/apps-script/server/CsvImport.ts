@@ -79,7 +79,7 @@ function getCsvImportOptions(): {
     const tabs = resolveTabLayout_(spreadsheet, [
       {
         id: "accounts",
-        columns: ["accountId", "name", "institution", "visibility"],
+        columns: ["accountId", "name", "institution", "visibility", "source"],
       },
       {
         id: "csv-imports",
@@ -104,10 +104,12 @@ function getCsvImportOptions(): {
       "name",
       "institution",
       "visibility",
+      "source",
     ])
       .filter(
         (row) =>
           configured.has(String(row.accountId ?? "")) &&
+          row.source === "CSV" &&
           row.visibility === "Show" &&
           String(row.name ?? "").trim() !== "",
       )
@@ -231,7 +233,7 @@ function prepareCsvImport_(text: string, accountId: string) {
   const tabs = resolveTabLayout_(spreadsheet, [
     {
       id: "accounts",
-      columns: ["accountId", "name", "institution", "accountNumber", "visibility"],
+      columns: ["accountId", "name", "institution", "accountNumber", "visibility", "source"],
     },
     {
       id: "csv-imports",
@@ -253,10 +255,11 @@ function prepareCsvImport_(text: string, accountId: string) {
     "institution",
     "accountNumber",
     "visibility",
+    "source",
   ]);
   const rawAccount = accountRows.find((row) => String(row.accountId ?? "") === accountId);
-  if (!rawAccount || rawAccount.visibility !== "Show")
-    throw new Error("Select an available account.");
+  if (!rawAccount || rawAccount.visibility !== "Show" || rawAccount.source !== "CSV")
+    throw new Error("Select an available CSV account.");
   const account: CsvImportAccount = {
     accountId,
     name: String(rawAccount.name ?? ""),

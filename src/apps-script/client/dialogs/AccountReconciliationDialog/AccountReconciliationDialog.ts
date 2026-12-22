@@ -5,7 +5,7 @@ type ReconciliationAccount = {
   label: string;
   openingBalanceDate: string;
   openingBalanceCents: number;
-  accountClass: "Asset" | "Liability";
+  accountClass: string;
   previousStatement: { statementDate: string; closingBalanceCents: number } | null;
 };
 type ReconciliationStatement = { accountId: string; statementDate: string; closingBalance: string };

@@ -74,11 +74,13 @@ function recordBalanceHistory_(
     if (!spreadsheet) throw new Error("The active spreadsheet is unavailable.");
     const tabs = resolveTabLayout_(spreadsheet, [
       { id: "accounts", columns: BALANCE_HISTORY_ACCOUNT_COLUMNS },
+      { id: "account-types", columns: ["type", "managed"] },
       { id: BALANCE_HISTORY_TAB_ID, columns: BALANCE_HISTORY_COLUMNS },
     ]);
     const account = findBalanceHistoryAccount_(tabs.accounts, input.accountId);
     if (!account) throw new Error("The selected account could not be found.");
-    if (input.kind === "manual") validateManualBalanceAccount_(account);
+    if (input.kind === "manual")
+      validateManualBalanceAccount_(account, readManagedAccountTypes_(tabs["account-types"]));
 
     const recordedAt = submittedAt ?? new Date();
     const balanceAt = input.kind === "plaid" ? input.retrievedAt : recordedAt;
@@ -155,7 +157,13 @@ function findBalanceHistoryAccount_(
   };
 }
 
-function validateManualBalanceAccount_(account: BalanceHistoryAccount): void {
+function validateManualBalanceAccount_(
+  account: BalanceHistoryAccount,
+  managedTypes: Set<string>,
+): void {
+  if (!managedTypes.has(account.type)) {
+    throw new Error("Select a financial account.");
+  }
   if (account.source !== "Manual" && account.source !== "CSV") {
     throw new Error("Select an account with a Manual or CSV source.");
   }

@@ -12,6 +12,7 @@ type AccountRow = {
   source: string;
   visibility: string;
 };
+type ManagedTypeRow = { type: string; managed: boolean };
 
 type AccountOptions = {
   today: string;
@@ -29,8 +30,24 @@ type AccountOptions = {
 type BalanceResult = { status: "created" | "failed" | "uncertain"; message: string; id?: string };
 
 function makeEnvironment(rows: AccountRow[]) {
-  const readTabColumns = vi.fn((_tab: object, _columns: string[]) => rows);
-  const resolveTabLayout = vi.fn(() => ({ accounts: {} }));
+  const accountsTab = {};
+  const accountTypesTab = {};
+  const managedTypes = [
+    { type: "Checking", managed: true },
+    { type: "Savings", managed: true },
+    { type: "Unmanaged Asset", managed: false },
+    { type: "Paycheck", managed: false },
+  ];
+  const readTabColumns = vi.fn(
+    (_tab: object, _columns: string[]): Array<AccountRow | ManagedTypeRow> => rows,
+  );
+  readTabColumns.mockImplementation((tab: object) =>
+    tab === accountTypesTab ? managedTypes : rows,
+  );
+  const resolveTabLayout = vi.fn(() => ({
+    accounts: accountsTab,
+    "account-types": accountTypesTab,
+  }));
   const recordBalanceHistory = vi.fn(
     (_input: Record<string, string | number>, _submittedAt: Date): BalanceResult => ({
       status: "created",
@@ -72,7 +89,7 @@ function makeEnvironment(rows: AccountRow[]) {
       showDialogOrInitializationRequired_: showDialogOrInitializationRequired,
       hasSpreadsheetInitializationRecord_: hasSpreadsheetInitializationRecord,
     },
-    ["ManualBalanceEntry.ts"],
+    ["ManagedAccountTypes.ts", "ManualBalanceEntry.ts"],
   );
   return {
     context,
@@ -160,6 +177,41 @@ const accountRows: AccountRow[] = [
 ];
 
 describe("ManualBalanceEntry", () => {
+  it("omits Payor accounts from balance entry options", () => {
+    const payor: AccountRow = {
+      accountId: "payor-id",
+      name: "Employer Paycheck",
+      accountNumber: "",
+      institution: "Employer",
+      type: "Paycheck",
+      class: "Payor",
+      closedDate: "",
+      source: "Manual",
+      visibility: "Show",
+    };
+    const { context } = makeEnvironment([...accountRows, payor]);
+    const getOptions = context.getManualBalanceEntryOptions as () => AccountOptions;
+    const options = getOptions();
+    expect(options.accounts.some(({ accountId }) => accountId === "payor-id")).toBe(false);
+  });
+
+  it("uses the Managed flag rather than Class for balance-entry eligibility", () => {
+    const unmanagedAsset: AccountRow = {
+      accountId: "unmanaged-id",
+      name: "Unmanaged Asset",
+      accountNumber: "",
+      institution: "Bank",
+      type: "Unmanaged Asset",
+      class: "Asset",
+      closedDate: "",
+      source: "Manual",
+      visibility: "Show",
+    };
+    const { context } = makeEnvironment([...accountRows, unmanagedAsset]);
+    const options = context.getManualBalanceEntryOptions as () => AccountOptions;
+    expect(options().accounts.some(({ accountId }) => accountId === "unmanaged-id")).toBe(false);
+  });
+
   it("sets the workbook-local date and maximum before showing the dialog", () => {
     const {
       context,
@@ -219,7 +271,7 @@ describe("ManualBalanceEntry", () => {
       type: "Savings",
     });
     expect(resolveTabLayout).toHaveBeenCalledOnce();
-    expect(readTabColumns).toHaveBeenCalledOnce();
+    expect(readTabColumns).toHaveBeenCalledTimes(2);
     expect(formatDate).toHaveBeenCalledOnce();
   });
 

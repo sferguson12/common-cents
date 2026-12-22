@@ -30,6 +30,7 @@ const PLAID_MAPPING_ACCOUNTS_COLUMNS = [
   "accountId",
   "name",
   "institution",
+  "type",
   "source",
   "sourceConnectionId",
   "sourceAccountId",
@@ -79,15 +80,23 @@ function getPlaidMappingAccounts(itemId: string): PlaidMappingAccountsResult {
 
   const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
   if (!spreadsheet) throw new Error("The active spreadsheet is unavailable.");
-  const accountsTab = resolveTabLayout_(spreadsheet, [
+  const tabs = resolveTabLayout_(spreadsheet, [
     { id: "accounts", columns: PLAID_MAPPING_ACCOUNTS_COLUMNS },
-  ]).accounts;
+    { id: "account-types", columns: ["type", "managed"] },
+  ]);
+  const accountsTab = tabs.accounts;
+  const managedTypes = readManagedAccountTypes_(tabs["account-types"]);
   const accountRows = readTabColumns_(accountsTab, PLAID_MAPPING_ACCOUNTS_COLUMNS);
   const registeredAccounts = accountRows.filter(
     (row) => isNonEmptyString_(row.accountId) && isNonEmptyString_(row.name),
   );
   const accountChoices = registeredAccounts
-    .filter((row) => isBlank_(row.sourceConnectionId) && isBlank_(row.sourceAccountId))
+    .filter(
+      (row) =>
+        managedTypes.has(String(row.type ?? "")) &&
+        isBlank_(row.sourceConnectionId) &&
+        isBlank_(row.sourceAccountId),
+    )
     .map((row) => ({
       id: row.accountId as string,
       name: row.name as string,
@@ -139,9 +148,11 @@ function savePlaidAccountMapping(
   try {
     const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
     if (!spreadsheet) throw new Error("The active spreadsheet is unavailable.");
-    const accountsTab = resolveTabLayout_(spreadsheet, [
+    const tabs = resolveTabLayout_(spreadsheet, [
       { id: "accounts", columns: PLAID_MAPPING_ACCOUNTS_COLUMNS },
-    ]).accounts;
+      { id: "account-types", columns: ["type", "managed"] },
+    ]);
+    const accountsTab = tabs.accounts;
     const accountRows = readTabColumns_(accountsTab, PLAID_MAPPING_ACCOUNTS_COLUMNS);
     const existingMappingIndex = accountRows.findIndex(
       (row) =>
@@ -164,6 +175,9 @@ function savePlaidAccountMapping(
       return { status: "failed", message: "The selected Common Cents account is unavailable." };
     }
     const target = accountRows[targetIndex];
+    if (!readManagedAccountTypes_(tabs["account-types"]).has(String(target.type ?? ""))) {
+      return { status: "failed", message: "Only managed accounts can be mapped to Plaid." };
+    }
     if (!isBlank_(target.sourceConnectionId) || !isBlank_(target.sourceAccountId)) {
       return {
         status: "failed",

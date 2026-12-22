@@ -7,7 +7,7 @@ type Row = Record<string, string | number | Date>;
 function makeImportEnvironment(
   existing: Row[] = [],
   profileOverrides: Record<string, unknown> = {},
-  options: { failOnWrite?: number } = {},
+  options: { failOnWrite?: number; source?: string } = {},
 ) {
   const accounts = [
     {
@@ -17,6 +17,7 @@ function makeImportEnvironment(
       accountNumber: "0012",
       visibility: "Show",
       class: "Asset",
+      source: options.source ?? "CSV",
     },
   ];
   const profiles = [
@@ -243,6 +244,10 @@ function makeImportEnvironment(
         rows: Array<{ status: string; line: number; description: string; amount: number | "" }>;
         message: string;
       };
+      getCsvImportOptions: () => {
+        accounts: Array<{ id: string; label: string }>;
+        message: string;
+      };
       importCsvTransactions: (
         text: string,
         accountId: string,
@@ -258,6 +263,27 @@ function makeImportEnvironment(
 }
 
 describe("CSV import", () => {
+  it("rejects preview of a visible profiled account whose source is not CSV", () => {
+    const environment = makeImportEnvironment([], {}, { source: "Manual" });
+    const preview = environment.previewCsvImport(
+      "Date,Description,Amount,ID\n2026-12-14,Coffee,12.50,txn-1",
+      "account-1",
+    );
+    expect(preview).toMatchObject({ rows: [], message: "Select an available CSV account." });
+  });
+
+  it("hides non-CSV accounts and rejects direct import before transaction writes", () => {
+    const environment = makeImportEnvironment([], {}, { source: "Manual" });
+    const options = environment.getCsvImportOptions();
+    const result = environment.importCsvTransactions(
+      "Date,Description,Amount,ID\n2026-12-14,Coffee,12.50,txn-1",
+      "account-1",
+    );
+    expect(options.accounts).toEqual([]);
+    expect(result).toMatchObject({ status: "failed", inserted: 0 });
+    expect(environment.writeCalls).toEqual([]);
+  });
+
   it("parses quoted commas and embedded newlines and reports physical source lines", () => {
     const environment = makeImportEnvironment();
     const preview = environment.previewCsvImport(

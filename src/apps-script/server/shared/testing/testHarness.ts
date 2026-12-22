@@ -251,7 +251,7 @@ export function makeAccountCreationEnvironment(dependencies: {
   flush: () => void;
 }): AccountCreationEnvironment {
   const accounts = new FakeSheet("Accounts", 6, 16);
-  const accountTypes = new FakeSheet("Account Types", 6, 2);
+  const accountTypes = new FakeSheet("Account Types", 7, 3);
   const layout = new FakeSheet("Tab Layout", 30, 7);
   accounts.values[0] = physicalOrder
     .map((id) => accountColumns.find((column) => column.id === id)!.header)
@@ -280,15 +280,18 @@ export function makeAccountCreationEnvironment(dependencies: {
   const accountTypeColumns = [
     { id: "type", header: "Type" },
     { id: "class", header: "Class" },
+    { id: "managed", header: "Managed" },
   ];
-  accountTypes.values[0] = ["Type", "Class"];
+  accountTypes.values[0] = ["Type", "Class", "Managed"];
   [
-    ["Checking", "Asset"],
-    ["Savings", "Asset"],
-    ["Brokerage", "Asset"],
-    ["Other", "Asset"],
-  ].forEach(([type, accountClass], rowIndex) => {
-    accountTypes.values[rowIndex + 1] = [type, accountClass];
+    ["Checking", "Asset", true],
+    ["Savings", "Asset", true],
+    ["Brokerage", "Asset", true],
+    ["Other", "Asset", true],
+    ["Unmanaged Asset", "Asset", false],
+    ["Paycheck", "Payor", false],
+  ].forEach(([type, accountClass, managed], rowIndex) => {
+    accountTypes.values[rowIndex + 1] = [type, accountClass, managed];
   });
   accountTypeColumns.forEach((column, index) => {
     const position = index + 1;
@@ -299,7 +302,11 @@ export function makeAccountCreationEnvironment(dependencies: {
       column.header,
       position,
       position === 1 ? "A" : "B",
-      position === 1 ? "'Account Types'!A2:A" : "'Account Types'!B2:B",
+      position === 1
+        ? "'Account Types'!A2:A"
+        : position === 2
+          ? "'Account Types'!B2:B"
+          : "'Account Types'!C2:C",
     ];
   });
 
@@ -334,6 +341,7 @@ export function makeAccountCreationEnvironment(dependencies: {
     "shared/TextValidation.ts",
     "shared/SpreadsheetValues.ts",
     "shared/TabLayout.ts",
+    "ManagedAccountTypes.ts",
     "AccountCreation.ts",
   ]) {
     const source = readFileSync(new URL(file, sourceDirectory), "utf8").replace(

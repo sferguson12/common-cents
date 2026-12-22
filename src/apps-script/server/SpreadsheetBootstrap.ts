@@ -9,7 +9,7 @@ function onOpen(): void {
     .addItem("Import All Plaid Transactions and Balances", "showPlaidTransactionImportAllDialog");
   const reviewMenu = ui
     .createMenu("Review & Reconcile")
-    .addItem("Match Transactions…", "showTransactionMatchingDialog")
+    .addItem("Match Transactions", "showTransactionMatchingDialog")
     .addItem("Reconcile Account", "showAccountReconciliationDialog");
   const accountsMenu = ui
     .createMenu("Accounts")
