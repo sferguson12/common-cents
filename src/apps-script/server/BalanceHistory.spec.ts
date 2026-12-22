@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createAppsScriptContext } from "./shared/testing/testHarness";
 
-type Cell = string | number | Date;
+type Cell = string | number | boolean | Date;
 
 type TestSheet = {
   name: string;
@@ -147,6 +147,7 @@ function makeSheet(name: string, rows: number, columns: number): TestSheet {
 
 function makeEnvironment(timezone = "UTC") {
   const accounts = makeSheet("Accounts", 10, 9);
+  const accountTypes = makeSheet("Account Types", 10, 3);
   const history = makeSheet("Balance History", 4, 16);
   const layout = makeSheet("Tab Layout", 40, 7);
   layout.values[0] = [
@@ -160,6 +161,7 @@ function makeEnvironment(timezone = "UTC") {
   ];
   const mapped = [
     { id: "accounts", sheet: accounts, columns: accountColumns },
+    { id: "account-types", sheet: accountTypes, columns: ["type", "class", "managed"] },
     { id: "balance-history", sheet: history, columns: balanceColumns },
   ];
   let layoutRow = 1;
@@ -171,6 +173,10 @@ function makeEnvironment(timezone = "UTC") {
       layoutRow += 1;
     });
   }
+  accountTypes.values[0] = ["type", "class", "managed"];
+  accountTypes.values[1] = ["Checking", "Asset", true];
+  accountTypes.values[2] = ["Credit", "Liability", true];
+  accountTypes.values[3] = ["Unmanaged Asset", "Asset", false];
   accounts.values[1] = [
     "Main Checking",
     "=00123",
@@ -196,6 +202,7 @@ function makeEnvironment(timezone = "UTC") {
   history.values[0] = [...balanceColumns, "Owner note", "Extra"];
   const sheets: Record<string, TestSheet> = {
     Accounts: accounts,
+    "Account Types": accountTypes,
     "Balance History": history,
     "Tab Layout": layout,
   };
@@ -227,7 +234,12 @@ function makeEnvironment(timezone = "UTC") {
       SpreadsheetApp: { getActiveSpreadsheet: () => spreadsheet },
       Utilities: { getUuid: uuid, formatDate },
     },
-    ["shared/SpreadsheetValues.ts", "shared/TabLayout.ts", "BalanceHistory.ts"],
+    [
+      "shared/SpreadsheetValues.ts",
+      "shared/TabLayout.ts",
+      "ManagedAccountTypes.ts",
+      "BalanceHistory.ts",
+    ],
   );
   return {
     accounts,
@@ -248,6 +260,7 @@ function valueAt(sheet: TestSheet, row: number, id: string): Cell {
 describe("Balance History", () => {
   it("rejects manual balance history for Payor accounts before writing", () => {
     const { accounts, history, record, uuid } = makeEnvironment();
+    accounts.values[1][4] = "Paycheck";
     accounts.values[1][5] = "Payor";
     const result = record({
       kind: "manual",
@@ -494,6 +507,17 @@ describe("Balance History", () => {
     expect(
       record({ kind: "manual", accountId: "account-1", balance: 10, date: "2026-12-01" }),
     ).toMatchObject({ status: "failed", message: expect.stringContaining("visible") });
+    expect(history.insertBeforeCalls).toEqual([]);
+    expect(uuid).not.toHaveBeenCalled();
+  });
+
+  it("rejects an unchecked type even when its Class is Asset before inserting history", () => {
+    const { accounts, history, record, uuid } = makeEnvironment();
+    accounts.values[1][4] = "Unmanaged Asset";
+
+    expect(
+      record({ kind: "manual", accountId: "account-1", balance: 10, date: "2026-12-01" }),
+    ).toMatchObject({ status: "failed" });
     expect(history.insertBeforeCalls).toEqual([]);
     expect(uuid).not.toHaveBeenCalled();
   });

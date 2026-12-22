@@ -20,30 +20,43 @@
         "ownership": "input",
         "widthPixels": 120,
         "horizontalAlignment": "left"
+      },
+      {
+        "id": "managed",
+        "header": "Managed",
+        "ownership": "input",
+        "widthPixels": 100,
+        "horizontalAlignment": "center"
       }
     ],
     "seedRows": [
-      { "key": "Checking", "values": { "type": "Checking", "class": "Asset" } },
-      { "key": "Savings", "values": { "type": "Savings", "class": "Asset" } },
+      { "key": "Checking", "values": { "type": "Checking", "class": "Asset", "managed": true } },
+      { "key": "Savings", "values": { "type": "Savings", "class": "Asset", "managed": true } },
       {
         "key": "Certificate of Deposit",
-        "values": { "type": "Certificate of Deposit", "class": "Asset" }
+        "values": { "type": "Certificate of Deposit", "class": "Asset", "managed": true }
       },
       {
         "key": "Credit Card",
-        "values": { "type": "Credit Card", "class": "Liability" }
+        "values": { "type": "Credit Card", "class": "Liability", "managed": true }
       },
-      { "key": "IRA", "values": { "type": "IRA", "class": "Asset" } },
-      { "key": "Roth IRA", "values": { "type": "Roth IRA", "class": "Asset" } },
-      { "key": "401(k)", "values": { "type": "401(k)", "class": "Asset" } },
-      { "key": "Roth 401(k)", "values": { "type": "Roth 401(k)", "class": "Asset" } },
-      { "key": "457", "values": { "type": "457", "class": "Asset" } },
-      { "key": "529", "values": { "type": "529", "class": "Asset" } },
-      { "key": "Brokerage", "values": { "type": "Brokerage", "class": "Asset" } },
-      { "key": "HELOC", "values": { "type": "HELOC", "class": "Liability" } },
-      { "key": "Mortgage", "values": { "type": "Mortgage", "class": "Liability" } },
-      { "key": "Asset", "values": { "type": "Asset", "class": "Asset" } },
-      { "key": "Paycheck", "values": { "type": "Paycheck", "class": "Payor" } }
+      { "key": "IRA", "values": { "type": "IRA", "class": "Asset", "managed": true } },
+      { "key": "Roth IRA", "values": { "type": "Roth IRA", "class": "Asset", "managed": true } },
+      { "key": "401(k)", "values": { "type": "401(k)", "class": "Asset", "managed": true } },
+      {
+        "key": "Roth 401(k)",
+        "values": { "type": "Roth 401(k)", "class": "Asset", "managed": true }
+      },
+      { "key": "457", "values": { "type": "457", "class": "Asset", "managed": true } },
+      { "key": "529", "values": { "type": "529", "class": "Asset", "managed": true } },
+      { "key": "Brokerage", "values": { "type": "Brokerage", "class": "Asset", "managed": true } },
+      { "key": "HELOC", "values": { "type": "HELOC", "class": "Liability", "managed": true } },
+      {
+        "key": "Mortgage",
+        "values": { "type": "Mortgage", "class": "Liability", "managed": true }
+      },
+      { "key": "Asset", "values": { "type": "Asset", "class": "Asset", "managed": true } },
+      { "key": "Paycheck", "values": { "type": "Paycheck", "class": "Payor", "managed": false } }
     ]
   },
   "validations": [
@@ -56,6 +69,12 @@
       },
       "criteria": "list",
       "values": ["Asset", "Liability", "Payor"],
+      "allowInvalid": false
+    },
+    {
+      "id": "account-types-managed-checkbox",
+      "target": { "tabId": "account-types", "columnId": "managed", "rows": "allocatedDataRows" },
+      "criteria": "checkbox",
       "allowInvalid": false
     }
   ]

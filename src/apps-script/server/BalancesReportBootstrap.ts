@@ -22,6 +22,9 @@ function installBalancesReport_(definition: WorkbookDefinition, plan: WorkbookPl
   const accounts = 'COLUMN_REF("accounts","accountId")';
   const names = 'COLUMN_REF("accounts","name")';
   const classes = 'COLUMN_REF("accounts","class")';
+  const accountTypes = 'COLUMN_REF("accounts","type")';
+  const catalogTypes = 'COLUMN_REF("account-types","type")';
+  const catalogManaged = 'COLUMN_REF("account-types","managed")';
   const groups = 'COLUMN_REF("accounts","group")';
   const visibility = 'COLUMN_REF("accounts","visibility")';
   const accountSources = 'COLUMN_REF("accounts","source")';
@@ -53,6 +56,9 @@ function installBalancesReport_(definition: WorkbookDefinition, plan: WorkbookPl
           accounts,
           names,
           classes,
+          accountTypes,
+          catalogTypes,
+          catalogManaged,
           groups,
           visibility,
           accountSources,
@@ -150,6 +156,9 @@ function balancesAccountCalculationFormula_(
   accounts: string,
   names: string,
   classes: string,
+  accountTypes: string,
+  catalogTypes: string,
+  catalogManaged: string,
   groups: string,
   visibility: string,
   accountSources: string,
@@ -158,7 +167,7 @@ function balancesAccountCalculationFormula_(
   historyBalances: string,
 ): string {
   return (
-    `=LET(eligible,MAP(${accounts},${visibility},${classes},LAMBDA(id,shown,cl,IF(AND(id<>"",shown="Show",OR(cl="Asset",cl="Liability"),COUNTIF(${historyIds},id)>0),1,0))),` +
+    `=LET(eligible,MAP(${accounts},${accountTypes},${visibility},LAMBDA(id,type,shown,IF(AND(id<>"",shown="Show",IFERROR(XLOOKUP(type,${catalogTypes},${catalogManaged}),FALSE)=TRUE,COUNTIF(${historyIds},id)>0),1,0))),` +
     `ids,FILTER(VSTACK(${accounts},""),VSTACK(eligible,SUM(eligible)=0)),` +
     `n,MAP(ids,LAMBDA(id,IF(id="","",XLOOKUP(id,${accounts},${names})))),` +
     `c,MAP(ids,LAMBDA(id,IF(id="","",XLOOKUP(id,${accounts},${classes})))),` +

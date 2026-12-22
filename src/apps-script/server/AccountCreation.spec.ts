@@ -41,6 +41,7 @@ describe("manual Account creation", () => {
 
   it("offers only financial types and rejects Paycheck in both account creation operations", () => {
     expect(getAccountTypes()).not.toContain("Paycheck");
+    expect(getAccountTypes()).not.toContain("Unmanaged Asset");
     expect(getAccountTypes()).toContain("Other");
 
     const manual = createWithOpeningBalance({
@@ -61,8 +62,28 @@ describe("manual Account creation", () => {
       plaidAccountId: "plaid-account-1",
       plaidAccountType: "depository",
     });
+    const unmanagedManual = createWithOpeningBalance({
+      name: "Unmanaged Asset",
+      accountNumber: "",
+      institution: "Test",
+      type: "Unmanaged Asset",
+      source: "Manual",
+    });
+    const unmanagedPlaid = createPlaidAccount({
+      name: "Unmanaged Asset",
+      accountNumber: "",
+      institution: "Test",
+      type: "Unmanaged Asset",
+      openingBalanceDate: "2026-12-01",
+      openingBalance: "0",
+      itemId: "item-1",
+      plaidAccountId: "plaid-account-1",
+      plaidAccountType: "depository",
+    });
     expect(manual.status).toBe("failed");
     expect(plaid.status).toBe("failed");
+    expect(unmanagedManual.status).toBe("failed");
+    expect(unmanagedPlaid.status).toBe("failed");
     expect(accounts.writeCount).toBe(0);
     expect(flush).not.toHaveBeenCalled();
   });

@@ -9,7 +9,7 @@ type ReconciliationAccount = {
   label: string;
   openingBalanceDate: string;
   openingBalanceCents: number;
-  accountClass: "Asset" | "Liability";
+  accountClass: string;
   previousStatement: { statementDate: string; closingBalanceCents: number } | null;
 };
 
@@ -39,6 +39,7 @@ const RECONCILIATION_ACCOUNT_COLUMNS = [
   "name",
   "accountNumber",
   "institution",
+  "type",
   "class",
   "visibility",
   "openingBalanceDate",
@@ -74,15 +75,17 @@ function getReconciliationOptions(): ReconciliationOptions {
   const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
   const tabs = resolveTabLayout_(spreadsheet, [
     { id: "accounts", columns: RECONCILIATION_ACCOUNT_COLUMNS },
+    { id: "account-types", columns: ["type", "managed"] },
     { id: "reconciliation-history", columns: RECONCILIATION_HISTORY_COLUMNS },
   ]);
+  const managedTypes = readManagedAccountTypes_(tabs["account-types"]);
   const timezone = spreadsheet.getSpreadsheetTimeZone();
   const today = Utilities.formatDate(new Date(), timezone, "yyyy-MM-dd");
   const history = readTabColumns_(tabs["reconciliation-history"], RECONCILIATION_HISTORY_COLUMNS);
   const accounts = readTabColumns_(tabs.accounts, RECONCILIATION_ACCOUNT_COLUMNS)
     .filter(
       (row) =>
-        (row.class === "Asset" || row.class === "Liability") &&
+        managedTypes.has(String(row.type ?? "")) &&
         row.visibility === "Show" &&
         String(row.accountId ?? "").trim() !== "",
     )
@@ -108,7 +111,7 @@ function getReconciliationOptions(): ReconciliationOptions {
         label,
         openingBalanceDate,
         openingBalanceCents,
-        accountClass: row.class as "Asset" | "Liability",
+        accountClass: String(row.class ?? ""),
         previousStatement: previous,
       };
     })
@@ -124,6 +127,7 @@ function prepareReconciliation(statement: ReconciliationStatement): PreparedReco
   const input = validateReconciliationStatement_(statement, today);
   const tabs = resolveTabLayout_(spreadsheet, [
     { id: "accounts", columns: RECONCILIATION_ACCOUNT_COLUMNS },
+    { id: "account-types", columns: ["type", "managed"] },
     { id: "transactions", columns: RECONCILIATION_TRANSACTION_COLUMNS },
     { id: "reconciliation-history", columns: RECONCILIATION_HISTORY_COLUMNS },
   ]);
@@ -131,8 +135,10 @@ function prepareReconciliation(statement: ReconciliationStatement): PreparedReco
     readTabColumns_(tabs.accounts, RECONCILIATION_ACCOUNT_COLUMNS) as Array<Record<string, unknown>>
   ).find((row) => String(row.accountId ?? "") === input.accountId && row.visibility === "Show");
   if (!account) throw new Error("The selected account could not be found or is hidden.");
+  if (!readManagedAccountTypes_(tabs["account-types"]).has(String(account.type ?? "")))
+    throw new Error("Only managed accounts can be reconciled.");
   if (account.class !== "Asset" && account.class !== "Liability")
-    throw new Error("Only financial accounts can be reconciled.");
+    throw new Error("Reconciliation is not supported for this account class.");
   const previous = reconciliationPrevious_(
     tabs["reconciliation-history"],
     input.accountId,
@@ -210,6 +216,7 @@ function confirmReconciliation(data: {
     const ids = [...new Set(data.includedTransactionIds)];
     const tabs = resolveTabLayout_(spreadsheet, [
       { id: "accounts", columns: RECONCILIATION_ACCOUNT_COLUMNS },
+      { id: "account-types", columns: ["type", "managed"] },
       { id: "transactions", columns: RECONCILIATION_TRANSACTION_COLUMNS },
       { id: "reconciliation-history", columns: RECONCILIATION_HISTORY_COLUMNS },
     ]);
@@ -220,8 +227,10 @@ function confirmReconciliation(data: {
       (row) => String(row.accountId ?? "") === input.accountId && row.visibility === "Show",
     );
     if (!account) throw new Error("The selected account could not be found or is hidden.");
+    if (!readManagedAccountTypes_(tabs["account-types"]).has(String(account.type ?? "")))
+      throw new Error("Only managed accounts can be reconciled.");
     if (account.class !== "Asset" && account.class !== "Liability")
-      throw new Error("Only financial accounts can be reconciled.");
+      throw new Error("Reconciliation is not supported for this account class.");
     const previous = reconciliationPrevious_(
       tabs["reconciliation-history"],
       input.accountId,

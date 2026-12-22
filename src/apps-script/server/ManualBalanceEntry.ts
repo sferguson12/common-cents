@@ -21,7 +21,7 @@ type ManualBalanceEntryAccountOption = {
   name: string;
   accountNumber: string;
   institution: string;
-  class: "Asset" | "Liability";
+  class: string;
   type: string;
 };
 
@@ -69,7 +69,9 @@ function getManualBalanceEntryOptions(): ManualBalanceEntryOptions {
   const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
   const tabs = resolveTabLayout_(spreadsheet, [
     { id: "accounts", columns: MANUAL_BALANCE_ENTRY_ACCOUNT_COLUMNS },
+    { id: "account-types", columns: ["type", "managed"] },
   ]);
+  const managedTypes = readManagedAccountTypes_(tabs["account-types"]);
   const rows = readTabColumns_(
     tabs.accounts,
     MANUAL_BALANCE_ENTRY_ACCOUNT_COLUMNS,
@@ -78,7 +80,7 @@ function getManualBalanceEntryOptions(): ManualBalanceEntryOptions {
     .filter(
       (row) =>
         row.visibility === "Show" &&
-        (row.class === "Asset" || row.class === "Liability") &&
+        managedTypes.has(manualBalanceEntryText_(row.type)) &&
         (row.source === "Manual" || row.source === "CSV") &&
         manualBalanceEntryText_(row.accountId).trim() !== "" &&
         manualBalanceEntryText_(row.name).trim() !== "",
@@ -94,7 +96,7 @@ function getManualBalanceEntryOptions(): ManualBalanceEntryOptions {
         name,
         accountNumber,
         institution,
-        class: row.class as "Asset" | "Liability",
+        class: manualBalanceEntryText_(row.class),
         type: manualBalanceEntryText_(row.type),
       };
     })

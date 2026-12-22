@@ -119,6 +119,7 @@ The following objectives guide future discussions; they do not authorize impleme
 - Do not repeat the caveat that bootstrap only installs report formulas when it creates a sheet or that existing reports are not automatically upgraded. Mention this behavior only when the user asks about it or it directly blocks the requested task, and explain it once.
 - Clearly identify assumptions, uncertainties, blockers, and unresolved decisions.
 - Report what changed, why it changed, and how it was validated.
+- Do not repeat the lack of access to a live Google Sheets workbook in implementation summaries. Report checks actually run; mention live-workbook validation only when the user asks or when it blocks a specific decision.
 - Never apologize to the user. When acknowledging a correction or failure, state the concrete error and respond with corrective action or a direct factual answer.
 
 ## Maintaining these instructions

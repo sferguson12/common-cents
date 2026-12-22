@@ -7,6 +7,7 @@ function load(rows: {
   history: Record<string, unknown>[];
 }) {
   const accountsTab = { id: "accounts", columns: {}, sheet: {} };
+  const accountTypesTab = { id: "account-types", columns: {}, sheet: {} };
   const transactionDateWrite = vi.fn();
   const transactionsTab = {
     id: "transactions",
@@ -42,11 +43,16 @@ function load(rows: {
       insertRowsAfter: vi.fn(),
     },
   };
-  const readTabColumns = vi.fn(
-    (tab: { id: string }) =>
-      rows[
-        tab.id === "reconciliation-history" ? "history" : (tab.id as "accounts" | "transactions")
-      ],
+  const readTabColumns = vi.fn((tab: { id: string }) =>
+    tab.id === "account-types"
+      ? [
+          { type: "Checking", managed: true },
+          { type: "Unmanaged Asset", managed: false },
+          { type: "Paycheck", managed: false },
+        ]
+      : rows[
+          tab.id === "reconciliation-history" ? "history" : (tab.id as "accounts" | "transactions")
+        ],
   );
   const spreadsheet = { getSpreadsheetTimeZone: () => "America/New_York" };
   const context = createAppsScriptContext(
@@ -56,13 +62,14 @@ function load(rows: {
       Utilities: { formatDate: () => "2026-12-17" },
       resolveTabLayout_: vi.fn(() => ({
         accounts: accountsTab,
+        "account-types": accountTypesTab,
         transactions: transactionsTab,
         "reconciliation-history": historyTab,
       })),
       readTabColumns_: readTabColumns,
       literalValue_: (value: string) => value,
     },
-    ["AccountReconciliation.ts"],
+    ["ManagedAccountTypes.ts", "AccountReconciliation.ts"],
   );
   return { context, readTabColumns, transactionsTab, historyTab, transactionDateWrite };
 }
@@ -73,6 +80,7 @@ const account = {
   accountNumber: "0001",
   institution: "Bank",
   class: "Asset",
+  type: "Checking",
   visibility: "Show",
   openingBalanceDate: 46000,
   openingBalance: 100,
@@ -80,7 +88,7 @@ const account = {
 
 describe("AccountReconciliation", () => {
   it("excludes Payor accounts from options and rejects direct preparation", () => {
-    const payor = { ...account, accountId: "p1", class: "Payor" };
+    const payor = { ...account, accountId: "p1", type: "Paycheck", class: "Payor" };
     const { context } = load({ accounts: [account, payor], transactions: [], history: [] });
     const options = (
       context as { getReconciliationOptions: () => { accounts: Array<{ accountId: string }> } }
@@ -92,11 +100,11 @@ describe("AccountReconciliation", () => {
         statementDate: "2026-12-10",
         closingBalance: "100",
       }),
-    ).toThrow("Only financial accounts can be reconciled.");
+    ).toThrow("Only managed accounts can be reconciled.");
   });
 
   it("rejects confirmation for a Payor account before writing history or transactions", () => {
-    const payor = { ...account, class: "Payor" };
+    const payor = { ...account, type: "Paycheck", class: "Payor" };
     const { context, transactionsTab, transactionDateWrite, historyTab } = load({
       accounts: [payor],
       transactions: [],
@@ -117,6 +125,14 @@ describe("AccountReconciliation", () => {
     expect(historyTab.sheet.insertRowsBefore).not.toHaveBeenCalled();
     expect(historyTab.sheet.insertRowsAfter).not.toHaveBeenCalled();
     expect(transactionsTab.sheet.getRangeList).not.toHaveBeenCalled();
+  });
+  it("uses Managed rather than Class to determine reconciliation eligibility", () => {
+    const unmanaged = { ...account, accountId: "a2", type: "Unmanaged Asset" };
+    const { context } = load({ accounts: [account, unmanaged], transactions: [], history: [] });
+    const options = (
+      context as { getReconciliationOptions: () => { accounts: Array<{ accountId: string }> } }
+    ).getReconciliationOptions();
+    expect(options.accounts.map(({ accountId }) => accountId)).toEqual(["a1"]);
   });
   it("prepares only unreconciled account transactions after the opening date through statement close", () => {
     const rows = {

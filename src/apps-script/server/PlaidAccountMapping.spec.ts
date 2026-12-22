@@ -13,8 +13,19 @@ function makeContext(accountRows: AccountRow[], plaidAccounts = [plaidAccount]) 
     sheet: { getRange },
     columns: { source: 4, sourceConnectionId: 5, sourceAccountId: 6, sourceAccountType: 7 },
   };
-  const resolveTabLayout = vi.fn(() => ({ accounts: accountTab }));
-  const readTabColumns = vi.fn(() => accountRows);
+  const accountTypesTab = { id: "account-types" };
+  const resolveTabLayout = vi.fn(() => ({
+    accounts: accountTab,
+    "account-types": accountTypesTab,
+  }));
+  const readTabColumns = vi.fn((tab: object) =>
+    tab === accountTypesTab
+      ? [
+          { type: "Checking", managed: true },
+          { type: "Unmanaged Asset", managed: false },
+        ]
+      : accountRows,
+  );
   const fetch = vi.fn(() => ({
     getResponseCode: () => HttpStatus.Ok,
     getContentText: () => JSON.stringify({ accounts: plaidAccounts }),
@@ -38,6 +49,7 @@ function makeContext(accountRows: AccountRow[], plaidAccounts = [plaidAccount]) 
       "shared/SpreadsheetValues.ts",
       "shared/TextValidation.ts",
       "PlaidInstitutionConnection.ts",
+      "ManagedAccountTypes.ts",
       "PlaidAccountMapping.ts",
     ],
   );
@@ -59,6 +71,7 @@ function unmappedAccount(accountId: string, name: string): AccountRow {
     name,
     institution: "Common Cents Bank",
     class: "Asset",
+    type: "Checking",
     source: "",
     sourceConnectionId: "",
     sourceAccountId: "",
@@ -68,6 +81,30 @@ function unmappedAccount(accountId: string, name: string): AccountRow {
 describe("Plaid account mapping Apps Script", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it("excludes unchecked account types from options and rejects direct mapping before writing", () => {
+    const unmanaged = {
+      ...unmappedAccount("cc-unmanaged", "Unmanaged Asset"),
+      type: "Unmanaged Asset",
+    };
+    const { context, setValues, flush } = makeContext([
+      unmappedAccount("cc-managed", "Checking"),
+      unmanaged,
+    ]);
+
+    const options = runInContext('getPlaidMappingAccounts("item-1")', context);
+    const result = runInContext(
+      'savePlaidAccountMapping("item-1", "plaid-account-1", "cc-unmanaged", "depository")',
+      context,
+    );
+
+    expect(options.accountChoices.map((choice: { id: string }) => choice.id)).toEqual([
+      "cc-managed",
+    ]);
+    expect(result.status).toBe("failed");
+    expect(setValues).not.toHaveBeenCalled();
+    expect(flush).not.toHaveBeenCalled();
   });
 
   it("writes the selected mapping and Plaid type to four contiguous cells and flushes once", () => {
@@ -129,7 +166,11 @@ describe("Plaid account mapping Apps Script", () => {
   });
 
   it("does not offer or map a Payor account", () => {
-    const payor = { ...unmappedAccount("payor-1", "Employer Paycheck"), class: "Payor" };
+    const payor = {
+      ...unmappedAccount("payor-1", "Employer Paycheck"),
+      type: "Paycheck",
+      class: "Payor",
+    };
     const { context, setValues } = makeContext([payor]);
     const options = runInContext('getPlaidMappingAccounts("item-1")', context);
     const result = runInContext(
