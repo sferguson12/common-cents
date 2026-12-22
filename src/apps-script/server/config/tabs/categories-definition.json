@@ -394,9 +394,9 @@
         }
       },
       {
-        "key": "401(k)",
+        "key": "Retirement",
         "values": {
-          "category": "401(k)",
+          "category": "Retirement",
           "group": "Financial",
           "type": "Transfer",
           "visibility": "Show",
