@@ -272,6 +272,146 @@
           "visibility": "Show",
           "note": ""
         }
+      },
+      {
+        "key": "Gross Pay",
+        "values": {
+          "category": "Gross Pay",
+          "group": "Income",
+          "type": "Income",
+          "visibility": "Show",
+          "note": ""
+        }
+      },
+      {
+        "key": "Net Pay",
+        "values": {
+          "category": "Net Pay",
+          "group": "Income",
+          "type": "Transfer",
+          "visibility": "Show",
+          "note": ""
+        }
+      },
+      {
+        "key": "Social Security",
+        "values": {
+          "category": "Social Security",
+          "group": "Taxes",
+          "type": "Expense",
+          "visibility": "Show",
+          "note": ""
+        }
+      },
+      {
+        "key": "Medicare",
+        "values": {
+          "category": "Medicare",
+          "group": "Taxes",
+          "type": "Expense",
+          "visibility": "Show",
+          "note": ""
+        }
+      },
+      {
+        "key": "Federal Tax",
+        "values": {
+          "category": "Federal Tax",
+          "group": "Taxes",
+          "type": "Expense",
+          "visibility": "Show",
+          "note": ""
+        }
+      },
+      {
+        "key": "State Tax",
+        "values": {
+          "category": "State Tax",
+          "group": "Taxes",
+          "type": "Expense",
+          "visibility": "Show",
+          "note": ""
+        }
+      },
+      {
+        "key": "City Tax",
+        "values": {
+          "category": "City Tax",
+          "group": "Taxes",
+          "type": "Expense",
+          "visibility": "Show",
+          "note": ""
+        }
+      },
+      {
+        "key": "Medical",
+        "values": {
+          "category": "Medical",
+          "group": "Benefits",
+          "type": "Expense",
+          "visibility": "Show",
+          "note": ""
+        }
+      },
+      {
+        "key": "Dental",
+        "values": {
+          "category": "Dental",
+          "group": "Benefits",
+          "type": "Expense",
+          "visibility": "Show",
+          "note": ""
+        }
+      },
+      {
+        "key": "Vision",
+        "values": {
+          "category": "Vision",
+          "group": "Benefits",
+          "type": "Expense",
+          "visibility": "Show",
+          "note": ""
+        }
+      },
+      {
+        "key": "FSA",
+        "values": {
+          "category": "FSA",
+          "group": "Benefits",
+          "type": "Expense",
+          "visibility": "Show",
+          "note": ""
+        }
+      },
+      {
+        "key": "ESPP",
+        "values": {
+          "category": "ESPP",
+          "group": "Benefits",
+          "type": "Expense",
+          "visibility": "Show",
+          "note": ""
+        }
+      },
+      {
+        "key": "401(k)",
+        "values": {
+          "category": "401(k)",
+          "group": "Financial",
+          "type": "Transfer",
+          "visibility": "Show",
+          "note": ""
+        }
+      },
+      {
+        "key": "HSA",
+        "values": {
+          "category": "HSA",
+          "group": "Financial",
+          "type": "Transfer",
+          "visibility": "Show",
+          "note": ""
+        }
       }
     ]
   },

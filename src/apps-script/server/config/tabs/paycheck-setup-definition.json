@@ -1,0 +1,162 @@
+{
+  "$schema": "../../schema/tab-definition.schema.json",
+  "tab": {
+    "id": "paycheck-setup",
+    "name": "Paycheck Setup",
+    "initialDataRows": 50,
+    "tabColorGroup": "configuration",
+    "columns": [
+      {
+        "id": "source",
+        "header": "Source",
+        "ownership": "formula",
+        "widthPixels": 200,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "name",
+        "header": "Name",
+        "ownership": "formula",
+        "widthPixels": 200,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "accountId",
+        "header": "Account ID",
+        "ownership": "application",
+        "numberFormat": "@",
+        "widthPixels": 150,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "lineItem",
+        "header": "Line Item",
+        "ownership": "input",
+        "widthPixels": 200,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "category",
+        "header": "Category",
+        "ownership": "input",
+        "widthPixels": 150,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "type",
+        "header": "Type",
+        "ownership": "input",
+        "widthPixels": 100,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "value",
+        "header": "Value",
+        "ownership": "input",
+        "widthPixels": 100,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "required",
+        "header": "Required",
+        "ownership": "input",
+        "widthPixels": 100,
+        "horizontalAlignment": "center"
+      },
+      {
+        "id": "visibility",
+        "header": "Visibility",
+        "ownership": "input",
+        "widthPixels": 100,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "tags",
+        "header": "Tags",
+        "ownership": "input",
+        "widthPixels": 150,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "note",
+        "header": "Note",
+        "ownership": "input",
+        "widthPixels": 300,
+        "horizontalAlignment": "left"
+      }
+    ]
+  },
+  "formulas": [
+    {
+      "id": "paycheck-setup-source",
+      "target": { "tabId": "paycheck-setup", "columnId": "source", "rows": "allocatedDataRows" },
+      "formula": "=IF(INDEX(COLUMN_REF(\"paycheck-setup\",\"accountId\"),ROW()-1)=\"\",\"\",XLOOKUP(INDEX(COLUMN_REF(\"paycheck-setup\",\"accountId\"),ROW()-1),COLUMN_REF(\"accounts\",\"accountId\"),COLUMN_REF(\"accounts\",\"institution\")))",
+      "notation": "R1C1",
+      "coverage": "allocatedDataRows"
+    },
+    {
+      "id": "paycheck-setup-name",
+      "target": { "tabId": "paycheck-setup", "columnId": "name", "rows": "allocatedDataRows" },
+      "formula": "=IF(INDEX(COLUMN_REF(\"paycheck-setup\",\"accountId\"),ROW()-1)=\"\",\"\",XLOOKUP(INDEX(COLUMN_REF(\"paycheck-setup\",\"accountId\"),ROW()-1),COLUMN_REF(\"accounts\",\"accountId\"),COLUMN_REF(\"accounts\",\"name\")))",
+      "notation": "R1C1",
+      "coverage": "allocatedDataRows"
+    }
+  ],
+  "validations": [
+    {
+      "id": "paycheck-setup-category-open-range",
+      "target": { "tabId": "paycheck-setup", "columnId": "category", "rows": "allocatedDataRows" },
+      "criteria": "openRange",
+      "arguments": ["categories", "category"],
+      "allowInvalid": true
+    },
+    {
+      "id": "paycheck-setup-type-list",
+      "target": { "tabId": "paycheck-setup", "columnId": "type", "rows": "allocatedDataRows" },
+      "criteria": "list",
+      "values": ["Income", "Deduction"],
+      "allowInvalid": false
+    },
+    {
+      "id": "paycheck-setup-value-list",
+      "target": { "tabId": "paycheck-setup", "columnId": "value", "rows": "allocatedDataRows" },
+      "criteria": "list",
+      "values": ["Number", "Date", "Currency"],
+      "allowInvalid": false
+    },
+    {
+      "id": "paycheck-setup-required-checkbox",
+      "target": { "tabId": "paycheck-setup", "columnId": "required", "rows": "allocatedDataRows" },
+      "criteria": "checkbox",
+      "allowInvalid": false
+    },
+    {
+      "id": "paycheck-setup-visibility-list",
+      "target": {
+        "tabId": "paycheck-setup",
+        "columnId": "visibility",
+        "rows": "allocatedDataRows"
+      },
+      "criteria": "list",
+      "values": ["Show", "Hide"],
+      "allowInvalid": false
+    }
+  ],
+  "warnings": [
+    {
+      "id": "paycheck-setup-source-warning",
+      "target": { "tabId": "paycheck-setup", "columnId": "source", "rows": "allocatedDataRows" },
+      "description": "Common Cents managed paycheck source labels"
+    },
+    {
+      "id": "paycheck-setup-name-warning",
+      "target": { "tabId": "paycheck-setup", "columnId": "name", "rows": "allocatedDataRows" },
+      "description": "Common Cents managed paycheck account names"
+    },
+    {
+      "id": "paycheck-setup-account-id-warning",
+      "target": { "tabId": "paycheck-setup", "columnId": "accountId", "rows": "allocatedDataRows" },
+      "description": "Common Cents managed paycheck account associations"
+    }
+  ]
+}

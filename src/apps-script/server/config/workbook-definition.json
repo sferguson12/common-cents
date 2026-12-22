@@ -1,7 +1,7 @@
 {
   "$schema": "../schema/workbook-manifest.schema.json",
   "formatVersion": 1,
-  "revision": "initial-37",
+  "revision": "initial-38",
   "presentation": {
     "fontFamily": "Overpass",
     "fontSize": 10,
@@ -40,6 +40,7 @@
     "account-types",
     "categories",
     "csv-imports",
+    "paycheck-setup",
     "settings",
     "tab-layout"
   ],
@@ -52,6 +53,7 @@
     "reconciliation-history",
     "categories",
     "csv-imports",
+    "paycheck-setup",
     "settings"
   ],
   "reportDefinitions": [
