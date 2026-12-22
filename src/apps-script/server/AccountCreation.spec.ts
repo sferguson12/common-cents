@@ -6,6 +6,7 @@ import {
   type FakeSheet,
   type CreateAccount,
   type CreatePlaidAccount,
+  type CreateIncomeSource,
 } from "./shared/testing/testHarness";
 
 describe("manual Account creation", () => {
@@ -17,13 +18,15 @@ describe("manual Account creation", () => {
   let createAccount: CreateAccount;
   let createPlaidAccount: CreatePlaidAccount;
   let getAccountTypes: () => string[];
+  let createIncomeSource: CreateIncomeSource;
+  let paycheckSetup: FakeSheet;
 
   beforeEach(() => {
     vi.restoreAllMocks();
     uuid = vi.fn(() => "new-account-id");
     formatDate = vi.fn(() => "2026-12-06");
     flush = vi.fn();
-    ({ accounts, layout, createAccount, createPlaidAccount, getAccountTypes } =
+    ({ accounts, paycheckSetup, layout, createAccount, createPlaidAccount, getAccountTypes, createIncomeSource } =
       makeAccountCreationEnvironment({
         uuid,
         formatDate,
@@ -38,6 +41,164 @@ describe("manual Account creation", () => {
       ...input,
     });
   }
+
+  it("rejects an existing Paycheck employer and name pair before writing either sheet", () => {
+    const account = physicalOrder;
+    accounts.values[1][account.indexOf("name")] = "Paycheck";
+    accounts.values[1][account.indexOf("institution")] = "Employer";
+    accounts.values[1][account.indexOf("type")] = "Paycheck";
+    const result = createIncomeSource({ name: "Paycheck", institution: "Employer", accountNumber: "" });
+    expect(result).toEqual({
+      status: "failed",
+      message: "A paycheck income source already exists for this employer and account name. Choose a different account name.",
+    });
+    expect(accounts.writeCount).toBe(0);
+    expect(paycheckSetup.writeCount).toBe(0);
+  });
+
+  it("creates one Paycheck account and all 18 default setup rows", () => {
+    const result = createIncomeSource({ name: " Paycheck ", institution: " Employer ", accountNumber: "0007" });
+    expect(result).toEqual({ status: "created", message: "Income source added.", id: "new-account-id" });
+    expect(accounts.values[1][physicalOrder.indexOf("name")]).toBe("Paycheck");
+    expect(accounts.values[1][physicalOrder.indexOf("institution")]).toBe("Employer");
+    expect(accounts.values[1][physicalOrder.indexOf("accountNumber")]).toBe("0007");
+    expect(accounts.values[1][physicalOrder.indexOf("type")]).toBe("Paycheck");
+    expect(accounts.values[1][physicalOrder.indexOf("openingBalance")]).toBe("");
+    expect(paycheckSetup.values.slice(1, 19).map((row) => row[3])).toEqual([
+      "Pay Period", "Period Start", "Period End", "Pay Date", "Gross Pay", "Social Security", "Medicare", "Federal Tax", "State Tax", "City Tax", "401(k)", "Medical", "Dental", "Vision", "HSA", "FSA", "ESPP", "Net Pay",
+    ]);
+    expect(paycheckSetup.values.slice(1, 19).every((row) => row[2] === "new-account-id" && row[7] === true)).toBe(true);
+    expect(flush).toHaveBeenCalledOnce();
+    expect(paycheckSetup.bandings[0].getRange().getLastRow()).toBe(19);
+    expect(paycheckSetup.protections).toHaveLength(3);
+    expect(paycheckSetup.protections.every((protection) => protection.getRange().getLastRow() === 19)).toBe(true);
+    expect(paycheckSetup.formatCalls).toContain("font:2:1:Overpass");
+    expect(paycheckSetup.formatCalls).toContain("align:2:8:center");
+    expect(paycheckSetup.formatCalls).toContain("number:2:3:@");
+    expect(accounts.formatCalls).toContain(`number:2:${physicalOrder.indexOf("accountNumber") + 1}:@`);
+    expect(accounts.formatCalls).toContain(`number:2:${physicalOrder.indexOf("dateAdded") + 1}:m/d/yyyy`);
+  });
+
+  it("preserves existing setup formulas and appends independent blocks", () => {
+    paycheckSetup.formulas[1][0] = "existing source formula";
+    paycheckSetup.formulas[1][1] = "existing name formula";
+    const first = createIncomeSource({ name: "Paycheck", institution: "Employer", accountNumber: "" });
+    const second = createIncomeSource({ name: "Bonus", institution: "Employer", accountNumber: "" });
+    expect(first.status).toBe("created");
+    expect(second.status).toBe("created");
+    expect(paycheckSetup.formulas[1][0]).toBe("existing source formula");
+    expect(paycheckSetup.formulas[1][1]).toBe("existing name formula");
+    expect(paycheckSetup.values[1][2]).toBe("new-account-id");
+    expect(paycheckSetup.values[19][2]).toBe("new-account-id");
+    expect(paycheckSetup.values[19][3]).toBe("Pay Period");
+  });
+
+  it("allocates consecutive setup blocks after the last Account ID", () => {
+    for (let index = 0; index < 3; index++) createIncomeSource({ name: `Paycheck ${index}`, institution: "Employer", accountNumber: "" });
+    expect(paycheckSetup.values[1][3]).toBe("Pay Period");
+    expect(paycheckSetup.values[19][3]).toBe("Pay Period");
+    expect(paycheckSetup.values[37]?.[3]).toBe("Pay Period");
+    expect(paycheckSetup.getMaxRows()).toBeGreaterThan(52);
+  });
+
+  it.each([
+    ["note", (sheet: FakeSheet) => { sheet.values[39][10] = "Owner note"; }],
+    ["false", (sheet: FakeSheet) => { sheet.values[39][11] = false; }],
+    ["zero", (sheet: FakeSheet) => { sheet.values[39][11] = 0; }],
+    ["formula", (sheet: FakeSheet) => { sheet.formulas[39][11] = "=1-1"; }],
+    ["unmapped text", (sheet: FakeSheet) => { sheet.values[39][11] = "Owner value"; }],
+  ])("ignores %s when choosing the setup block", (_description, placeContent) => {
+    const environment = makeAccountCreationEnvironment({ uuid, formatDate, flush });
+    placeContent(environment.paycheckSetup);
+    const result = environment.createIncomeSource({ name: "Paycheck", institution: "Employer", accountNumber: "" });
+    expect(result.status).toBe("created");
+    expect(environment.paycheckSetup.values[1][3]).toBe("Pay Period");
+  });
+
+  it("allocates after the last populated Account ID regardless of other blank-row content", () => {
+    const environment = makeAccountCreationEnvironment({ uuid, formatDate, flush });
+    environment.paycheckSetup.values[39][2] = "existing-account-id";
+    environment.paycheckSetup.values[40][11] = "unmapped text";
+    environment.paycheckSetup.values[40][7] = false;
+    const result = environment.createIncomeSource({ name: "Paycheck", institution: "Employer", accountNumber: "" });
+    expect(result.status).toBe("created");
+    expect(environment.paycheckSetup.values[40][3]).toBe("Pay Period");
+  });
+
+  it("preserves literal labels in Source and Name cells when initializing an available row", () => {
+    paycheckSetup.values[1][0] = "Owner Source Label";
+    paycheckSetup.values[1][1] = "Owner Name Label";
+    const result = createIncomeSource({ name: "Paycheck", institution: "Employer", accountNumber: "" });
+    expect(result.status).toBe("created");
+    expect(paycheckSetup.values[1][0]).toBe("Owner Source Label");
+    expect(paycheckSetup.values[1][1]).toBe("Owner Name Label");
+  });
+
+  it("extends existing banding and warning ranges without replacing their colors or validations", () => {
+    paycheckSetup.values[44][2] = "existing-account-id";
+    paycheckSetup.values[44][10] = "Owner note";
+    const banding = paycheckSetup.getRange(1, 1, 52, 12).applyRowBanding("LIGHT_GREY", true, false);
+    banding.setHeaderRowColor("original-header").setFirstRowColor("original-first").setSecondRowColor("original-second");
+    const colorsBefore = banding.colorWrites;
+    const warningDescriptions = ["source", "name", "accountId"].map((id) => `Bootstrap: paycheck-setup-${id}-warning — Common Cents managed paycheck ${id} values`);
+    warningDescriptions.forEach((description, index) => paycheckSetup.getRange(2, index + 1, 50, 1).protect().setDescription(description).setWarningOnly(true));
+    paycheckSetup.getRange(2, 5, 50, 1).setDataValidation({ kind: "existing" });
+    const validationsBefore = paycheckSetup.validationWrites.length;
+    createIncomeSource({ name: "Paycheck", institution: "Employer", accountNumber: "" });
+    expect(banding.getRange().getLastRow()).toBe(63);
+    expect(banding.colorWrites).toBe(colorsBefore);
+    expect(paycheckSetup.protections).toHaveLength(3);
+    expect(paycheckSetup.protections.every((protection) => protection.getRange().getLastRow() === 63)).toBe(true);
+    expect(paycheckSetup.validationWrites.slice(0, validationsBefore)).toEqual(["2:5:50:1"]);
+  });
+
+  it("reports a pre-write service failure without claiming either sheet changed", () => {
+    vi.spyOn(accounts, "getLastRow").mockImplementation(() => { throw new Error("Read failed"); });
+    const result = createIncomeSource({ name: "Paycheck", institution: "Employer", accountNumber: "" });
+    expect(result).toMatchObject({ status: "failed", message: expect.stringContaining("Neither Accounts nor Paycheck Setup was changed") });
+    expect(accounts.writeCount).toBe(0);
+    expect(paycheckSetup.writeCount).toBe(0);
+  });
+
+  it("writes setup data by mapped column when setup columns are rearranged", () => {
+    const accountIdMapping = layout.values.find((row) => row[0] === "paycheck-setup" && row[2] === "accountId");
+    const lineItemMapping = layout.values.find((row) => row[0] === "paycheck-setup" && row[2] === "lineItem");
+    if (!accountIdMapping || !lineItemMapping) throw new Error("Paycheck Setup mappings are unavailable.");
+    accountIdMapping[4] = 4;
+    lineItemMapping[4] = 3;
+    const result = createIncomeSource({ name: "Bonus", institution: "Employer", accountNumber: "" });
+    expect(result.status).toBe("created");
+    expect(paycheckSetup.values[1][3]).toBe("new-account-id");
+    expect(paycheckSetup.values[1][2]).toBe("Pay Period");
+  });
+
+  it("reports a failed result with both row locations when setup writing fails", () => {
+    const originalGetRange = paycheckSetup.getRange.bind(paycheckSetup);
+    vi.spyOn(paycheckSetup, "getRange").mockImplementation((...args) => {
+      const range = originalGetRange(...args);
+      vi.spyOn(range, "setValues").mockImplementation(() => { throw new Error("write failed"); });
+      return range;
+    });
+    const result = createIncomeSource({ name: "Paycheck", institution: "Employer", accountNumber: "" });
+    expect(result).toMatchObject({ status: "failed", message: expect.stringContaining("Accounts row 2 and Paycheck Setup rows 2-19") });
+    expect(accounts.values[1][physicalOrder.indexOf("accountId")]).toBe("new-account-id");
+  });
+
+  it("reports account-write and flush failures as failed with mapped review locations", () => {
+    const originalGetRange = accounts.getRange.bind(accounts);
+    vi.spyOn(accounts, "getRange").mockImplementation((...args) => {
+      const range = originalGetRange(...args);
+      vi.spyOn(range, "setValue").mockImplementation(() => { throw new Error("write failed"); });
+      return range;
+    });
+    const accountFailure = createIncomeSource({ name: "Paycheck", institution: "Employer", accountNumber: "" });
+    expect(accountFailure).toMatchObject({ status: "failed", message: expect.stringContaining("Accounts row 2") });
+
+    vi.restoreAllMocks();
+    flush.mockImplementation(() => { throw new Error("flush failed"); });
+    const flushFailure = createIncomeSource({ name: "Paycheck", institution: "Employer", accountNumber: "" });
+    expect(flushFailure).toMatchObject({ status: "failed", message: expect.stringContaining("Paycheck Setup rows 2-19") });
+  });
 
   it("offers only financial types and rejects Paycheck in both account creation operations", () => {
     expect(getAccountTypes()).not.toContain("Paycheck");

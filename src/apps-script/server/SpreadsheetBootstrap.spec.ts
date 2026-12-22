@@ -40,11 +40,13 @@ describe("SpreadsheetBootstrap entry points", () => {
     const importsMenu = makeMenu();
     const reviewMenu = makeMenu();
     const accountsMenu = makeMenu();
+    const incomeMenu = makeMenu();
     const menus = new Map([
       ["Common Cents", menu],
       ["Imports", importsMenu],
       ["Review & Reconcile", reviewMenu],
       ["Accounts", accountsMenu],
+      ["Income", incomeMenu],
     ]);
     const createMenu = vi.fn((name: string) => menus.get(name)!);
     serverGlobals.SpreadsheetApp = { getUi: () => ({ createMenu }) };
@@ -73,7 +75,12 @@ describe("SpreadsheetBootstrap entry points", () => {
       ["Connect Plaid Institution", "showPlaidInstitutionConnectionDialog"],
       ["Map Plaid Accounts", "showPlaidAccountMappingDialog"],
     ]);
-    expect(menu.addSubMenu.mock.calls).toEqual([[importsMenu], [reviewMenu], [accountsMenu]]);
+    expect(incomeMenu.addItem.mock.calls).toEqual([
+      ["Add Income Source", "showAddIncomeSourceDialog"],
+    ]);
+    expect(menu.addSubMenu.mock.calls).toEqual([
+      [importsMenu], [reviewMenu], [accountsMenu], [incomeMenu],
+    ]);
     expect(menu.addSeparator).toHaveBeenCalledTimes(2);
   });
 
@@ -134,6 +141,18 @@ describe("SpreadsheetBootstrap entry points", () => {
 
     expect(createHtmlOutputFromFile).toHaveBeenCalledWith("AccountReconciliationDialog");
     expect(showModalDialog).toHaveBeenCalledWith(output, "Reconcile Account");
+  });
+
+  it("opens Add Income Source through the initialization prerequisite", () => {
+    const output = { setWidth: vi.fn(() => output), setHeight: vi.fn(() => output) };
+    const createHtmlOutputFromFile = vi.fn(() => output);
+    const showModalDialog = vi.fn();
+    serverGlobals.HtmlService = { createHtmlOutputFromFile };
+    serverGlobals.SpreadsheetApp = { getUi: () => ({ showModalDialog }) };
+    const showDialog = serverGlobals.showAddIncomeSourceDialog as () => void;
+    showDialog();
+    expect(createHtmlOutputFromFile).toHaveBeenCalledWith("InitializationRequired");
+    expect(showModalDialog).toHaveBeenCalledWith(output, "Initialize spreadsheet first");
   });
 
   it("records the failure status for the active initialization", () => {

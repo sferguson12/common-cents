@@ -1,0 +1,30 @@
+<!doctype html>
+<html>
+  <head>
+    <base target="_top" />
+    <!-- SHARED_FONT_LINKS -->
+    <!-- ADD_INCOME_SOURCE_STYLES -->
+  </head>
+  <body class="add-income-source-dialog">
+    <form id="incomeSourceForm" class="income-source-form">
+      <div class="field">
+        <label for="institution">Employer</label>
+        <input id="institution" name="institution" placeholder="Employer Name" required />
+      </div>
+      <div class="field">
+        <label for="name">Name</label>
+        <input id="name" name="name" value="Paycheck" required />
+      </div>
+      <div class="field">
+        <label for="accountNumber">Account # (optional)</label>
+        <input id="accountNumber" name="accountNumber" autocomplete="off" />
+      </div>
+      <div class="actions">
+        <span id="status" role="status" aria-live="polite"></span>
+        <button type="button" id="cancelButton">Cancel</button>
+        <button type="submit" class="primary" id="submitButton">Add Income Source</button>
+      </div>
+    </form>
+    <!-- ADD_INCOME_SOURCE_SCRIPT -->
+  </body>
+</html>

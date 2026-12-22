@@ -1,0 +1,25 @@
+@use "shared";
+
+.add-income-source-dialog {
+  height: 100%;
+  padding: 1rem;
+  overflow-y: auto;
+
+  .income-source-form {
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+    gap: 0.9rem;
+  }
+
+  .income-source-form .actions {
+    gap: 0.5rem;
+    margin-top: auto;
+    padding-top: 0.5rem;
+  }
+
+  #status {
+    flex: 1;
+    font-size: 0.85rem;
+  }
+}

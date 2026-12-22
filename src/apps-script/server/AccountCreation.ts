@@ -43,6 +43,11 @@ type AccountInput = {
   openingBalance: number;
 };
 
+type IncomeSourceInput = { name: string; institution: string; accountNumber: string };
+type IncomeSourceResult =
+  | { status: "created"; message: string; id: string }
+  | { status: "failed"; message: string };
+
 const ACCOUNT_TAB_ID = "accounts";
 const ACCOUNT_TYPES_TAB_ID = "account-types";
 const ACCOUNT_COLUMN_IDS = [
@@ -76,6 +81,11 @@ function getAccountTypes(): string[] {
     { id: ACCOUNT_TYPES_TAB_ID, columns: ["type", "managed"] },
   ])[ACCOUNT_TYPES_TAB_ID];
   return [...readManagedAccountTypes_(accountTypesTab)];
+}
+
+// oxlint-disable-next-line no-unused-vars -- Called by the Income spreadsheet menu.
+function showAddIncomeSourceDialog(): void {
+  showDialogOrInitializationRequired_("AddIncomeSource", "Add Income Source", 500, 500);
 }
 
 // oxlint-disable-next-line no-unused-vars -- Called by the spreadsheet menu.
@@ -245,6 +255,224 @@ function createPlaidAccount(data: PlaidAccountCreationInput): PlaidAccountCreati
       message: error instanceof Error ? error.message : "Account creation could not be prepared.",
     };
   }
+}
+
+const PAYCHECK_SETUP_DEFAULTS: Array<[string, string, string, string, boolean, string]> = [
+  ["Pay Period", "", "", "Number", true, "Show"],
+  ["Period Start", "", "", "Date", true, "Show"],
+  ["Period End", "", "", "Date", true, "Show"],
+  ["Pay Date", "", "", "Date", true, "Show"],
+  ["Gross Pay", "Gross Pay", "Income", "Currency", true, "Show"],
+  ["Social Security", "Social Security", "Deduction", "Currency", true, "Show"],
+  ["Medicare", "Medicare", "Deduction", "Currency", true, "Show"],
+  ["Federal Tax", "Federal Tax", "Deduction", "Currency", true, "Show"],
+  ["State Tax", "State Tax", "Deduction", "Currency", true, "Show"],
+  ["City Tax", "City Tax", "Deduction", "Currency", true, "Hide"],
+  ["401(k)", "401(k)", "Deduction", "Currency", true, "Show"],
+  ["Medical", "Medical", "Deduction", "Currency", true, "Show"],
+  ["Dental", "Dental", "Deduction", "Currency", true, "Show"],
+  ["Vision", "Vision", "Deduction", "Currency", true, "Show"],
+  ["HSA", "HSA", "Deduction", "Currency", true, "Show"],
+  ["FSA", "FSA", "Deduction", "Currency", true, "Show"],
+  ["ESPP", "ESPP", "Deduction", "Currency", true, "Hide"],
+  ["Net Pay", "Net Pay", "Deduction", "Currency", true, "Show"],
+];
+
+// oxlint-disable-next-line no-unused-vars -- Called from AddIncomeSource dialog.
+function createIncomeSource(data: IncomeSourceInput): IncomeSourceResult {
+  let name: string;
+  let institution: string;
+  let accountNumber: string;
+  try {
+    if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("Enter valid income source details.");
+    name = requiredText_(data.name, "Account name is required.");
+    institution = requiredText_(data.institution, "Employer name is required.");
+    accountNumber = optionalText_(data.accountNumber, "Account number must be text.");
+  } catch (error) {
+    return { status: "failed", message: error instanceof Error ? error.message : "Enter valid income source details." };
+  }
+  let accountRow = 0;
+  let setupStart = 0;
+  let writeStarted = false;
+  let accountsSheetName = "Accounts";
+  let setupSheetName = "Paycheck Setup";
+  try {
+    const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+    if (!spreadsheet) throw new Error("The active spreadsheet is unavailable.");
+    const resolvedTabs = resolveTabLayout_(spreadsheet, [
+      { id: ACCOUNT_TAB_ID, columns: ACCOUNT_COLUMN_IDS },
+      { id: ACCOUNT_TYPES_TAB_ID, columns: ["type", "class", "managed"] },
+      { id: "paycheck-setup", columns: ["source", "name", "accountId", "lineItem", "category", "type", "value", "required", "visibility", "tags", "note"] },
+      { id: "categories", columns: ["category"] },
+    ]);
+    const accounts = resolvedTabs[ACCOUNT_TAB_ID];
+    const accountTypes = resolvedTabs[ACCOUNT_TYPES_TAB_ID];
+    const setup = resolvedTabs["paycheck-setup"];
+    accountsSheetName = accounts.sheet.getName();
+    setupSheetName = setup.sheet.getName();
+    if (!readAllAccountTypes_(accountTypes).has("Paycheck")) throw new Error("Paycheck account type is unavailable.");
+    const existing = readTabColumns_(accounts, ["type", "institution", "name"]);
+    if (existing.some((row) => row.type === "Paycheck" && row.institution === institution && row.name === name)) {
+      return { status: "failed", message: "A paycheck income source already exists for this employer and account name. Choose a different account name." };
+    }
+    accountRow = nextAvailableRow_(accounts, ["class"]);
+    setupStart = nextSetupBlock_(setup);
+    const id = Utilities.getUuid();
+    const accountValues: Array<[string, string | number]> = [
+      ["name", name], ["accountNumber", accountNumber], ["accountId", id], ["institution", institution],
+      ["source", "Manual"], ["type", "Paycheck"], ["openingBalanceDate", ""], ["openingBalance", ""],
+      ["visibility", "Show"], ["dateAdded", spreadsheetDateSerial_()],
+    ];
+    const setupValues = PAYCHECK_SETUP_DEFAULTS.map(([lineItem, category, type, value, required, visibility]) =>
+      [id, lineItem, category, type, value, required, visibility, "", ""]);
+    const definitionJson = (globalThis as { WORKBOOK_DEFINITION_JSON?: string }).WORKBOOK_DEFINITION_JSON;
+    if (!definitionJson) throw new Error("Workbook setup definitions are unavailable.");
+    const definition = JSON.parse(definitionJson) as WorkbookDefinition;
+    const setupDefinition = definition.tabs.find((tab) => tab.id === "paycheck-setup");
+    const accountDefinition = definition.tabs.find((tab) => tab.id === "accounts");
+    if (!setupDefinition) throw new Error("Paycheck Setup definition is unavailable.");
+    if (!accountDefinition) throw new Error("Accounts definition is unavailable.");
+    const warningDefinitions = ["source", "name", "accountId"].map((id) => {
+      const warning = definition.warnings?.find((item) => item.target.tabId === "paycheck-setup" && item.target.columnId === id);
+      if (!warning) throw new Error(`Paycheck Setup warning definition is missing for ${id}.`);
+      return warning;
+    });
+    const sourceFormula = definition.formulas?.find((item) => item.target?.tabId === "paycheck-setup" && item.target.columnId === "source")?.formula;
+    const nameFormula = definition.formulas?.find((item) => item.target?.tabId === "paycheck-setup" && item.target.columnId === "name")?.formula;
+    if (!sourceFormula || !nameFormula) throw new Error("Paycheck Setup formula definitions are unavailable.");
+    const presentation = { ...definition.presentation, ...setupDefinition.presentation };
+    const setupValidations = Object.fromEntries(["category", "type", "value", "required", "visibility"].map((id) => {
+      const rule = definition.validations?.find((item) => item.target?.tabId === "paycheck-setup" && item.target.columnId === id);
+      if (!rule) throw new Error(`Paycheck Setup validation definition is missing for ${id}.`);
+      return [id, buildIncomeSetupValidation_(rule, definition, resolvedTabs)];
+    }));
+    writeStarted = true;
+    if (accountRow > accounts.sheet.getMaxRows()) accounts.sheet.insertRowsAfter(accounts.sheet.getMaxRows(), accountRow - accounts.sheet.getMaxRows());
+    accounts.sheet.getRange(accountRow, accounts.columns.accountNumber).setNumberFormat("@");
+    accounts.sheet.getRange(accountRow, accounts.columns.accountId).setNumberFormat("@");
+    const dateAddedDefinition = accountDefinition.columns.find((column) => column.id === "dateAdded");
+    if (dateAddedDefinition?.numberFormat) accounts.sheet.getRange(accountRow, accounts.columns.dateAdded).setNumberFormat(dateAddedDefinition.numberFormat);
+    prepareAccountTypeCell_(accounts, accountTypes, accountRow);
+    writeAccountRow_(accounts, accountRow, accountValues);
+    if (setupStart + setupValues.length - 1 > setup.sheet.getMaxRows()) {
+      setup.sheet.insertRowsAfter(setup.sheet.getMaxRows(), setupStart + setupValues.length - 1 - setup.sheet.getMaxRows());
+    }
+    for (let index = 0; index < setupValues.length; index++) {
+      const row = setupStart + index;
+      const sourceCell = setup.sheet.getRange(row, setup.columns.source);
+      const nameCell = setup.sheet.getRange(row, setup.columns.name);
+      if (sourceCell.getFormulaR1C1() === "" && sourceCell.getValue() === "") sourceCell.setFormulaR1C1(sourceFormula);
+      if (nameCell.getFormulaR1C1() === "" && nameCell.getValue() === "") nameCell.setFormulaR1C1(nameFormula);
+    }
+    writeSetupRuns_(setup, setupStart, setupValues);
+    for (const [id, validation] of Object.entries(setupValidations)) setup.sheet.getRange(setupStart, setup.columns[id], setupValues.length, 1).setDataValidation(validation);
+    setup.sheet.getRange(setupStart, setup.columns.accountId, setupValues.length, 1).setNumberFormat("@");
+    for (const column of setupDefinition.columns) {
+      const range = setup.sheet.getRange(setupStart, setup.columns[column.id], setupValues.length, 1);
+      range.setFontFamily(presentation.fontFamily).setFontSize(presentation.fontSize).setFontColor(presentation.textColor);
+      range.setHorizontalAlignment(column.horizontalAlignment ?? "left");
+      if (column.numberFormat) range.setNumberFormat(column.numberFormat);
+    }
+    extendSetupBanding_(setup.sheet, setupStart + setupValues.length - 1, setupDefinition.columns.length, presentation);
+    extendSetupWarnings_(setup.sheet, setupStart + setupValues.length - 1, setup, warningDefinitions);
+    SpreadsheetApp.flush();
+    return { status: "created", message: "Income source added.", id };
+  } catch (error) {
+    if (writeStarted) return { status: "failed", message: `Income source creation failed and may be incomplete. Review ${accountsSheetName} row ${accountRow} and ${setupSheetName} rows ${setupStart}-${setupStart + 17} before submitting again.` };
+    const message = error instanceof Error ? error.message : "Income source could not be prepared.";
+    return { status: "failed", message: `Income source was not created. Neither ${accountsSheetName} nor ${setupSheetName} was changed. ${message}` };
+  }
+}
+
+function extendSetupBanding_(sheet: GoogleAppsScript.Spreadsheet.Sheet, endRow: number, columnCount: number, presentation: WorkbookPresentation): void {
+  const bandings = sheet.getBandings();
+  const existing = bandings[0];
+  const current = existing?.getRange();
+  const startColumn = current?.getColumn() ?? 1;
+  const columns = current?.getNumColumns() ?? columnCount;
+  const end = Math.max(endRow, current?.getLastRow() ?? endRow);
+  const range = sheet.getRange(1, startColumn, end, columns);
+  const banding = existing ? existing.setRange(range) : range.applyRowBanding(SpreadsheetApp.BandingTheme.LIGHT_GREY, true, false);
+  if (!existing) banding.setHeaderRowColor(presentation.headerBackground).setFirstRowColor(presentation.rowColors[0]).setSecondRowColor(presentation.rowColors[1]);
+}
+
+function buildIncomeSetupValidation_(rule: WorkbookValidationDefinition, definition: WorkbookDefinition, tabs: Record<string, ResolvedTabLayoutTab>): GoogleAppsScript.Spreadsheet.DataValidation {
+  const builder = SpreadsheetApp.newDataValidation();
+  if (rule.criteria === "checkbox") builder.requireCheckbox();
+  else if (rule.criteria === "list") builder.requireValueInList((rule.values ?? []) as string[], true);
+  else if (rule.criteria === "openRange") {
+    const [tabId, columnId] = rule.arguments as [string, string];
+    const target = tabs[tabId];
+    if (!target) throw new Error(`Validation source tab is unavailable: ${tabId}.`);
+    const letter = columnNumberToLetters_(target.columns[columnId]);
+    builder.requireValueInRange(target.sheet.getRange(`${letter}2:${letter}`), true);
+  } else throw new Error(`Unsupported Paycheck Setup validation: ${rule.criteria}.`);
+  builder.setAllowInvalid(rule.allowInvalid);
+  if (rule.helpText) builder.setHelpText(rule.helpText);
+  return builder.build();
+}
+
+function extendSetupWarnings_(sheet: GoogleAppsScript.Spreadsheet.Sheet, endRow: number, setup: ResolvedTabLayoutTab, warnings: WorkbookWarningDefinition[]): void {
+  const protections = sheet.getProtections(SpreadsheetApp.ProtectionType.RANGE);
+  for (const id of ["source", "name", "accountId"]) {
+    const warning = warnings.find((item) => item.target.tabId === "paycheck-setup" && item.target.columnId === id)!;
+    const description = `Bootstrap: ${warning.id} — ${warning.description}`;
+    const protection = protections.find((item) => item.getDescription() === description);
+    const current = protection?.getRange();
+    const end = Math.max(endRow, current?.getLastRow() ?? endRow);
+    const range = sheet.getRange(2, setup.columns[id], end - 1, 1);
+    if (protection) protection.setRange(range);
+    else range.protect().setDescription(description).setWarningOnly(true);
+  }
+}
+
+function writeSetupRuns_(tab: ResolvedTabLayoutTab, start: number, rows: Array<Array<string | boolean>>): void {
+  const ids = ["accountId", "lineItem", "category", "type", "value", "required", "visibility", "tags", "note"];
+  const ordered = ids.map((id, index) => ({ id, index, column: tab.columns[id] })).sort((a, b) => a.column - b.column);
+  let run = [ordered[0]];
+  const writeRun = () => {
+    const startColumn = run[0].column;
+    const values = rows.map((row) => run.map(({ index }) => typeof row[index] === "string" ? literalValue_(row[index] as string) : row[index]));
+    tab.sheet.getRange(start, startColumn, rows.length, run.length).setValues(values);
+  };
+  for (const item of ordered.slice(1)) {
+    const previous = run[run.length - 1];
+    if (item.column === previous.column + 1) run.push(item);
+    else { writeRun(); run = [item]; }
+  }
+  writeRun();
+}
+
+function readAllAccountTypes_(tab: ResolvedTabLayoutTab): Set<string> {
+  const count = Math.max(0, tab.sheet.getLastRow() - 1);
+  return new Set(count ? tab.sheet.getRange(2, tab.columns.type, count, 1).getValues().flat().filter((value) => typeof value === "string" && value !== "") as string[] : []);
+}
+
+function nextAvailableRow_(tab: ResolvedTabLayoutTab, ignoredColumns: string[]): number {
+  const lastRow = tab.sheet.getLastRow();
+  const lastColumn = tab.sheet.getLastColumn();
+  let tail = 1;
+  if (lastRow > 1 && lastColumn > 0) {
+    const values = tab.sheet.getRange(2, 1, lastRow - 1, lastColumn).getValues();
+    const formulas = tab.sheet.getRange(2, 1, lastRow - 1, lastColumn).getFormulas();
+    const ignored = new Set(ignoredColumns.map((id) => tab.columns[id] - 1));
+    for (let row = 0; row < values.length; row++) {
+      if (values[row].some((value, col) => !ignored.has(col) && value !== "" && value !== null) || formulas[row].some((formula, col) => !ignored.has(col) && formula !== "")) tail = row + 2;
+    }
+  }
+  return Math.max(2, tail + 1);
+}
+
+function nextSetupBlock_(tab: ResolvedTabLayoutTab): number {
+  const lastRow = tab.sheet.getLastRow();
+  let tail = 1;
+  if (lastRow > 1) {
+    const accountIds = tab.sheet.getRange(2, tab.columns.accountId, lastRow - 1, 1).getValues();
+    for (let row = 0; row < accountIds.length; row++) {
+      if (accountIds[row][0] !== "" && accountIds[row][0] !== null) tail = row + 2;
+    }
+  }
+  return Math.max(2, tail + 1);
 }
 
 function validateManualAccountInput_(data: ManualAccountInput): AccountInput {
