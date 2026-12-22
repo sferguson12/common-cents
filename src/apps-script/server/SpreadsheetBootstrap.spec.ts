@@ -79,7 +79,10 @@ describe("SpreadsheetBootstrap entry points", () => {
       ["Add Income Source", "showAddIncomeSourceDialog"],
     ]);
     expect(menu.addSubMenu.mock.calls).toEqual([
-      [importsMenu], [reviewMenu], [accountsMenu], [incomeMenu],
+      [importsMenu],
+      [reviewMenu],
+      [accountsMenu],
+      [incomeMenu],
     ]);
     expect(menu.addSeparator).toHaveBeenCalledTimes(2);
   });

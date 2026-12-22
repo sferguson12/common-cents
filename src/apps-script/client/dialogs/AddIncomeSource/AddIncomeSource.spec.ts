@@ -62,7 +62,7 @@ describe("AddIncomeSource dialog", () => {
       },
     };
     vi.stubGlobal("document", {
-      getElementById: (id: string) => (id === "incomeSourceForm" ? form : elements[id] ?? null),
+      getElementById: (id: string) => (id === "incomeSourceForm" ? form : (elements[id] ?? null)),
     });
     vi.stubGlobal("google", { script: { host: { close }, run: runner } });
 
@@ -100,7 +100,10 @@ describe("AddIncomeSource dialog", () => {
 
   it("retains values and allows correction after a failed result", () => {
     submit();
-    calls[0].success?.({ status: "failed", message: "Creation may be incomplete; review both sheets." });
+    calls[0].success?.({
+      status: "failed",
+      message: "Creation may be incomplete; review both sheets.",
+    });
 
     expect(elements.status.textContent).toBe("Creation may be incomplete; review both sheets.");
     expect(elements.status.className).toBe("error");

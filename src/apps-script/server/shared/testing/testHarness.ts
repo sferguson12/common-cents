@@ -87,17 +87,45 @@ export class FakeRange {
   getFormula(): string {
     return this.sheet.formulas[this.row - 1]?.[this.column - 1] ?? "";
   }
-  getFormulaR1C1(): string { return this.getFormula(); }
+  getFormulaR1C1(): string {
+    return this.getFormula();
+  }
 
-  getColumn(): number { return this.column; }
-  getNumColumns(): number { return this.columns; }
-  getLastRow(): number { return this.row + this.rows - 1; }
-  setFontFamily(value: string): FakeRange { this.sheet.formatCalls.push(`font:${this.row}:${this.column}:${value}`); return this; }
-  setFontSize(value: number): FakeRange { this.sheet.formatCalls.push(`size:${this.row}:${this.column}:${value}`); return this; }
-  setFontColor(value: string): FakeRange { this.sheet.formatCalls.push(`color:${this.row}:${this.column}:${value}`); return this; }
-  setHorizontalAlignment(value: string): FakeRange { this.sheet.formatCalls.push(`align:${this.row}:${this.column}:${value}`); return this; }
-  protect(): FakeProtection { const protection = new FakeProtection(this); this.sheet.protections.push(protection); return protection; }
-  applyRowBanding(_theme: unknown, _header: boolean, _footer: boolean): FakeBanding { const banding = new FakeBanding(this); this.sheet.bandings.push(banding); return banding; }
+  getColumn(): number {
+    return this.column;
+  }
+  getNumColumns(): number {
+    return this.columns;
+  }
+  getLastRow(): number {
+    return this.row + this.rows - 1;
+  }
+  setFontFamily(value: string): FakeRange {
+    this.sheet.formatCalls.push(`font:${this.row}:${this.column}:${value}`);
+    return this;
+  }
+  setFontSize(value: number): FakeRange {
+    this.sheet.formatCalls.push(`size:${this.row}:${this.column}:${value}`);
+    return this;
+  }
+  setFontColor(value: string): FakeRange {
+    this.sheet.formatCalls.push(`color:${this.row}:${this.column}:${value}`);
+    return this;
+  }
+  setHorizontalAlignment(value: string): FakeRange {
+    this.sheet.formatCalls.push(`align:${this.row}:${this.column}:${value}`);
+    return this;
+  }
+  protect(): FakeProtection {
+    const protection = new FakeProtection(this);
+    this.sheet.protections.push(protection);
+    return protection;
+  }
+  applyRowBanding(_theme: unknown, _header: boolean, _footer: boolean): FakeBanding {
+    const banding = new FakeBanding(this);
+    this.sheet.bandings.push(banding);
+    return banding;
+  }
 
   setValues(values: Cell[][]): FakeRange {
     values.forEach((row, rowIndex) =>
@@ -137,10 +165,13 @@ export class FakeRange {
   }
 
   setFormulasR1C1(formulas: string[][]): FakeRange {
-    formulas.forEach((row, rowIndex) => row.forEach((formula, columnIndex) => {
-      this.sheet.formulas[this.row - 1 + rowIndex][this.column - 1 + columnIndex] = formula;
-      this.sheet.values[this.row - 1 + rowIndex][this.column - 1 + columnIndex] = "formula result";
-    }));
+    formulas.forEach((row, rowIndex) =>
+      row.forEach((formula, columnIndex) => {
+        this.sheet.formulas[this.row - 1 + rowIndex][this.column - 1 + columnIndex] = formula;
+        this.sheet.values[this.row - 1 + rowIndex][this.column - 1 + columnIndex] =
+          "formula result";
+      }),
+    );
     this.sheet.writeCount += 1;
     return this;
   }
@@ -169,21 +200,47 @@ export class FakeRange {
 class FakeProtection {
   description = "";
   constructor(private range: FakeRange) {}
-  getDescription(): string { return this.description; }
-  getRange(): FakeRange { return this.range; }
-  setRange(range: FakeRange): FakeProtection { this.range = range; return this; }
-  setDescription(description: string): FakeProtection { this.description = description; return this; }
-  setWarningOnly(_value: boolean): FakeProtection { return this; }
+  getDescription(): string {
+    return this.description;
+  }
+  getRange(): FakeRange {
+    return this.range;
+  }
+  setRange(range: FakeRange): FakeProtection {
+    this.range = range;
+    return this;
+  }
+  setDescription(description: string): FakeProtection {
+    this.description = description;
+    return this;
+  }
+  setWarningOnly(_value: boolean): FakeProtection {
+    return this;
+  }
 }
 
 class FakeBanding {
   colorWrites = 0;
   constructor(private range: FakeRange) {}
-  getRange(): FakeRange { return this.range; }
-  setRange(range: FakeRange): FakeBanding { this.range = range; return this; }
-  setHeaderRowColor(_value: string): FakeBanding { this.colorWrites += 1; return this; }
-  setFirstRowColor(_value: string): FakeBanding { this.colorWrites += 1; return this; }
-  setSecondRowColor(_value: string): FakeBanding { this.colorWrites += 1; return this; }
+  getRange(): FakeRange {
+    return this.range;
+  }
+  setRange(range: FakeRange): FakeBanding {
+    this.range = range;
+    return this;
+  }
+  setHeaderRowColor(_value: string): FakeBanding {
+    this.colorWrites += 1;
+    return this;
+  }
+  setFirstRowColor(_value: string): FakeBanding {
+    this.colorWrites += 1;
+    return this;
+  }
+  setSecondRowColor(_value: string): FakeBanding {
+    this.colorWrites += 1;
+    return this;
+  }
 }
 
 export class FakeSheet {
@@ -257,8 +314,12 @@ export class FakeSheet {
   getRange(row: number, column: number, rows = 1, columns = 1): FakeRange {
     return new FakeRange(this, row, column, rows, columns);
   }
-  getProtections(_type: unknown): FakeProtection[] { return this.protections; }
-  getBandings(): FakeBanding[] { return this.bandings; }
+  getProtections(_type: unknown): FakeProtection[] {
+    return this.protections;
+  }
+  getBandings(): FakeBanding[] {
+    return this.bandings;
+  }
 }
 
 export type CreateAccount = (data: Record<string, unknown>) => {
@@ -266,9 +327,11 @@ export type CreateAccount = (data: Record<string, unknown>) => {
   message: string;
   id?: string;
 };
-export type CreateIncomeSource = (data: { name: string; institution: string; accountNumber: string }) =>
-  | { status: "created"; message: string; id: string }
-  | { status: "failed"; message: string };
+export type CreateIncomeSource = (data: {
+  name: string;
+  institution: string;
+  accountNumber: string;
+}) => { status: "created"; message: string; id: string } | { status: "failed"; message: string };
 
 export type CreatePlaidAccount = (data: {
   name: string;
@@ -308,7 +371,19 @@ export function makeAccountCreationEnvironment(dependencies: {
   const categories = new FakeSheet("Categories", 10, 4);
   const accountTypes = new FakeSheet("Account Types", 7, 3);
   const layout = new FakeSheet("Tab Layout", 40, 7);
-  paycheckSetup.values[0] = ["Source", "Name", "Account ID", "Line Item", "Category", "Type", "Value", "Required", "Visibility", "Tags", "Note"];
+  paycheckSetup.values[0] = [
+    "Source",
+    "Name",
+    "Account ID",
+    "Line Item",
+    "Category",
+    "Type",
+    "Value",
+    "Required",
+    "Visibility",
+    "Tags",
+    "Note",
+  ];
   categories.values[0] = ["Category", "Type", "Description", "Visibility"];
   accounts.values[0] = physicalOrder
     .map((id) => accountColumns.find((column) => column.id === id)!.header)
@@ -366,30 +441,113 @@ export function makeAccountCreationEnvironment(dependencies: {
           : "'Account Types'!C2:C",
     ];
   });
-  const setupIds = ["source", "name", "accountId", "lineItem", "category", "type", "value", "required", "visibility", "tags", "note"];
+  const setupIds = [
+    "source",
+    "name",
+    "accountId",
+    "lineItem",
+    "category",
+    "type",
+    "value",
+    "required",
+    "visibility",
+    "tags",
+    "note",
+  ];
   setupIds.forEach((id, index) => {
-    layout.values[accountColumns.length + accountTypeColumns.length + index + 1] = ["paycheck-setup", "Paycheck Setup", id, id, index + 1, "", ""];
+    layout.values[accountColumns.length + accountTypeColumns.length + index + 1] = [
+      "paycheck-setup",
+      "Paycheck Setup",
+      id,
+      id,
+      index + 1,
+      "",
+      "",
+    ];
   });
-  layout.values[accountColumns.length + accountTypeColumns.length + setupIds.length + 1] = ["categories", "Categories", "category", "Category", 1, "A", "'Categories'!A2:A"];
+  layout.values[accountColumns.length + accountTypeColumns.length + setupIds.length + 1] = [
+    "categories",
+    "Categories",
+    "category",
+    "Category",
+    1,
+    "A",
+    "'Categories'!A2:A",
+  ];
 
   const sourceDirectory = new URL("../../", import.meta.url);
   const context = createContext({
     Date,
     WORKBOOK_DEFINITION_JSON: JSON.stringify({
-      presentation: { fontFamily: "Overpass", fontSize: 10, textColor: "#1F2937", headerBackground: "#164E63", rowColors: ["#FFFFFF", "#F1F5F9"], bandedRows: true },
-      tabs: [{ id: "paycheck-setup", columns: setupIds.map((id) => ({ id, horizontalAlignment: id === "required" ? "center" : "left", ...(id === "accountId" ? { numberFormat: "@" } : {}) })) }, { id: "accounts", columns: [{ id: "dateAdded", numberFormat: "m/d/yyyy" }] }],
+      presentation: {
+        fontFamily: "Overpass",
+        fontSize: 10,
+        textColor: "#1F2937",
+        headerBackground: "#164E63",
+        rowColors: ["#FFFFFF", "#F1F5F9"],
+        bandedRows: true,
+      },
+      tabs: [
+        {
+          id: "paycheck-setup",
+          columns: setupIds.map((id) => ({
+            id,
+            horizontalAlignment: id === "required" ? "center" : "left",
+            ...(id === "accountId" ? { numberFormat: "@" } : {}),
+          })),
+        },
+        { id: "accounts", columns: [{ id: "dateAdded", numberFormat: "m/d/yyyy" }] },
+      ],
       formulas: [
-        { id: "paycheck-setup-source", target: { tabId: "paycheck-setup", columnId: "source" }, formula: '=IF(INDEX(COLUMN_REF("paycheck-setup","accountId"),ROW()-1)="","",XLOOKUP(INDEX(COLUMN_REF("paycheck-setup","accountId"),ROW()-1),COLUMN_REF("accounts","accountId"),COLUMN_REF("accounts","institution")))' },
-        { id: "paycheck-setup-name", target: { tabId: "paycheck-setup", columnId: "name" }, formula: '=IF(INDEX(COLUMN_REF("paycheck-setup","accountId"),ROW()-1)="","",XLOOKUP(INDEX(COLUMN_REF("paycheck-setup","accountId"),ROW()-1),COLUMN_REF("accounts","accountId"),COLUMN_REF("accounts","name")))' },
+        {
+          id: "paycheck-setup-source",
+          target: { tabId: "paycheck-setup", columnId: "source" },
+          formula:
+            '=IF(INDEX(COLUMN_REF("paycheck-setup","accountId"),ROW()-1)="","",XLOOKUP(INDEX(COLUMN_REF("paycheck-setup","accountId"),ROW()-1),COLUMN_REF("accounts","accountId"),COLUMN_REF("accounts","institution")))',
+        },
+        {
+          id: "paycheck-setup-name",
+          target: { tabId: "paycheck-setup", columnId: "name" },
+          formula:
+            '=IF(INDEX(COLUMN_REF("paycheck-setup","accountId"),ROW()-1)="","",XLOOKUP(INDEX(COLUMN_REF("paycheck-setup","accountId"),ROW()-1),COLUMN_REF("accounts","accountId"),COLUMN_REF("accounts","name")))',
+        },
       ],
       validations: [
-        { target: { tabId: "paycheck-setup", columnId: "category" }, criteria: "openRange", arguments: ["categories", "category"], allowInvalid: true },
-        { target: { tabId: "paycheck-setup", columnId: "type" }, criteria: "list", values: ["Income", "Deduction"], allowInvalid: false },
-        { target: { tabId: "paycheck-setup", columnId: "value" }, criteria: "list", values: ["Number", "Date", "Currency"], allowInvalid: false },
-        { target: { tabId: "paycheck-setup", columnId: "required" }, criteria: "checkbox", allowInvalid: false },
-        { target: { tabId: "paycheck-setup", columnId: "visibility" }, criteria: "list", values: ["Show", "Hide"], allowInvalid: false },
+        {
+          target: { tabId: "paycheck-setup", columnId: "category" },
+          criteria: "openRange",
+          arguments: ["categories", "category"],
+          allowInvalid: true,
+        },
+        {
+          target: { tabId: "paycheck-setup", columnId: "type" },
+          criteria: "list",
+          values: ["Income", "Deduction"],
+          allowInvalid: false,
+        },
+        {
+          target: { tabId: "paycheck-setup", columnId: "value" },
+          criteria: "list",
+          values: ["Number", "Date", "Currency"],
+          allowInvalid: false,
+        },
+        {
+          target: { tabId: "paycheck-setup", columnId: "required" },
+          criteria: "checkbox",
+          allowInvalid: false,
+        },
+        {
+          target: { tabId: "paycheck-setup", columnId: "visibility" },
+          criteria: "list",
+          values: ["Show", "Hide"],
+          allowInvalid: false,
+        },
       ],
-      warnings: ["source", "name", "accountId"].map((id) => ({ id: `paycheck-setup-${id}-warning`, target: { tabId: "paycheck-setup", columnId: id }, description: `Common Cents managed paycheck ${id} values` })),
+      warnings: ["source", "name", "accountId"].map((id) => ({
+        id: `paycheck-setup-${id}-warning`,
+        target: { tabId: "paycheck-setup", columnId: id },
+        description: `Common Cents managed paycheck ${id} values`,
+      })),
     }),
     Utilities: { getUuid: dependencies.uuid, formatDate: dependencies.formatDate },
     SpreadsheetApp: {
@@ -403,9 +561,9 @@ export function makeAccountCreationEnvironment(dependencies: {
                 ? paycheckSetup
                 : name === "Categories"
                   ? categories
-              : name === "Tab Layout"
-                ? layout
-                : null,
+                  : name === "Tab Layout"
+                    ? layout
+                    : null,
         getSpreadsheetTimeZone: () => "America/New_York",
       }),
       flush: dependencies.flush,
