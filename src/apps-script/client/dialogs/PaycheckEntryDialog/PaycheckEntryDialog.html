@@ -1,0 +1,29 @@
+<!doctype html>
+<html>
+  <head>
+    <base target="_top" />
+    <!-- SHARED_FONT_LINKS -->
+    <!-- PAYCHECK_ENTRY_DIALOG_STYLES -->
+  </head>
+  <body class="paycheck-entry-dialog">
+    <form id="paycheckForm">
+      <div class="field source-field">
+        <label for="account">Income Source</label
+        ><select id="account" required disabled>
+          <option value="">Loading…</option>
+        </select>
+      </div>
+      <div id="netPayRow" class="paycheck-row net-pay-row" hidden>
+        <label for="netPay">Net Pay</label><input id="netPay" type="text" disabled />
+      </div>
+      <div id="calculationStatus" class="calculation-status" role="status" aria-live="polite"></div>
+      <div id="fields" class="paycheck-fields"></div>
+      <div class="actions">
+        <span id="status" role="status" aria-live="polite"></span>
+        <button type="button" id="cancelButton">Cancel</button>
+        <button type="submit" id="submitButton" class="primary" disabled>Submit</button>
+      </div>
+    </form>
+    <!-- PAYCHECK_ENTRY_DIALOG_SCRIPT -->
+  </body>
+</html>

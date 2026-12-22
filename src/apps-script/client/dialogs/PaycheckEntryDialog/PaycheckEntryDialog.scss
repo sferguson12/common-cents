@@ -1,0 +1,104 @@
+@use "shared" as *;
+
+.paycheck-entry-dialog {
+  height: 100%;
+  padding: 1rem;
+
+  form {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    gap: 0.75rem;
+  }
+
+  .source-field {
+    flex: 0 0 auto;
+  }
+
+  .paycheck-fields {
+    overflow-y: auto;
+    flex: 1;
+  }
+
+  .paycheck-row {
+    display: grid;
+    grid-template-columns: minmax(9rem, 1fr) minmax(12rem, 1fr);
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.45rem 0.6rem;
+
+    &[hidden] {
+      display: none;
+    }
+
+    &:nth-child(even) {
+      background: $color-subtle-surface;
+    }
+
+    label {
+      font-weight: 600;
+    }
+
+    input {
+      width: 100%;
+      min-width: 0;
+      padding: 8px;
+      border: 1px solid $color-border;
+      border-radius: 4px;
+    }
+
+    input[type="date"],
+    input[type="number"],
+    .currency {
+      text-align: right;
+    }
+  }
+
+  .net-pay-row {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: $color-surface;
+  }
+
+  .income {
+    color: $color-income-amount;
+  }
+
+  .deduction {
+    color: $color-deduction-amount;
+  }
+
+  #netPay {
+    color: $color-text;
+  }
+
+  .field-error {
+    grid-column: 2;
+    color: $color-error;
+  }
+
+  .calculation-status {
+    min-height: 1em;
+    color: $color-error;
+  }
+
+  .actions {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+  }
+
+  #status {
+    flex: 1;
+    color: $color-muted-text;
+
+    &.error {
+      color: $color-error;
+    }
+
+    &.success {
+      color: $color-success;
+    }
+  }
+}

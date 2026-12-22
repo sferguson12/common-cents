@@ -114,7 +114,7 @@ type WorkbookFormulaDefinition = {
   target: WorkbookTarget;
   formula: string;
   notation: "A1" | "R1C1";
-  coverage: "cell" | "seedRows" | "allocatedDataRows";
+  coverage: "cell" | "seedRows" | "allocatedDataRows" | "arrayFormula";
 };
 type WorkbookValidationDefinition = {
   id: string;

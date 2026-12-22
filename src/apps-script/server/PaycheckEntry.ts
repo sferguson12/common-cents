@@ -38,6 +38,11 @@ type PreparedPaycheck = {
   rows: TransactionRow[];
 };
 
+// oxlint-disable-next-line no-unused-vars -- Called by the Income spreadsheet menu.
+function showPaycheckEntryDialog(): void {
+  showDialogOrInitializationRequired_("PaycheckEntryDialog", "Enter Paycheck", 650, 700);
+}
+
 // oxlint-disable-next-line no-unused-vars -- Called from the paycheck dialog.
 function getPaycheckEntryOptions(): { accounts: Array<{ id: string; label: string }> } {
   const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();

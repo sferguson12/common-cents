@@ -542,7 +542,7 @@
           "enum": ["A1", "R1C1"]
         },
         "coverage": {
-          "enum": ["cell", "seedRows", "allocatedDataRows"]
+          "enum": ["cell", "seedRows", "allocatedDataRows", "arrayFormula"]
         }
       }
     },

@@ -217,6 +217,25 @@ describe("PaycheckEntry", () => {
     expect(transactions.values[1][column("transferId")]).toBe("");
   });
 
+  it("does not add a transaction row for a blank optional deduction", () => {
+    const { context, transactions } = setup();
+    const result = (context.createPaycheck as (input: unknown) => unknown)({
+      accountId: "pay-1",
+      values: [
+        { setupRow: 2, value: "2026-11-29" },
+        { setupRow: 3, value: "$1,000.00" },
+      ],
+    });
+
+    expect(result).toEqual({ status: "created", message: "Paycheck added.", inserted: 2 });
+    const column = (id: string) => transactions.values[0].indexOf(id);
+    expect(transactions.values.slice(1).map((row) => row[column("description")])).toEqual([
+      "Employer - Gross Pay",
+      "Employer - Net Pay",
+    ]);
+    expect(transactions.values.slice(1).map((row) => row[column("amount")])).toEqual([1000, -1000]);
+  });
+
   it("reads Paycheck Setup once for transaction fields and their categories and tags", () => {
     const { context, paycheckSetup } = setup();
     const result = (context.createPaycheck as (input: unknown) => unknown)({
@@ -282,6 +301,77 @@ describe("PaycheckEntry", () => {
     expect(parsed.netCents).toBe(8975);
     expect(parsed.values.get(3)).toBe(100);
     expect(parsed.values.get(5)).toBe(-10.25);
+  });
+
+  it("matches the dialog's exact-cent, zero, safe-limit, and rejected currency cases", () => {
+    const { context } = setup();
+    const parseCurrency = context.parsePaycheckCurrency_ as (
+      input: string,
+      row: { type: "Income" | "Deduction"; lineItem: string },
+    ) => number;
+    const parseValues = context.parsePaycheckValues_ as (
+      entries: Array<{ setupRow: number; value: string }>,
+      shown: Array<{
+        setupRow: number;
+        lineItem: string;
+        type: "" | "Income" | "Deduction";
+        valueType: "Date" | "Currency";
+        required: boolean;
+      }>,
+      roles: {
+        payDate: (typeof shown)[number];
+        grossPay: (typeof shown)[number];
+        netPay: (typeof shown)[number];
+      },
+    ) => { netCents: number };
+    expect(parseCurrency(".30", { type: "Income", lineItem: "Gross Pay" })).toBe(30);
+    expect(parseCurrency("-0.10", { type: "Deduction", lineItem: "Tax" })).toBe(10);
+    expect(() => parseCurrency("1,00.999", { type: "Income", lineItem: "Gross Pay" })).toThrow();
+    const shown = [
+      {
+        setupRow: 2,
+        lineItem: "Pay Date",
+        type: "" as const,
+        valueType: "Date" as const,
+        required: true,
+      },
+      {
+        setupRow: 3,
+        lineItem: "Gross Pay",
+        type: "Income" as const,
+        valueType: "Currency" as const,
+        required: true,
+      },
+      {
+        setupRow: 4,
+        lineItem: "Net Pay",
+        type: "Deduction" as const,
+        valueType: "Currency" as const,
+        required: false,
+      },
+      {
+        setupRow: 5,
+        lineItem: "Tax",
+        type: "Deduction" as const,
+        valueType: "Currency" as const,
+        required: false,
+      },
+    ];
+    const roles = { payDate: shown[0], grossPay: shown[1], netPay: shown[2] };
+    const parseTotal = (gross: string, tax: string) =>
+      parseValues(
+        [
+          { setupRow: 2, value: "2026-12-22" },
+          { setupRow: 3, value: gross },
+          { setupRow: 5, value: tax },
+        ],
+        shown,
+        roles,
+      ).netCents;
+    expect(parseTotal(".30", ".10")).toBe(20);
+    expect(parseTotal("0.10", "0.10")).toBe(0);
+    expect(parseTotal("90071992547409.91", "0")).toBe(Number.MAX_SAFE_INTEGER);
+    expect(() => parseTotal("0.30", "0.31")).toThrow("Deductions exceed income");
   });
 
   it("includes the paycheck setup line item in currency parser errors", () => {

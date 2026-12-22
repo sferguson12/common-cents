@@ -503,13 +503,17 @@ export function makeAccountCreationEnvironment(dependencies: {
           id: "paycheck-setup-source",
           target: { tabId: "paycheck-setup", columnId: "source" },
           formula:
-            '=IF(INDEX(COLUMN_REF("paycheck-setup","accountId"),ROW()-1)="","",XLOOKUP(INDEX(COLUMN_REF("paycheck-setup","accountId"),ROW()-1),COLUMN_REF("accounts","accountId"),COLUMN_REF("accounts","institution")))',
+            '=ARRAYFORMULA(IF(COLUMN_REF("paycheck-setup","accountId")="","",XLOOKUP(COLUMN_REF("paycheck-setup","accountId"),COLUMN_REF("accounts","accountId"),COLUMN_REF("accounts","institution"))))',
+          notation: "A1",
+          coverage: "arrayFormula",
         },
         {
           id: "paycheck-setup-name",
           target: { tabId: "paycheck-setup", columnId: "name" },
           formula:
-            '=IF(INDEX(COLUMN_REF("paycheck-setup","accountId"),ROW()-1)="","",XLOOKUP(INDEX(COLUMN_REF("paycheck-setup","accountId"),ROW()-1),COLUMN_REF("accounts","accountId"),COLUMN_REF("accounts","name")))',
+            '=ARRAYFORMULA(IF(COLUMN_REF("paycheck-setup","accountId")="","",XLOOKUP(COLUMN_REF("paycheck-setup","accountId"),COLUMN_REF("accounts","accountId"),COLUMN_REF("accounts","name"))))',
+          notation: "A1",
+          coverage: "arrayFormula",
         },
       ],
       validations: [

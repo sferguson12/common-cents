@@ -19,7 +19,7 @@ const installFormulas = serverGlobals.installFormulas_ as (
       };
       formula: string;
       notation: "A1" | "R1C1";
-      coverage: "cell" | "seedRows" | "allocatedDataRows";
+      coverage: "cell" | "seedRows" | "allocatedDataRows" | "arrayFormula";
     }>;
   },
   plan: {
@@ -116,5 +116,56 @@ describe("bootstrap Formulas operation", () => {
     expect(sheet.getRange).toHaveBeenCalledWith(2, 2, 1000, 1);
     expect(setFormulasR1C1).toHaveBeenCalledWith([[rowFormula], [rowFormula], [rowFormula]]);
     expect(setFormulaR1C1).not.toHaveBeenCalled();
+  });
+
+  it("installs one array formula at the top of a configured column", () => {
+    const setFormula = vi.fn();
+    const firstCell = { setFormula };
+    const target = {
+      getNumRows: () => 1000,
+      getCell: vi.fn(() => firstCell),
+      setFormulas: vi.fn(),
+      setFormulasR1C1: vi.fn(),
+    };
+    const sheet = {
+      getMaxRows: () => 1001,
+      getLastColumn: () => 2,
+      getRange: vi.fn((row: number) =>
+        row === 1 ? { getValues: () => [["Source", "Name"]] } : target,
+      ),
+    };
+    const layout = { getLastRow: () => 1 };
+    const arrayFormula = '=ARRAYFORMULA(IF(COLUMN_REF("paycheck-setup","accountId")="","",1))';
+
+    installFormulas(
+      {
+        tabs: [
+          { id: "tab-layout", columns: [] },
+          { id: "paycheck-setup", columns: [{ id: "source", header: "Source" }] },
+        ],
+        formulas: [
+          {
+            id: "paycheck-setup-source",
+            target: {
+              tabId: "paycheck-setup",
+              columnId: "source",
+              rows: "allocatedDataRows",
+            },
+            formula: arrayFormula,
+            notation: "A1",
+            coverage: "arrayFormula",
+          },
+        ],
+      },
+      {
+        createdTabs: ["paycheck-setup"],
+        addedColumns: {},
+        sheets: { "tab-layout": layout, "paycheck-setup": sheet },
+      },
+    );
+
+    expect(target.getCell).toHaveBeenCalledWith(1, 1);
+    expect(setFormula).toHaveBeenCalledWith(arrayFormula);
+    expect(target.setFormulas).not.toHaveBeenCalled();
   });
 });

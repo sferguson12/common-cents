@@ -113,10 +113,7 @@ describe("manual Account creation", () => {
     ).toBe(true);
     expect(flush).toHaveBeenCalledOnce();
     expect(paycheckSetup.bandings[0].getRange().getLastRow()).toBe(19);
-    expect(paycheckSetup.protections).toHaveLength(3);
-    expect(
-      paycheckSetup.protections.every((protection) => protection.getRange().getLastRow() === 19),
-    ).toBe(true);
+    expect(paycheckSetup.protections).toHaveLength(0);
     expect(paycheckSetup.formatCalls).toContain("font:2:1:Overpass");
     expect(paycheckSetup.formatCalls).toContain("align:2:8:center");
     expect(paycheckSetup.formatCalls).toContain("number:2:3:@");
@@ -229,7 +226,7 @@ describe("manual Account creation", () => {
     expect(paycheckSetup.values[1][1]).toBe("Owner Name Label");
   });
 
-  it("extends existing banding and warning ranges without replacing their colors or validations", () => {
+  it("extends banding without extending warning ranges or replacing validations", () => {
     paycheckSetup.values[44][2] = "existing-account-id";
     paycheckSetup.values[44][10] = "Owner note";
     const banding = paycheckSetup.getRange(1, 1, 52, 12).applyRowBanding("LIGHT_GREY", true, false);
@@ -256,7 +253,7 @@ describe("manual Account creation", () => {
     expect(banding.colorWrites).toBe(colorsBefore);
     expect(paycheckSetup.protections).toHaveLength(3);
     expect(
-      paycheckSetup.protections.every((protection) => protection.getRange().getLastRow() === 63),
+      paycheckSetup.protections.every((protection) => protection.getRange().getLastRow() === 51),
     ).toBe(true);
     expect(paycheckSetup.validationWrites.slice(0, validationsBefore)).toEqual(["2:5:50:1"]);
   });
