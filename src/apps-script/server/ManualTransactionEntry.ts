@@ -33,29 +33,7 @@ type ManualTransactionAccount = {
   accountNumber: string;
   institution: string;
 };
-type ManualTransactionRow = {
-  date: Date;
-  description: string;
-  note: string;
-  category: string;
-  amount: number;
-  tags: string;
-  account: string;
-  accountNumber: string;
-  accountId: string;
-  transactionId: string;
-  source: string;
-  sourceTransactionId: string;
-  institution: string;
-  month: Date;
-  week: Date;
-  checkNumber: string;
-  fullDescription: string;
-  statementDate: string;
-  transferId: string;
-  dateAdded: Date;
-  metadata: string;
-};
+type ManualTransactionRow = TransactionRow;
 
 // oxlint-disable-next-line no-unused-vars -- Called by the spreadsheet menu.
 function showManualTransactionDialog(): void {
@@ -177,9 +155,9 @@ function createManualTransaction(data: ManualTransactionInput): ManualTransactio
       transactionDate,
       dateAdded,
     );
-    const insertionRow = findManualTransactionInsertionRow_(tabs.transactions, transactionDate);
+    const insertionRow = findTransactionInsertionRow_(tabs.transactions, transactionDate);
     insertTransactionRows_(tabs.transactions, insertionRow, rows.length);
-    writeManualTransactionRows_(tabs.transactions, insertionRow, rows);
+    writeTransactionRows_(tabs.transactions, insertionRow, rows);
     return {
       status: "created",
       message: rows.length === 2 ? "Transfer added." : "Transaction added.",
@@ -247,155 +225,57 @@ function createManualTransactionRows_(
   dateAdded: Date,
 ): ManualTransactionRow[] {
   const amount = parseManualTransactionAmount_(input.amount);
-  const timezone = SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone();
-  const [year, monthNumber, day] = Utilities.formatDate(transactionDate, timezone, "yyyy-MM-dd")
-    .split("-")
-    .map(Number);
-  const calendarDate = new Date(Date.UTC(year, monthNumber - 1, day));
-  const month = Utilities.parseDate(
-    `${year}-${String(monthNumber).padStart(2, "0")}-01`,
-    timezone,
-    "yyyy-MM-dd",
-  );
-  calendarDate.setUTCDate(day - calendarDate.getUTCDay());
-  const week = Utilities.parseDate(
-    `${calendarDate.getUTCFullYear()}-${String(calendarDate.getUTCMonth() + 1).padStart(2, "0")}-${String(calendarDate.getUTCDate()).padStart(2, "0")}`,
-    timezone,
-    "yyyy-MM-dd",
-  );
-  const shared = {
-    date: transactionDate,
-    description: input.description,
-    note: input.note,
-    tags: input.tags,
-    dateAdded,
-    fullDescription: input.description,
-    statementDate: "",
-    metadata: input.flaggedForMatching ? JSON.stringify({ flaggedForMatching: true }) : "",
-    source: "Manual",
-    sourceTransactionId: "",
-  };
+  const metadata = input.flaggedForMatching ? JSON.stringify({ flaggedForMatching: true }) : "";
+  const row = (
+    rowAccount: ManualTransactionAccount,
+    category: string,
+    signedAmount: number,
+    checkNumber: string,
+    transferId: string,
+    transactionId: string,
+  ) =>
+    createTransactionRow_({
+      date: transactionDate,
+      dateAdded,
+      description: input.description,
+      note: input.note,
+      category,
+      amount: signedAmount,
+      tags: input.tags,
+      account: rowAccount,
+      checkNumber,
+      metadata,
+      transferId,
+      sourceTransactionId: "",
+      transactionId,
+    });
   if (input.type === "Transfer") {
     if (!destinationAccount) throw new Error("Select a destination account.");
     const incomingTransactionId = Utilities.getUuid();
     const outgoingTransactionId = Utilities.getUuid();
     const transferId = Utilities.getUuid();
     return [
-      {
-        ...shared,
-        category: input.destinationCategory,
+      row(
+        destinationAccount,
+        input.destinationCategory,
         amount,
-        account: destinationAccount.name,
-        accountNumber: destinationAccount.accountNumber,
-        accountId: destinationAccount.id,
-        institution: destinationAccount.institution,
-        transactionId: incomingTransactionId,
+        "",
         transferId,
-        month,
-        week,
-        checkNumber: "",
-      },
-      {
-        ...shared,
-        category: input.category,
-        amount: -amount,
-        account: account.name,
-        accountNumber: account.accountNumber,
-        accountId: account.id,
-        institution: account.institution,
-        transactionId: outgoingTransactionId,
-        transferId,
-        month,
-        week,
-        checkNumber: input.checkNumber,
-      },
+        incomingTransactionId,
+      ),
+      row(account, input.category, -amount, input.checkNumber, transferId, outgoingTransactionId),
     ];
   }
   return [
-    {
-      ...shared,
-      category: input.category,
-      amount: input.type === "Withdrawal" ? -amount : amount,
-      account: account.name,
-      accountNumber: account.accountNumber,
-      accountId: account.id,
-      institution: account.institution,
-      transactionId: Utilities.getUuid(),
-      transferId: "",
-      month,
-      week,
-      checkNumber: input.checkNumber,
-    },
+    row(
+      account,
+      input.category,
+      input.type === "Withdrawal" ? -amount : amount,
+      input.checkNumber,
+      "",
+      Utilities.getUuid(),
+    ),
   ];
-}
-
-function findManualTransactionInsertionRow_(
-  tab: ResolvedTabLayoutTab,
-  transactionDate: Date,
-): number {
-  const lastUsedRow = Math.max(1, tab.sheet.getLastRow());
-  const dateColumn = tab.columns.date;
-  let insertionRow: number | null = null;
-  const chunkSize = 25;
-  for (let firstRow = 2; firstRow <= lastUsedRow && insertionRow === null; firstRow += chunkSize) {
-    const dateChunkSize = Math.min(chunkSize, lastUsedRow - firstRow + 1);
-    const dateRows = tab.sheet.getRange(firstRow, dateColumn, dateChunkSize, 1).getValues();
-    for (let index = 0; index < dateRows.length; index += 1) {
-      const existingDate = manualTransactionCellDate_(dateRows[index][0]);
-      if (existingDate === null) continue;
-      const row = firstRow + index;
-      if (existingDate.getTime() <= transactionDate.getTime()) {
-        insertionRow = row;
-        break;
-      }
-    }
-  }
-  const targetRow = insertionRow ?? Math.max(2, lastUsedRow + 1);
-  return targetRow;
-}
-
-function manualTransactionCellDate_(value: string | number | Date): Date | null {
-  if (value instanceof Date) {
-    return value;
-  }
-  const timezone = SpreadsheetApp.getActiveSpreadsheet().getSpreadsheetTimeZone();
-  if (isNonEmptyString_(value)) {
-    try {
-      return Utilities.parseDate(value, timezone, "yyyy-MM-dd");
-    } catch {
-      return null;
-    }
-  }
-  return null;
-}
-
-function writeManualTransactionRows_(
-  tab: ResolvedTabLayoutTab,
-  firstRow: number,
-  rows: ManualTransactionRow[],
-): void {
-  const rowValues = rows.map((row) => {
-    const values: Record<string, string | number | Date> = {};
-    for (const [id, value] of Object.entries(row)) {
-      const column = tab.columns[id];
-      if (column === undefined) continue;
-      values[String(column)] = typeof value === "string" ? literalValue_(value) : value;
-    }
-    return values;
-  });
-  const mappedColumns = [...new Set(rowValues.flatMap((row) => Object.keys(row).map(Number)))].sort(
-    (left, right) => left - right,
-  );
-  const groups: number[][] = [];
-  for (const column of mappedColumns) {
-    const previous = groups[groups.length - 1];
-    if (previous && previous[previous.length - 1] + 1 === column) previous.push(column);
-    else groups.push([column]);
-  }
-  for (const group of groups) {
-    const matrix = rowValues.map((row) => group.map((column) => row[String(column)] ?? ""));
-    tab.sheet.getRange(firstRow, group[0], rows.length, group.length).setValues(matrix);
-  }
 }
 
 function findManualTransactionAccount_(
