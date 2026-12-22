@@ -264,6 +264,7 @@ function makeEnvironment(transactionDataRows = 5): {
       "shared/TextValidation.ts",
       "shared/SpreadsheetValues.ts",
       "shared/TabLayout.ts",
+      "shared/ManualTransactionRows.ts",
       "shared/TransactionRows.ts",
       "ManualTransactionEntry.ts",
     ],
