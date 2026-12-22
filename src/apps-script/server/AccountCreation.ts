@@ -257,25 +257,160 @@ function createPlaidAccount(data: PlaidAccountCreationInput): PlaidAccountCreati
   }
 }
 
-const PAYCHECK_SETUP_DEFAULTS: Array<[string, string, string, string, boolean, string]> = [
-  ["Pay Period", "", "", "Number", true, "Show"],
-  ["Period Start", "", "", "Date", true, "Show"],
-  ["Period End", "", "", "Date", true, "Show"],
-  ["Pay Date", "", "", "Date", true, "Show"],
-  ["Gross Pay", "Gross Pay", "Income", "Currency", true, "Show"],
-  ["Social Security", "Social Security", "Deduction", "Currency", true, "Show"],
-  ["Medicare", "Medicare", "Deduction", "Currency", true, "Show"],
-  ["Federal Tax", "Federal Tax", "Deduction", "Currency", true, "Show"],
-  ["State Tax", "State Tax", "Deduction", "Currency", true, "Show"],
-  ["City Tax", "City Tax", "Deduction", "Currency", true, "Hide"],
-  ["Retirement", "Retirement", "Deduction", "Currency", true, "Show"],
-  ["Medical", "Medical", "Deduction", "Currency", true, "Show"],
-  ["Dental", "Dental", "Deduction", "Currency", true, "Show"],
-  ["Vision", "Vision", "Deduction", "Currency", true, "Show"],
-  ["HSA", "HSA", "Deduction", "Currency", true, "Show"],
-  ["FSA", "FSA", "Deduction", "Currency", true, "Show"],
-  ["ESPP", "ESPP", "Deduction", "Currency", true, "Hide"],
-  ["Net Pay", "Net Pay", "Deduction", "Currency", true, "Show"],
+type PaycheckSetupDefault = {
+  lineItem: string;
+  category: string;
+  type: "" | "Income" | "Deduction";
+  value: "Number" | "Date" | "Currency";
+  required: boolean;
+  visibility: "Show" | "Hide";
+};
+
+const PAYCHECK_SETUP_DEFAULTS: PaycheckSetupDefault[] = [
+  {
+    lineItem: "Pay Period",
+    category: "",
+    type: "",
+    value: "Number",
+    required: true,
+    visibility: "Show",
+  },
+  {
+    lineItem: "Period Start",
+    category: "",
+    type: "",
+    value: "Date",
+    required: true,
+    visibility: "Show",
+  },
+  {
+    lineItem: "Period End",
+    category: "",
+    type: "",
+    value: "Date",
+    required: true,
+    visibility: "Show",
+  },
+  {
+    lineItem: "Pay Date",
+    category: "",
+    type: "",
+    value: "Date",
+    required: true,
+    visibility: "Show",
+  },
+  {
+    lineItem: "Gross Pay",
+    category: "Gross Pay",
+    type: "Income",
+    value: "Currency",
+    required: true,
+    visibility: "Show",
+  },
+  {
+    lineItem: "Social Security",
+    category: "Social Security",
+    type: "Deduction",
+    value: "Currency",
+    required: true,
+    visibility: "Show",
+  },
+  {
+    lineItem: "Medicare",
+    category: "Medicare",
+    type: "Deduction",
+    value: "Currency",
+    required: true,
+    visibility: "Show",
+  },
+  {
+    lineItem: "Federal Tax",
+    category: "Federal Tax",
+    type: "Deduction",
+    value: "Currency",
+    required: true,
+    visibility: "Show",
+  },
+  {
+    lineItem: "State Tax",
+    category: "State Tax",
+    type: "Deduction",
+    value: "Currency",
+    required: true,
+    visibility: "Show",
+  },
+  {
+    lineItem: "City Tax",
+    category: "City Tax",
+    type: "Deduction",
+    value: "Currency",
+    required: true,
+    visibility: "Hide",
+  },
+  {
+    lineItem: "Retirement",
+    category: "Retirement",
+    type: "Deduction",
+    value: "Currency",
+    required: true,
+    visibility: "Show",
+  },
+  {
+    lineItem: "Medical",
+    category: "Medical",
+    type: "Deduction",
+    value: "Currency",
+    required: true,
+    visibility: "Show",
+  },
+  {
+    lineItem: "Dental",
+    category: "Dental",
+    type: "Deduction",
+    value: "Currency",
+    required: true,
+    visibility: "Show",
+  },
+  {
+    lineItem: "Vision",
+    category: "Vision",
+    type: "Deduction",
+    value: "Currency",
+    required: true,
+    visibility: "Show",
+  },
+  {
+    lineItem: "HSA",
+    category: "HSA",
+    type: "Deduction",
+    value: "Currency",
+    required: true,
+    visibility: "Show",
+  },
+  {
+    lineItem: "FSA",
+    category: "FSA",
+    type: "Deduction",
+    value: "Currency",
+    required: true,
+    visibility: "Show",
+  },
+  {
+    lineItem: "ESPP",
+    category: "ESPP",
+    type: "Deduction",
+    value: "Currency",
+    required: true,
+    visibility: "Hide",
+  },
+  {
+    lineItem: "Net Pay",
+    category: "Net Pay",
+    type: "Deduction",
+    value: "Currency",
+    required: true,
+    visibility: "Show",
+  },
 ];
 
 // oxlint-disable-next-line no-unused-vars -- Called from AddIncomeSource dialog.
@@ -359,7 +494,7 @@ function createIncomeSource(data: IncomeSourceInput): IncomeSourceResult {
       ["dateAdded", spreadsheetDateSerial_()],
     ];
     const setupValues = PAYCHECK_SETUP_DEFAULTS.map(
-      ([lineItem, category, type, value, required, visibility]) => [
+      ({ lineItem, category, type, value, required, visibility }) => [
         id,
         lineItem,
         category,
