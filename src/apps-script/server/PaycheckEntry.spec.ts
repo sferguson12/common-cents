@@ -4,6 +4,7 @@ import { createAppsScriptContext } from "./shared/testing/testHarness";
 type Value = string | number | boolean | Date;
 type Sheet = {
   values: Value[][];
+  readCount: number;
   getName: () => string;
   getLastRow: () => number;
   getLastColumn: () => number;
@@ -25,17 +26,23 @@ type Sheet = {
 
 function makeSheet(name: string, initial: Value[][]): Sheet {
   const values = initial;
+  let readCount = 0;
   const sheet: Sheet = {
     values,
+    get readCount() {
+      return readCount;
+    },
     getName: () => name,
     getLastRow: () => values.length,
     getLastColumn: () => Math.max(0, ...values.map((row) => row.length)),
     getRange(row, column, rows = 1, columns = 1) {
       return {
-        getValues: () =>
-          Array.from({ length: rows }, (_, r) =>
+        getValues: () => {
+          readCount += 1;
+          return Array.from({ length: rows }, (_, r) =>
             Array.from({ length: columns }, (_, c) => values[row - 1 + r]?.[column - 1 + c] ?? ""),
-          ),
+          );
+        },
         setValues: (matrix) =>
           matrix.forEach((line, r) =>
             line.forEach((value, c) => {
@@ -208,6 +215,21 @@ describe("PaycheckEntry", () => {
     );
     expect(transactions.values[1][column("accountNumber")]).toBe("001");
     expect(transactions.values[1][column("transferId")]).toBe("");
+  });
+
+  it("reads Paycheck Setup once for transaction fields and their categories and tags", () => {
+    const { context, paycheckSetup } = setup();
+    const result = (context.createPaycheck as (input: unknown) => unknown)({
+      accountId: "pay-1",
+      values: [
+        { setupRow: 2, value: "2026-11-29" },
+        { setupRow: 3, value: "1000" },
+        { setupRow: 5, value: "100" },
+      ],
+    });
+
+    expect(result).toMatchObject({ status: "created" });
+    expect(paycheckSetup.readCount).toBe(1);
   });
 
   it("rejects a negative remainder before inserting rows", () => {

@@ -59,7 +59,16 @@ function getPaycheckSetup(accountId: string): PaycheckSetupField[] {
     },
     {
       id: "paycheck-setup",
-      columns: ["accountId", "lineItem", "type", "value", "required", "visibility"],
+      columns: [
+        "accountId",
+        "lineItem",
+        "type",
+        "value",
+        "required",
+        "visibility",
+        "category",
+        "tags",
+      ],
     },
   ]);
   findPaycheckAccount_(tabs.accounts, accountId);
@@ -214,11 +223,7 @@ function createPaycheck(input: PaycheckEntryInput): PaycheckEntryResult {
     const netCents = cents;
     const monetaryRows = shown.filter((row) => row.valueType === "Currency");
     for (const row of monetaryRows) {
-      if (
-        !String(
-          setupTab.sheet.getRange(row.setupRow, setupTab.columns.category).getValues()[0][0] ?? "",
-        ).trim()
-      ) {
+      if (!row.category.trim()) {
         if (row.setupRow === netField.setupRow || parsed.has(row.setupRow))
           throw new Error(`Choose a category for ${row.lineItem} in Paycheck Setup.`);
       }
@@ -250,12 +255,6 @@ function createPaycheck(input: PaycheckEntryInput): PaycheckEntryResult {
           (row.setupRow === netField.setupRow || parsed.has(row.setupRow)),
       )
       .map((row) => {
-        const category = String(
-          setupTab.sheet.getRange(row.setupRow, setupTab.columns.category).getValues()[0][0] ?? "",
-        );
-        const tags = String(
-          setupTab.sheet.getRange(row.setupRow, setupTab.columns.tags).getValues()[0][0] ?? "",
-        );
         const amount =
           row.setupRow === netField.setupRow
             ? netCents === 0
@@ -267,9 +266,9 @@ function createPaycheck(input: PaycheckEntryInput): PaycheckEntryResult {
           dateAdded,
           description: `${account.institution} - ${row.lineItem}`,
           note: "",
-          category,
+          category: row.category,
           amount,
-          tags,
+          tags: row.tags,
           account,
           checkNumber: "",
           transferId: "",
@@ -331,7 +330,7 @@ function findPaycheckAccount_(tab: ResolvedTabLayoutTab, id: string): PaycheckAc
 function readPaycheckSetup_(
   tab: ResolvedTabLayoutTab,
   id: string,
-): Array<PaycheckSetupField & { visibility: string }> {
+): Array<PaycheckSetupField & { visibility: string; category: string; tags: string }> {
   const lastRow = tab.sheet.getLastRow();
   if (lastRow < 2) return [];
   const values = tab.sheet.getRange(2, 1, lastRow - 1, tab.sheet.getLastColumn()).getValues();
@@ -354,6 +353,8 @@ function readPaycheckSetup_(
         valueType: valueType as PaycheckSetupField["valueType"],
         required: cell("required") === true,
         visibility: String(cell("visibility") ?? ""),
+        category: String(cell("category") ?? ""),
+        tags: String(cell("tags") ?? ""),
       },
     ];
   });
