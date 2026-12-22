@@ -18,6 +18,25 @@ type PaycheckAccount = {
   institution: string;
   accountNumber: string;
 };
+type PaycheckSetupRow = PaycheckSetupField & {
+  visibility: string;
+  category: string;
+  tags: string;
+};
+type PaycheckRoles = {
+  payDate: PaycheckSetupField;
+  grossPay: PaycheckSetupField;
+  netPay: PaycheckSetupField;
+};
+type ParsedPaycheckValues = {
+  values: Map<number, string | number>;
+  netCents: number;
+};
+type PreparedPaycheck = {
+  transactionTab: ResolvedTabLayoutTab;
+  transactionDate: Date;
+  rows: TransactionRow[];
+};
 
 // oxlint-disable-next-line no-unused-vars -- Called from the paycheck dialog.
 function getPaycheckEntryOptions(): { accounts: Array<{ id: string; label: string }> } {
@@ -91,205 +110,21 @@ function createPaycheck(input: PaycheckEntryInput): PaycheckEntryResult {
   let sheetName = "Transactions";
   let rowRange = "";
   try {
-    if (
-      !input ||
-      typeof input.accountId !== "string" ||
-      !input.accountId.trim() ||
-      !Array.isArray(input.values)
-    ) {
-      throw new Error("Select an available paycheck account and enter its configured fields.");
-    }
-    if (
-      input.values.some(
-        (entry) =>
-          !entry ||
-          !Number.isInteger(entry.setupRow) ||
-          entry.setupRow < 2 ||
-          typeof entry.value !== "string",
-      )
-    ) {
-      throw new Error("Paycheck fields are invalid. Review the entered values.");
-    }
-    const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
-    const tabs = resolveTabLayout_(spreadsheet, [
-      {
-        id: "accounts",
-        columns: ["accountId", "name", "institution", "accountNumber", "type", "visibility"],
-      },
-      {
-        id: "paycheck-setup",
-        columns: [
-          "accountId",
-          "lineItem",
-          "type",
-          "value",
-          "required",
-          "visibility",
-          "category",
-          "tags",
-        ],
-      },
-      {
-        id: "transactions",
-        columns: [
-          "date",
-          "description",
-          "note",
-          "category",
-          "amount",
-          "tags",
-          "account",
-          "accountNumber",
-          "accountId",
-          "transactionId",
-          "source",
-          "sourceTransactionId",
-          "institution",
-          "month",
-          "week",
-          "checkNumber",
-          "fullDescription",
-          "statementDate",
-          "transferId",
-          "dateAdded",
-          "metadata",
-        ],
-      },
-    ]);
-    const account = findPaycheckAccount_(tabs.accounts, input.accountId);
-    const setupTab = tabs["paycheck-setup"];
-    const setup = readPaycheckSetup_(setupTab, input.accountId);
-    const shown = setup.filter((row) => row.visibility === "Show");
-    const {
-      payDate: payDateField,
-      grossPay: grossField,
-      netPay: netField,
-    } = validatePaycheckSetup_(shown);
-    const submitted = new Map<number, string>();
-    for (const entry of input.values) {
-      if (submitted.has(entry.setupRow))
-        throw new Error("A paycheck field was submitted more than once.");
-      const row = shown.find((candidate) => candidate.setupRow === entry.setupRow);
-      if (
-        !row ||
-        row.setupRow === netField.setupRow ||
-        (row.valueType === "Currency" && row.lineItem === "Net Pay")
-      )
-        throw new Error("A submitted paycheck field is not editable.");
-      submitted.set(entry.setupRow, entry.value.trim());
-    }
-    const parsed = new Map<number, string | number>();
-    let cents = 0;
-    for (const row of shown) {
-      if (row.setupRow === netField.setupRow) continue;
-      const value = submitted.get(row.setupRow) ?? "";
-      if (!value) {
-        if (row.required) throw new Error(`${row.lineItem} is required.`);
-        continue;
-      }
-      if (row.valueType === "Currency") {
-        const amount = parsePaycheckCurrency_(value, row.type);
-        const signed = row.type === "Deduction" ? -amount : amount;
-        cents += signed;
-        if (!Number.isSafeInteger(cents))
-          throw new Error(`${row.lineItem} is outside the supported amount range.`);
-        parsed.set(row.setupRow, signed / 100);
-      } else if (row.valueType === "Number") {
-        if (!/^[+-]?(?:(?:\d+\.?\d*)|(?:\.\d+))(?:[eE][+-]?\d+)?$/.test(value)) {
-          throw new Error(`${row.lineItem} must be a decimal number.`);
-        }
-        const number = Number(value);
-        if (!Number.isFinite(number)) throw new Error(`${row.lineItem} must be a number.`);
-        if (row.lineItem === "Pay Period" && (!Number.isInteger(number) || number <= 0))
-          throw new Error("Pay Period must be a positive whole number.");
-        parsed.set(row.setupRow, number);
-      } else {
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(value))
-          throw new Error(`${row.lineItem} must be a date in YYYY-MM-DD format.`);
-        const [year, month, day] = value.split("-").map(Number);
-        const check = new Date(Date.UTC(year, month - 1, day));
-        if (
-          check.getUTCFullYear() !== year ||
-          check.getUTCMonth() !== month - 1 ||
-          check.getUTCDate() !== day
-        )
-          throw new Error(`${row.lineItem} must be a real calendar date.`);
-        parsed.set(row.setupRow, value);
-      }
-    }
-    if (!parsed.has(payDateField.setupRow)) throw new Error("Pay Date is required.");
-    if (!parsed.has(grossField.setupRow)) throw new Error("Gross Pay is required.");
-    if (cents < 0) throw new Error("Deductions exceed income. Check the paycheck amounts.");
-    const netCents = cents;
-    const monetaryRows = shown.filter((row) => row.valueType === "Currency");
-    for (const row of monetaryRows) {
-      if (!row.category.trim()) {
-        if (row.setupRow === netField.setupRow || parsed.has(row.setupRow))
-          throw new Error(`Choose a category for ${row.lineItem} in Paycheck Setup.`);
-      }
-    }
-    const timezone = spreadsheet.getSpreadsheetTimeZone();
-    const payDateText = String(parsed.get(payDateField.setupRow));
-    const transactionDate = Utilities.parseDate(payDateText, timezone, "yyyy-MM-dd");
-    const dateAdded = Utilities.parseDate(
-      Utilities.formatDate(new Date(), timezone, "yyyy-MM-dd"),
-      timezone,
-      "yyyy-MM-dd",
-    );
-    const contextFields = shown
-      .filter(
-        (row) =>
-          row.valueType !== "Currency" &&
-          row.setupRow !== payDateField.setupRow &&
-          parsed.has(row.setupRow),
-      )
-      .map((row) => ({
-        lineItem: row.lineItem,
-        valueType: row.valueType,
-        value: parsed.get(row.setupRow),
-      }));
-    const rows = shown
-      .filter(
-        (row) =>
-          row.valueType === "Currency" &&
-          (row.setupRow === netField.setupRow || parsed.has(row.setupRow)),
-      )
-      .map((row) => {
-        const amount =
-          row.setupRow === netField.setupRow
-            ? netCents === 0
-              ? 0
-              : -netCents / 100
-            : Number(parsed.get(row.setupRow));
-        return createTransactionRow_({
-          date: transactionDate,
-          dateAdded,
-          description: `${account.institution} - ${row.lineItem}`,
-          note: "",
-          category: row.category,
-          amount,
-          tags: row.tags,
-          account,
-          checkNumber: "",
-          transferId: "",
-          sourceTransactionId: "",
-          transactionId: Utilities.getUuid(),
-          metadata:
-            row.setupRow === grossField.setupRow
-              ? JSON.stringify({ paycheck: { fields: contextFields } })
-              : "",
-        });
-      });
-    const transactionTab = tabs.transactions;
+    const prepared = preparePaycheck_(input);
+    const transactionTab = prepared.transactionTab;
     sheetName = transactionTab.sheet.getName();
-    const insertionRow = findTransactionInsertionRow_(transactionTab, transactionDate);
-    rowRange = `${insertionRow}:${insertionRow + rows.length - 1}`;
-    const preparedWrites = prepareTransactionRows_(transactionTab, rows);
+    const insertionRow = findTransactionInsertionRow_(transactionTab, prepared.transactionDate);
+    rowRange = `${insertionRow}:${insertionRow + prepared.rows.length - 1}`;
+    const preparedWrites = prepareTransactionRows_(transactionTab, prepared.rows);
     writeStarted = true;
-    insertTransactionRows_(transactionTab, insertionRow, rows.length);
+    insertTransactionRows_(transactionTab, insertionRow, prepared.rows.length);
     writePreparedTransactionRows_(transactionTab, insertionRow, preparedWrites);
     SpreadsheetApp.flush();
-    return { status: "created", message: "Paycheck added.", inserted: rows.length };
+    return {
+      status: "created",
+      message: "Paycheck added.",
+      inserted: prepared.rows.length,
+    };
   } catch (error) {
     const message = error instanceof Error ? error.message : "Paycheck could not be added.";
     return {
@@ -299,6 +134,229 @@ function createPaycheck(input: PaycheckEntryInput): PaycheckEntryResult {
         : message,
     };
   }
+}
+
+function preparePaycheck_(input: PaycheckEntryInput): PreparedPaycheck {
+  validatePaycheckInput_(input);
+  const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+  const tabs = resolveTabLayout_(spreadsheet, [
+    {
+      id: "accounts",
+      columns: ["accountId", "name", "institution", "accountNumber", "type", "visibility"],
+    },
+    {
+      id: "paycheck-setup",
+      columns: [
+        "accountId",
+        "lineItem",
+        "type",
+        "value",
+        "required",
+        "visibility",
+        "category",
+        "tags",
+      ],
+    },
+    {
+      id: "transactions",
+      columns: [
+        "date",
+        "description",
+        "note",
+        "category",
+        "amount",
+        "tags",
+        "account",
+        "accountNumber",
+        "accountId",
+        "transactionId",
+        "source",
+        "sourceTransactionId",
+        "institution",
+        "month",
+        "week",
+        "checkNumber",
+        "fullDescription",
+        "statementDate",
+        "transferId",
+        "dateAdded",
+        "metadata",
+      ],
+    },
+  ]);
+  const account = findPaycheckAccount_(tabs.accounts, input.accountId);
+  const setup = readPaycheckSetup_(tabs["paycheck-setup"], input.accountId);
+  const shown = setup.filter((row) => row.visibility === "Show");
+  const roles = validatePaycheckSetup_(shown);
+  const parsed = parsePaycheckValues_(input.values, shown, roles);
+  const timezone = spreadsheet.getSpreadsheetTimeZone();
+  const transactionDate = Utilities.parseDate(
+    String(parsed.values.get(roles.payDate.setupRow)),
+    timezone,
+    "yyyy-MM-dd",
+  );
+  const dateAdded = Utilities.parseDate(
+    Utilities.formatDate(new Date(), timezone, "yyyy-MM-dd"),
+    timezone,
+    "yyyy-MM-dd",
+  );
+  return {
+    transactionTab: tabs.transactions,
+    transactionDate,
+    rows: buildPaycheckTransactionRows_(account, shown, roles, parsed, transactionDate, dateAdded),
+  };
+}
+
+function validatePaycheckInput_(input: PaycheckEntryInput): void {
+  if (
+    !input ||
+    typeof input.accountId !== "string" ||
+    !input.accountId.trim() ||
+    !Array.isArray(input.values)
+  ) {
+    throw new Error("Select an available paycheck account and enter its configured fields.");
+  }
+  if (
+    input.values.some(
+      (entry) =>
+        !entry ||
+        !Number.isInteger(entry.setupRow) ||
+        entry.setupRow < 2 ||
+        typeof entry.value !== "string",
+    )
+  ) {
+    throw new Error("Paycheck fields are invalid. Review the entered values.");
+  }
+}
+
+function parsePaycheckValues_(
+  entries: PaycheckEntryInput["values"],
+  shown: PaycheckSetupField[],
+  roles: PaycheckRoles,
+): ParsedPaycheckValues {
+  const submitted = new Map<number, string>();
+  for (const entry of entries) {
+    if (submitted.has(entry.setupRow))
+      throw new Error("A paycheck field was submitted more than once.");
+    const row = shown.find((candidate) => candidate.setupRow === entry.setupRow);
+    if (!row || row.setupRow === roles.netPay.setupRow)
+      throw new Error("A submitted paycheck field is not editable.");
+    submitted.set(entry.setupRow, entry.value.trim());
+  }
+
+  const values = new Map<number, string | number>();
+  let netCents = 0;
+  for (const row of shown) {
+    if (row.setupRow === roles.netPay.setupRow) continue;
+    const value = submitted.get(row.setupRow) ?? "";
+    if (!value) {
+      if (row.required) throw new Error(`${row.lineItem} is required.`);
+      continue;
+    }
+    if (row.valueType === "Currency") {
+      const amount = parsePaycheckCurrency_(value, row.type);
+      const signed = row.type === "Deduction" ? -amount : amount;
+      netCents += signed;
+      if (!Number.isSafeInteger(netCents))
+        throw new Error(`${row.lineItem} is outside the supported amount range.`);
+      values.set(row.setupRow, signed / 100);
+    } else if (row.valueType === "Number") {
+      values.set(row.setupRow, parsePaycheckNumber_(value, row.lineItem));
+    } else {
+      values.set(row.setupRow, parsePaycheckDate_(value, row.lineItem));
+    }
+  }
+  if (!values.has(roles.payDate.setupRow)) throw new Error("Pay Date is required.");
+  if (!values.has(roles.grossPay.setupRow)) throw new Error("Gross Pay is required.");
+  if (netCents < 0) throw new Error("Deductions exceed income. Check the paycheck amounts.");
+  return { values, netCents };
+}
+
+function parsePaycheckNumber_(value: string, lineItem: string): number {
+  if (!/^[+-]?(?:(?:\d+\.?\d*)|(?:\.\d+))(?:[eE][+-]?\d+)?$/.test(value)) {
+    throw new Error(`${lineItem} must be a decimal number.`);
+  }
+  const number = Number(value);
+  if (!Number.isFinite(number)) throw new Error(`${lineItem} must be a number.`);
+  if (lineItem === "Pay Period" && (!Number.isInteger(number) || number <= 0))
+    throw new Error("Pay Period must be a positive whole number.");
+  return number;
+}
+
+function parsePaycheckDate_(value: string, lineItem: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value))
+    throw new Error(`${lineItem} must be a date in YYYY-MM-DD format.`);
+  const [year, month, day] = value.split("-").map(Number);
+  const check = new Date(Date.UTC(year, month - 1, day));
+  if (
+    check.getUTCFullYear() !== year ||
+    check.getUTCMonth() !== month - 1 ||
+    check.getUTCDate() !== day
+  )
+    throw new Error(`${lineItem} must be a real calendar date.`);
+  return value;
+}
+
+function buildPaycheckTransactionRows_(
+  account: PaycheckAccount,
+  shown: PaycheckSetupRow[],
+  roles: PaycheckRoles,
+  parsed: ParsedPaycheckValues,
+  transactionDate: Date,
+  dateAdded: Date,
+): TransactionRow[] {
+  for (const row of shown.filter((field) => field.valueType === "Currency")) {
+    if (
+      !row.category.trim() &&
+      (row.setupRow === roles.netPay.setupRow || parsed.values.has(row.setupRow))
+    ) {
+      throw new Error(`Choose a category for ${row.lineItem} in Paycheck Setup.`);
+    }
+  }
+  const contextFields = shown
+    .filter(
+      (row) =>
+        row.valueType !== "Currency" &&
+        row.setupRow !== roles.payDate.setupRow &&
+        parsed.values.has(row.setupRow),
+    )
+    .map((row) => ({
+      lineItem: row.lineItem,
+      valueType: row.valueType,
+      value: parsed.values.get(row.setupRow),
+    }));
+  return shown
+    .filter(
+      (row) =>
+        row.valueType === "Currency" &&
+        (row.setupRow === roles.netPay.setupRow || parsed.values.has(row.setupRow)),
+    )
+    .map((row) => {
+      const amount =
+        row.setupRow === roles.netPay.setupRow
+          ? parsed.netCents === 0
+            ? 0
+            : -parsed.netCents / 100
+          : Number(parsed.values.get(row.setupRow));
+      return createTransactionRow_({
+        date: transactionDate,
+        dateAdded,
+        description: `${account.institution} - ${row.lineItem}`,
+        note: "",
+        category: row.category,
+        amount,
+        tags: row.tags,
+        account,
+        checkNumber: "",
+        transferId: "",
+        sourceTransactionId: "",
+        transactionId: Utilities.getUuid(),
+        metadata:
+          row.setupRow === roles.grossPay.setupRow
+            ? JSON.stringify({ paycheck: { fields: contextFields } })
+            : "",
+      });
+    });
 }
 
 function findPaycheckAccount_(tab: ResolvedTabLayoutTab, id: string): PaycheckAccount {

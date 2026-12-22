@@ -232,6 +232,58 @@ describe("PaycheckEntry", () => {
     expect(paycheckSetup.readCount).toBe(1);
   });
 
+  it("parses submitted fields and computes the take-home cents independently", () => {
+    const { context } = setup();
+    const fields = [
+      { setupRow: 2, lineItem: "Pay Date", type: "", valueType: "Date", required: true },
+      {
+        setupRow: 3,
+        lineItem: "Gross Pay",
+        type: "Income",
+        valueType: "Currency",
+        required: true,
+      },
+      {
+        setupRow: 4,
+        lineItem: "Net Pay",
+        type: "Deduction",
+        valueType: "Currency",
+        required: false,
+      },
+      {
+        setupRow: 5,
+        lineItem: "Tax",
+        type: "Deduction",
+        valueType: "Currency",
+        required: false,
+      },
+    ];
+    const roles = { payDate: fields[0], grossPay: fields[1], netPay: fields[2] };
+    const parse = context.parsePaycheckValues_ as (
+      entries: Array<{ setupRow: number; value: string }>,
+      shown: typeof fields,
+      roles: {
+        payDate: (typeof fields)[number];
+        grossPay: (typeof fields)[number];
+        netPay: (typeof fields)[number];
+      },
+    ) => { values: Map<number, string | number>; netCents: number };
+
+    const parsed = parse(
+      [
+        { setupRow: 2, value: "2026-11-29" },
+        { setupRow: 3, value: "$100.00" },
+        { setupRow: 5, value: "10.25" },
+      ],
+      fields,
+      roles,
+    );
+
+    expect(parsed.netCents).toBe(8975);
+    expect(parsed.values.get(3)).toBe(100);
+    expect(parsed.values.get(5)).toBe(-10.25);
+  });
+
   it("rejects a negative remainder before inserting rows", () => {
     const { context, transactions } = setup();
     const result = (
