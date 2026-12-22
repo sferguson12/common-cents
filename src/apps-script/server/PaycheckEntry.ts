@@ -254,7 +254,7 @@ function parsePaycheckValues_(
       continue;
     }
     if (row.valueType === "Currency") {
-      const amount = parsePaycheckCurrency_(value, row.type);
+      const amount = parsePaycheckCurrency_(value, row);
       const signed = row.type === "Deduction" ? -amount : amount;
       netCents += signed;
       if (!Number.isSafeInteger(netCents))
@@ -462,22 +462,28 @@ function validatePaycheckSetup_(shown: Array<PaycheckSetupField & { visibility: 
   return { payDate, grossPay, netPay };
 }
 
-function parsePaycheckCurrency_(input: string, type: string): number {
+function parsePaycheckCurrency_(
+  input: string,
+  row: Pick<PaycheckSetupField, "type" | "lineItem">,
+): number {
+  const fail = (message: string): never => {
+    throw new Error(`${row.lineItem}: ${message}`);
+  };
   const parenthesized = input.startsWith("(") || input.endsWith(")");
   if (parenthesized && !/^\([^()]+\)$/.test(input)) {
-    throw new Error("Enter a valid currency amount with balanced parentheses.");
+    fail("Enter a valid currency amount with balanced parentheses.");
   }
   const body = parenthesized ? input.slice(1, -1) : input;
   if (parenthesized && body.startsWith("-")) {
-    throw new Error("Do not combine deduction parentheses with a minus sign.");
+    fail("Do not combine deduction parentheses with a minus sign.");
   }
   const negative = parenthesized || body.startsWith("-");
   const raw = body.replace(/^-/, "").replace(/^\$/, "");
   if (!/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$|^\.\d{1,2}$/.test(raw))
-    throw new Error("Enter a valid currency amount with no more than two decimal places.");
-  if (negative && type !== "Deduction") throw new Error("Income amounts cannot be negative.");
+    fail("Enter a valid currency amount with no more than two decimal places.");
+  if (negative && row.type !== "Deduction") fail("Income amounts cannot be negative.");
   const [dollars, fraction = ""] = raw.replace(/,/g, "").split(".");
   const cents = Number(dollars || 0) * 100 + Number(fraction.padEnd(2, "0") || 0);
-  if (!Number.isSafeInteger(cents)) throw new Error("Enter a smaller currency amount.");
+  if (!Number.isSafeInteger(cents)) fail("Enter a smaller currency amount.");
   return cents;
 }

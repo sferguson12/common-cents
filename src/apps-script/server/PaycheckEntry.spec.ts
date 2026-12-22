@@ -284,6 +284,18 @@ describe("PaycheckEntry", () => {
     expect(parsed.values.get(5)).toBe(-10.25);
   });
 
+  it("includes the paycheck setup line item in currency parser errors", () => {
+    const { context } = setup();
+    const parse = context.parsePaycheckCurrency_ as (
+      input: string,
+      row: { type: "Income" | "Deduction"; lineItem: string },
+    ) => number;
+
+    expect(() => parse("1,00.999", { type: "Income", lineItem: "Gross Pay" })).toThrow(
+      "Gross Pay: Enter a valid currency amount with no more than two decimal places.",
+    );
+  });
+
   it("rejects a negative remainder before inserting rows", () => {
     const { context, transactions } = setup();
     const result = (
@@ -335,7 +347,9 @@ describe("PaycheckEntry", () => {
       ],
     });
     expect(result.status).toBe("failed");
-    expect(result.message).toContain("no more than two decimal places");
+    expect(result.message).toContain(
+      "Gross Pay: Enter a valid currency amount with no more than two decimal places.",
+    );
     expect(transactions.values).toHaveLength(1);
   });
 
