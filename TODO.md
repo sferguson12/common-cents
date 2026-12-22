@@ -1,5 +1,5 @@
 Large:
-Paycheck wizard and configuration
+Paycheck wizard and configuration - should we enter net pay and compare to computed value?
 Holdings for investment accounts - create new epic
 Needs an "Intro/README" tab to indicate what to do next for setup
 Feature toggle for GCP if not using Plaid?
