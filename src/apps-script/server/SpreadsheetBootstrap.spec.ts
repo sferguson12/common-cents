@@ -65,7 +65,7 @@ describe("SpreadsheetBootstrap entry points", () => {
       ["Import All Plaid Transactions and Balances", "showPlaidTransactionImportAllDialog"],
     ]);
     expect(reviewMenu.addItem.mock.calls).toEqual([
-      ["Match Transactions…", "showTransactionMatchingDialog"],
+      ["Match Transactions", "showTransactionMatchingDialog"],
       ["Reconcile Account", "showAccountReconciliationDialog"],
     ]);
     expect(accountsMenu.addItem.mock.calls).toEqual([

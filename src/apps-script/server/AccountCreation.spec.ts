@@ -16,17 +16,19 @@ describe("manual Account creation", () => {
   let flush: Mock<() => void>;
   let createAccount: CreateAccount;
   let createPlaidAccount: CreatePlaidAccount;
+  let getAccountTypes: () => string[];
 
   beforeEach(() => {
     vi.restoreAllMocks();
     uuid = vi.fn(() => "new-account-id");
     formatDate = vi.fn(() => "2026-12-06");
     flush = vi.fn();
-    ({ accounts, layout, createAccount, createPlaidAccount } = makeAccountCreationEnvironment({
-      uuid,
-      formatDate,
-      flush,
-    }));
+    ({ accounts, layout, createAccount, createPlaidAccount, getAccountTypes } =
+      makeAccountCreationEnvironment({
+        uuid,
+        formatDate,
+        flush,
+      }));
   });
 
   function createWithOpeningBalance(input: Record<string, unknown>) {
@@ -36,6 +38,34 @@ describe("manual Account creation", () => {
       ...input,
     });
   }
+
+  it("offers only financial types and rejects Paycheck in both account creation operations", () => {
+    expect(getAccountTypes()).not.toContain("Paycheck");
+    expect(getAccountTypes()).toContain("Other");
+
+    const manual = createWithOpeningBalance({
+      name: "Paycheck",
+      accountNumber: "",
+      institution: "Employer",
+      type: "Paycheck",
+      source: "Manual",
+    });
+    const plaid = createPlaidAccount({
+      name: "Paycheck",
+      accountNumber: "",
+      institution: "Employer",
+      type: "Paycheck",
+      openingBalanceDate: "2026-12-01",
+      openingBalance: "0",
+      itemId: "item-1",
+      plaidAccountId: "plaid-account-1",
+      plaidAccountType: "depository",
+    });
+    expect(manual.status).toBe("failed");
+    expect(plaid.status).toBe("failed");
+    expect(accounts.writeCount).toBe(0);
+    expect(flush).not.toHaveBeenCalled();
+  });
 
   it("appends a manual account without reordering existing rows", () => {
     writeAccount(accounts, 2, { name: "Checking", accountId: "checking-id" }, "checking data");

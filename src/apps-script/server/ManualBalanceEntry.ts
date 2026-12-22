@@ -21,7 +21,7 @@ type ManualBalanceEntryAccountOption = {
   name: string;
   accountNumber: string;
   institution: string;
-  class: string;
+  class: "Asset" | "Liability";
   type: string;
 };
 
@@ -78,6 +78,7 @@ function getManualBalanceEntryOptions(): ManualBalanceEntryOptions {
     .filter(
       (row) =>
         row.visibility === "Show" &&
+        (row.class === "Asset" || row.class === "Liability") &&
         (row.source === "Manual" || row.source === "CSV") &&
         manualBalanceEntryText_(row.accountId).trim() !== "" &&
         manualBalanceEntryText_(row.name).trim() !== "",
@@ -93,7 +94,7 @@ function getManualBalanceEntryOptions(): ManualBalanceEntryOptions {
         name,
         accountNumber,
         institution,
-        class: manualBalanceEntryText_(row.class),
+        class: row.class as "Asset" | "Liability",
         type: manualBalanceEntryText_(row.type),
       };
     })

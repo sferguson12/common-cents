@@ -58,6 +58,7 @@ function unmappedAccount(accountId: string, name: string): AccountRow {
     accountId,
     name,
     institution: "Common Cents Bank",
+    class: "Asset",
     source: "",
     sourceConnectionId: "",
     sourceAccountId: "",
@@ -125,6 +126,19 @@ describe("Plaid account mapping Apps Script", () => {
     expect(result.status).toBe("failed");
     expect(setValues).not.toHaveBeenCalled();
     expect(flush).not.toHaveBeenCalled();
+  });
+
+  it("does not offer or map a Payor account", () => {
+    const payor = { ...unmappedAccount("payor-1", "Employer Paycheck"), class: "Payor" };
+    const { context, setValues } = makeContext([payor]);
+    const options = runInContext('getPlaidMappingAccounts("item-1")', context);
+    const result = runInContext(
+      'savePlaidAccountMapping("item-1", "plaid-account-1", "payor-1", "depository")',
+      context,
+    );
+    expect(options.accountChoices).toEqual([]);
+    expect(result).toMatchObject({ status: "failed" });
+    expect(setValues).not.toHaveBeenCalled();
   });
 
   it("preserves a Plaid account already mapped to another Common Cents account", () => {

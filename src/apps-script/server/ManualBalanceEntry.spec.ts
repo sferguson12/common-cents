@@ -160,6 +160,24 @@ const accountRows: AccountRow[] = [
 ];
 
 describe("ManualBalanceEntry", () => {
+  it("omits Payor accounts from balance entry options", () => {
+    const payor: AccountRow = {
+      accountId: "payor-id",
+      name: "Employer Paycheck",
+      accountNumber: "",
+      institution: "Employer",
+      type: "Paycheck",
+      class: "Payor",
+      closedDate: "",
+      source: "Manual",
+      visibility: "Show",
+    };
+    const { context } = makeEnvironment([...accountRows, payor]);
+    const getOptions = context.getManualBalanceEntryOptions as () => AccountOptions;
+    const options = getOptions();
+    expect(options.accounts.some(({ accountId }) => accountId === "payor-id")).toBe(false);
+  });
+
   it("sets the workbook-local date and maximum before showing the dialog", () => {
     const {
       context,

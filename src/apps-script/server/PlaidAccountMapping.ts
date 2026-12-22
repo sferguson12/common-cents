@@ -30,6 +30,7 @@ const PLAID_MAPPING_ACCOUNTS_COLUMNS = [
   "accountId",
   "name",
   "institution",
+  "class",
   "source",
   "sourceConnectionId",
   "sourceAccountId",
@@ -87,7 +88,12 @@ function getPlaidMappingAccounts(itemId: string): PlaidMappingAccountsResult {
     (row) => isNonEmptyString_(row.accountId) && isNonEmptyString_(row.name),
   );
   const accountChoices = registeredAccounts
-    .filter((row) => isBlank_(row.sourceConnectionId) && isBlank_(row.sourceAccountId))
+    .filter(
+      (row) =>
+        (row.class === "Asset" || row.class === "Liability") &&
+        isBlank_(row.sourceConnectionId) &&
+        isBlank_(row.sourceAccountId),
+    )
     .map((row) => ({
       id: row.accountId as string,
       name: row.name as string,
@@ -164,6 +170,9 @@ function savePlaidAccountMapping(
       return { status: "failed", message: "The selected Common Cents account is unavailable." };
     }
     const target = accountRows[targetIndex];
+    if (target.class !== "Asset" && target.class !== "Liability") {
+      return { status: "failed", message: "Only financial accounts can be mapped to Plaid." };
+    }
     if (!isBlank_(target.sourceConnectionId) || !isBlank_(target.sourceAccountId)) {
       return {
         status: "failed",

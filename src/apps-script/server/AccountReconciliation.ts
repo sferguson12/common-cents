@@ -80,7 +80,12 @@ function getReconciliationOptions(): ReconciliationOptions {
   const today = Utilities.formatDate(new Date(), timezone, "yyyy-MM-dd");
   const history = readTabColumns_(tabs["reconciliation-history"], RECONCILIATION_HISTORY_COLUMNS);
   const accounts = readTabColumns_(tabs.accounts, RECONCILIATION_ACCOUNT_COLUMNS)
-    .filter((row) => row.visibility === "Show" && String(row.accountId ?? "").trim() !== "")
+    .filter(
+      (row) =>
+        (row.class === "Asset" || row.class === "Liability") &&
+        row.visibility === "Show" &&
+        String(row.accountId ?? "").trim() !== "",
+    )
     .map((row): ReconciliationAccount => {
       const accountId = String(row.accountId ?? "");
       const name = reconciliationText_(row.name);
@@ -103,7 +108,7 @@ function getReconciliationOptions(): ReconciliationOptions {
         label,
         openingBalanceDate,
         openingBalanceCents,
-        accountClass: row.class === "Liability" ? "Liability" : "Asset",
+        accountClass: row.class as "Asset" | "Liability",
         previousStatement: previous,
       };
     })
@@ -126,6 +131,8 @@ function prepareReconciliation(statement: ReconciliationStatement): PreparedReco
     readTabColumns_(tabs.accounts, RECONCILIATION_ACCOUNT_COLUMNS) as Array<Record<string, unknown>>
   ).find((row) => String(row.accountId ?? "") === input.accountId && row.visibility === "Show");
   if (!account) throw new Error("The selected account could not be found or is hidden.");
+  if (account.class !== "Asset" && account.class !== "Liability")
+    throw new Error("Only financial accounts can be reconciled.");
   const previous = reconciliationPrevious_(
     tabs["reconciliation-history"],
     input.accountId,
@@ -178,7 +185,7 @@ function prepareReconciliation(statement: ReconciliationStatement): PreparedReco
     openingBalanceDate: opening.statementDate,
     openingBalanceCents: opening.closingBalanceCents,
     closingBalanceCents: reconciliationParseCents_(input.closingBalance),
-    accountClass: account.class === "Liability" ? "Liability" : "Asset",
+    accountClass: account.class,
     transactions,
   };
 }
@@ -213,6 +220,8 @@ function confirmReconciliation(data: {
       (row) => String(row.accountId ?? "") === input.accountId && row.visibility === "Show",
     );
     if (!account) throw new Error("The selected account could not be found or is hidden.");
+    if (account.class !== "Asset" && account.class !== "Liability")
+      throw new Error("Only financial accounts can be reconciled.");
     const previous = reconciliationPrevious_(
       tabs["reconciliation-history"],
       input.accountId,

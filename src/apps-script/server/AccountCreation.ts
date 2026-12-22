@@ -73,9 +73,9 @@ function getAccountTypes(): string[] {
   const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
   if (!spreadsheet) throw new Error("The active spreadsheet is unavailable.");
   const accountTypesTab = resolveTabLayout_(spreadsheet, [
-    { id: ACCOUNT_TYPES_TAB_ID, columns: ["type"] },
+    { id: ACCOUNT_TYPES_TAB_ID, columns: ["type", "class"] },
   ])[ACCOUNT_TYPES_TAB_ID];
-  return readAccountTypes_(accountTypesTab);
+  return readAccountTypes_(accountTypesTab, true);
 }
 
 // oxlint-disable-next-line no-unused-vars -- Called by the spreadsheet menu.
@@ -116,7 +116,7 @@ function createManualAccount(data: ManualAccountInput): ManualAccountResult {
     if (!spreadsheet) throw new Error("The active spreadsheet is unavailable.");
     const resolvedTabs = resolveTabLayout_(spreadsheet, [
       { id: ACCOUNT_TAB_ID, columns: ACCOUNT_COLUMN_IDS },
-      { id: ACCOUNT_TYPES_TAB_ID, columns: ["type"] },
+      { id: ACCOUNT_TYPES_TAB_ID, columns: ["type", "class"] },
     ]);
     const resolved = resolvedTabs[ACCOUNT_TAB_ID];
     const accountTypesTab = resolvedTabs[ACCOUNT_TYPES_TAB_ID];
@@ -172,7 +172,7 @@ function createPlaidAccount(data: PlaidAccountCreationInput): PlaidAccountCreati
     if (!spreadsheet) throw new Error("The active spreadsheet is unavailable.");
     const resolvedTabs = resolveTabLayout_(spreadsheet, [
       { id: ACCOUNT_TAB_ID, columns: PLAID_ACCOUNT_COLUMN_IDS },
-      { id: ACCOUNT_TYPES_TAB_ID, columns: ["type"] },
+      { id: ACCOUNT_TYPES_TAB_ID, columns: ["type", "class"] },
     ]);
     const resolved = resolvedTabs[ACCOUNT_TAB_ID];
     const accountTypesTab = resolvedTabs[ACCOUNT_TYPES_TAB_ID];
@@ -293,15 +293,19 @@ function parseOpeningBalance_(value: string): number {
   return amount;
 }
 
-function readAccountTypes_(tab: ResolvedTabLayoutTab): string[] {
-  return readTabColumns_(tab, ["type"]).flatMap((row) => {
+function readAccountTypes_(tab: ResolvedTabLayoutTab, financialOnly = false): string[] {
+  return readTabColumns_(tab, ["type", "class"]).flatMap((row) => {
     const value = row.type;
-    return typeof value === "string" && value.trim() !== "" ? [value] : [];
+    return typeof value === "string" &&
+      value.trim() !== "" &&
+      (!financialOnly || row.class === "Asset" || row.class === "Liability")
+      ? [value]
+      : [];
   });
 }
 
 function validateAccountType_(tab: ResolvedTabLayoutTab, type: string): void {
-  if (!readAccountTypes_(tab).includes(type)) {
+  if (!readAccountTypes_(tab, true).includes(type)) {
     throw new Error(
       "That account type is no longer available. Reopen this dialog and choose an available type.",
     );

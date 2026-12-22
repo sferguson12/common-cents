@@ -287,6 +287,7 @@ export function makeAccountCreationEnvironment(dependencies: {
     ["Savings", "Asset"],
     ["Brokerage", "Asset"],
     ["Other", "Asset"],
+    ["Paycheck", "Payor"],
   ].forEach(([type, accountClass], rowIndex) => {
     accountTypes.values[rowIndex + 1] = [type, accountClass];
   });

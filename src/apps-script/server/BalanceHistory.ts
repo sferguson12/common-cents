@@ -156,6 +156,9 @@ function findBalanceHistoryAccount_(
 }
 
 function validateManualBalanceAccount_(account: BalanceHistoryAccount): void {
+  if (account.class !== "Asset" && account.class !== "Liability") {
+    throw new Error("Select a financial account.");
+  }
   if (account.source !== "Manual" && account.source !== "CSV") {
     throw new Error("Select an account with a Manual or CSV source.");
   }

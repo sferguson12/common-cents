@@ -79,6 +79,45 @@ const account = {
 };
 
 describe("AccountReconciliation", () => {
+  it("excludes Payor accounts from options and rejects direct preparation", () => {
+    const payor = { ...account, accountId: "p1", class: "Payor" };
+    const { context } = load({ accounts: [account, payor], transactions: [], history: [] });
+    const options = (
+      context as { getReconciliationOptions: () => { accounts: Array<{ accountId: string }> } }
+    ).getReconciliationOptions();
+    expect(options.accounts.map(({ accountId }) => accountId)).toEqual(["a1"]);
+    expect(() =>
+      (context as { prepareReconciliation: (statement: object) => unknown }).prepareReconciliation({
+        accountId: "p1",
+        statementDate: "2026-12-10",
+        closingBalance: "100",
+      }),
+    ).toThrow("Only financial accounts can be reconciled.");
+  });
+
+  it("rejects confirmation for a Payor account before writing history or transactions", () => {
+    const payor = { ...account, class: "Payor" };
+    const { context, transactionsTab, transactionDateWrite, historyTab } = load({
+      accounts: [payor],
+      transactions: [],
+      history: [],
+    });
+    const result = (
+      context as { confirmReconciliation: (data: object) => { status: string } }
+    ).confirmReconciliation({
+      statement: {
+        accountId: "a1",
+        statementDate: "2026-12-10",
+        closingBalance: "100",
+      },
+      includedTransactionIds: [],
+    });
+    expect(result.status).toBe("failed");
+    expect(transactionDateWrite).not.toHaveBeenCalled();
+    expect(historyTab.sheet.insertRowsBefore).not.toHaveBeenCalled();
+    expect(historyTab.sheet.insertRowsAfter).not.toHaveBeenCalled();
+    expect(transactionsTab.sheet.getRangeList).not.toHaveBeenCalled();
+  });
   it("prepares only unreconciled account transactions after the opening date through statement close", () => {
     const rows = {
       accounts: [account],

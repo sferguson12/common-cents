@@ -42,7 +42,8 @@
       { "key": "Brokerage", "values": { "type": "Brokerage", "class": "Asset" } },
       { "key": "HELOC", "values": { "type": "HELOC", "class": "Liability" } },
       { "key": "Mortgage", "values": { "type": "Mortgage", "class": "Liability" } },
-      { "key": "Asset", "values": { "type": "Asset", "class": "Asset" } }
+      { "key": "Asset", "values": { "type": "Asset", "class": "Asset" } },
+      { "key": "Paycheck", "values": { "type": "Paycheck", "class": "Payor" } }
     ]
   },
   "validations": [
@@ -54,7 +55,7 @@
         "rows": "allocatedDataRows"
       },
       "criteria": "list",
-      "values": ["Asset", "Liability"],
+      "values": ["Asset", "Liability", "Payor"],
       "allowInvalid": false
     }
   ]

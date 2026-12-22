@@ -246,6 +246,20 @@ function valueAt(sheet: TestSheet, row: number, id: string): Cell {
 }
 
 describe("Balance History", () => {
+  it("rejects manual balance history for Payor accounts before writing", () => {
+    const { accounts, history, record, uuid } = makeEnvironment();
+    accounts.values[1][5] = "Payor";
+    const result = record({
+      kind: "manual",
+      accountId: "account-1",
+      balance: 10,
+      date: "2026-12-01",
+    });
+    expect(result.status).toBe("failed");
+    expect(history.insertBeforeCalls).toEqual([]);
+    expect(uuid).not.toHaveBeenCalled();
+  });
+
   it("inserts a sorted Plaid balance batch while preserving existing adjacent cells", () => {
     const { history, recordBatch } = makeEnvironment();
     history.values[1][14] = "owner data";

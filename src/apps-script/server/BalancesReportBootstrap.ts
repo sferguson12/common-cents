@@ -158,7 +158,7 @@ function balancesAccountCalculationFormula_(
   historyBalances: string,
 ): string {
   return (
-    `=LET(eligible,MAP(${accounts},${visibility},LAMBDA(id,shown,IF(AND(id<>"",shown="Show",COUNTIF(${historyIds},id)>0),1,0))),` +
+    `=LET(eligible,MAP(${accounts},${visibility},${classes},LAMBDA(id,shown,cl,IF(AND(id<>"",shown="Show",OR(cl="Asset",cl="Liability"),COUNTIF(${historyIds},id)>0),1,0))),` +
     `ids,FILTER(VSTACK(${accounts},""),VSTACK(eligible,SUM(eligible)=0)),` +
     `n,MAP(ids,LAMBDA(id,IF(id="","",XLOOKUP(id,${accounts},${names})))),` +
     `c,MAP(ids,LAMBDA(id,IF(id="","",XLOOKUP(id,${accounts},${classes})))),` +
