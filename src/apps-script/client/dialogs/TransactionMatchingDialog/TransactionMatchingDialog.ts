@@ -1,3 +1,5 @@
+export {};
+
 type MatchingPair = {
   manualTransactionId: string;
   counterpartTransactionId: string;
@@ -275,5 +277,3 @@ applyButton.addEventListener("click", () => {
 
 closeButton.addEventListener("click", () => google.script.host.close());
 loadOptions();
-
-export {};
