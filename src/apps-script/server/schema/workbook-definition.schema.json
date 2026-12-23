@@ -510,7 +510,7 @@
           "minLength": 1
         },
         "rows": {
-          "enum": ["header", "setting", "seedRows", "allocatedDataRows"]
+          "enum": ["header", "setting", "seedRows", "allocatedDataRows", "openDataRows"]
         },
         "rowKey": {
           "type": "string",
@@ -518,7 +518,7 @@
         },
         "a1": {
           "type": "string",
-          "pattern": "^[A-Z]+[1-9][0-9]*(:[A-Z]+[1-9][0-9]*)?$"
+          "pattern": "^[A-Z]+[1-9][0-9]*(:[A-Z]+([1-9][0-9]*)?)?$"
         }
       }
     },

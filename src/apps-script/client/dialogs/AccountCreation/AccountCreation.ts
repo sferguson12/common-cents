@@ -49,7 +49,10 @@ function loadAccountTypes(): void {
   showMessage("Loading account types…");
   accountCreationRunner
     .withSuccessHandler<string[]>((types) => {
-      for (const type of types) {
+      const sortedTypes = [...types].sort((left, right) =>
+        left.localeCompare(right, undefined, { sensitivity: "base" }),
+      );
+      for (const type of sortedTypes) {
         const option = document.createElement("option");
         option.value = type;
         option.textContent = type;

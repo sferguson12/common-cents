@@ -108,6 +108,19 @@ describe("AccountCreation dialog", () => {
     ]);
   });
 
+  it("alphabetizes account type options without changing their values", () => {
+    elements.type.options.length = 0;
+    calls[0].success?.(["529", "savings", "Checking", "457", "asset"]);
+
+    expect(elements.type.options.map((option) => [option.value, option.textContent])).toEqual([
+      ["457", "457"],
+      ["529", "529"],
+      ["asset", "asset"],
+      ["Checking", "Checking"],
+      ["savings", "savings"],
+    ]);
+  });
+
   it("submits the free-form account number and resets only after success", () => {
     submit();
 

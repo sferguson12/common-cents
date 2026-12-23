@@ -778,15 +778,7 @@ function prepareAccountTypeCell_(
   accountTypes: ResolvedTabLayoutTab,
   row: number,
 ): void {
-  const catalogColumn = columnNumberToLetters_(accountTypes.columns.type);
-  const validation = SpreadsheetApp.newDataValidation()
-    .requireValueInRange(accountTypes.sheet.getRange(`${catalogColumn}2:${catalogColumn}`), true)
-    .setAllowInvalid(false)
-    .build();
-  accounts.sheet
-    .getRange(row, accounts.columns.type)
-    .setNumberFormat("@")
-    .setDataValidation(validation);
+  accounts.sheet.getRange(row, accounts.columns.type).setNumberFormat("@");
 
   const classCell = accounts.sheet.getRange(row, accounts.columns.class);
   if (classCell.getFormula() === "" && classCell.getValue() === "") {

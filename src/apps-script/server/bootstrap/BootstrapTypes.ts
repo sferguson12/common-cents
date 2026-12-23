@@ -105,7 +105,7 @@ type WorkbookSettingDefinition = {
 type WorkbookTarget = {
   tabId: string;
   columnId?: string;
-  rows?: "header" | "setting" | "seedRows" | "allocatedDataRows";
+  rows?: "header" | "setting" | "seedRows" | "allocatedDataRows" | "openDataRows";
   rowKey?: string;
   a1?: string;
 };

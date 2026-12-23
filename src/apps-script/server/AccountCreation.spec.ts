@@ -500,6 +500,21 @@ describe("manual Account creation", () => {
     expect(flush).toHaveBeenCalledOnce();
   });
 
+  it("leaves Type validation to bootstrap while preserving cell formatting and Class setup", () => {
+    const result = createWithOpeningBalance({
+      name: "Checking",
+      type: "Checking",
+      source: "Manual",
+    });
+    const typeColumn = physicalOrder.indexOf("type") + 1;
+    const classColumn = physicalOrder.indexOf("class");
+
+    expect(result.status).toBe("created");
+    expect(accounts.validationWrites).toEqual([]);
+    expect(accounts.formatCalls).toContain(`number:2:${typeColumn}:@`);
+    expect(accounts.formulas[1][classColumn]).toContain('COLUMN_REF("accounts","type")');
+  });
+
   it("does not create a second account for an already mapped Plaid account", () => {
     writeAccount(accounts, 2, {
       name: "Existing",

@@ -27,8 +27,17 @@
         "ownership": "input",
         "widthPixels": 100,
         "horizontalAlignment": "center"
+      },
+      {
+        "id": "sortedType",
+        "header": "Sorted",
+        "ownership": "formula",
+        "numberFormat": "@",
+        "widthPixels": 160,
+        "horizontalAlignment": "left"
       }
     ],
+    "hiddenColumns": ["sortedType"],
     "seedRows": [
       { "key": "Checking", "values": { "type": "Checking", "class": "Asset", "managed": true } },
       { "key": "Savings", "values": { "type": "Savings", "class": "Asset", "managed": true } },
@@ -59,13 +68,22 @@
       { "key": "Paycheck", "values": { "type": "Paycheck", "class": "Payor", "managed": false } }
     ]
   },
+  "formulas": [
+    {
+      "id": "account-types-sorted-type",
+      "target": { "tabId": "account-types", "columnId": "sortedType", "rows": "allocatedDataRows" },
+      "formula": "=LET(labels,COLUMN_REF(\"account-types\",\"type\"),IF(COUNTIF(labels,\"<>\")=0,\"\",SORT(UNIQUE(FILTER(labels,labels<>\"\")),1,TRUE)))",
+      "notation": "A1",
+      "coverage": "arrayFormula"
+    }
+  ],
   "validations": [
     {
       "id": "account-types-class-list",
       "target": {
         "tabId": "account-types",
         "columnId": "class",
-        "rows": "allocatedDataRows"
+        "rows": "openDataRows"
       },
       "criteria": "list",
       "values": ["Asset", "Liability", "Payor"],
@@ -73,7 +91,7 @@
     },
     {
       "id": "account-types-managed-checkbox",
-      "target": { "tabId": "account-types", "columnId": "managed", "rows": "allocatedDataRows" },
+      "target": { "tabId": "account-types", "columnId": "managed", "rows": "openDataRows" },
       "criteria": "checkbox",
       "allowInvalid": false
     }

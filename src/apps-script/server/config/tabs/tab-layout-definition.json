@@ -106,11 +106,11 @@
       "id": "tab-layout-tab-column-and-header-unique-tab",
       "target": {
         "tabId": "tab-layout",
-        "a1": "A2:A1001"
+        "a1": "A2:A"
       },
       "criteria": "customFormula",
       "arguments": [
-        "=AND(OR(A2=\"\",C2=\"\",COUNTIFS($A$2:$A$1001,A2,$C$2:$C$1001,C2)<=1),OR(A2=\"\",D2=\"\",COUNTIFS($A$2:$A$1001,A2,$D$2:$D$1001,D2)<=1))"
+        "=AND(OR(A2=\"\",C2=\"\",COUNTIFS($A$2:$A,A2,$C$2:$C,C2)<=1),OR(A2=\"\",D2=\"\",COUNTIFS($A$2:$A,A2,$D$2:$D,D2)<=1))"
       ],
       "allowInvalid": false
     },
@@ -118,20 +118,20 @@
       "id": "tab-layout-tab-column-unique-column",
       "target": {
         "tabId": "tab-layout",
-        "a1": "C2:C1001"
+        "a1": "C2:C"
       },
       "criteria": "customFormula",
-      "arguments": ["=OR(A2=\"\",C2=\"\",COUNTIFS($A$2:$A$1001,A2,$C$2:$C$1001,C2)<=1)"],
+      "arguments": ["=OR(A2=\"\",C2=\"\",COUNTIFS($A$2:$A,A2,$C$2:$C,C2)<=1)"],
       "allowInvalid": false
     },
     {
       "id": "tab-layout-tab-header-unique-header",
       "target": {
         "tabId": "tab-layout",
-        "a1": "D2:D1001"
+        "a1": "D2:D"
       },
       "criteria": "customFormula",
-      "arguments": ["=OR(A2=\"\",D2=\"\",COUNTIFS($A$2:$A$1001,A2,$D$2:$D$1001,D2)<=1)"],
+      "arguments": ["=OR(A2=\"\",D2=\"\",COUNTIFS($A$2:$A,A2,$D$2:$D,D2)<=1)"],
       "allowInvalid": false
     }
   ],

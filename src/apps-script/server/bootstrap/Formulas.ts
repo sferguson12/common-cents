@@ -73,6 +73,10 @@ function resolveTargetRange_(
     const row = names.indexOf(target.rowKey);
     return sheet.getRange(row + 2, column);
   }
+  if (target.rows === "openDataRows") {
+    const letter = columnNumberToLetters_(column);
+    return sheet.getRange(`${letter}2:${letter}`);
+  }
   return sheet.getRange(2, column, sheet.getMaxRows() - 1, 1);
 }
 function mappingFormula_(formula: WorkbookFormulaDefinition, row: number): string {
