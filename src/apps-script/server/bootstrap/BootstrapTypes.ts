@@ -2,6 +2,9 @@ type WorkbookColor = `#${string}`;
 type WorkbookPresentationColorReference =
   | "headerBackground"
   | "accentBackground"
+  | "secondaryAccentBackground"
+  | "secondaryHeaderBackground"
+  | "accentBorderColor"
   | "headerTextColor"
   | "textColor";
 type WorkbookPresentationColor = WorkbookColor | WorkbookPresentationColorReference;
@@ -61,6 +64,7 @@ type WorkbookReportPresentation = Partial<WorkbookPresentation> & {
     wrap?: boolean;
     background?: WorkbookPresentationColor;
     fontColor?: WorkbookPresentationColor;
+    bottomBorder?: WorkbookPresentationColor;
   }>;
 };
 type WorkbookInternalSheetDefinition = {
@@ -79,6 +83,9 @@ type WorkbookPresentation = {
   fontSize: number;
   textColor: WorkbookColor;
   accentBackground: WorkbookColor;
+  secondaryAccentBackground: WorkbookColor;
+  secondaryHeaderBackground: WorkbookColor;
+  accentBorderColor: WorkbookColor;
   headerBackground: WorkbookColor;
   headerTextColor: WorkbookColor;
   rowColors: [WorkbookColor, WorkbookColor];

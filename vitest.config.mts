@@ -7,6 +7,7 @@ export default defineConfig({
       "src/apps-script/client/**/*.spec.ts",
       "src/apps-script/server/**/*.spec.ts",
       "src/cloud-run/**/*.spec.ts",
+      "scripts/**/*.spec.mjs",
     ],
   },
 });

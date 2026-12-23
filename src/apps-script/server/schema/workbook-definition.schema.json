@@ -69,6 +69,9 @@
         "fontSize",
         "textColor",
         "accentBackground",
+        "secondaryAccentBackground",
+        "secondaryHeaderBackground",
+        "accentBorderColor",
         "headerBackground",
         "headerTextColor",
         "rowColors",
@@ -91,6 +94,15 @@
           "$ref": "#/$defs/color"
         },
         "accentBackground": {
+          "$ref": "#/$defs/color"
+        },
+        "secondaryAccentBackground": {
+          "$ref": "#/$defs/color"
+        },
+        "secondaryHeaderBackground": {
+          "$ref": "#/$defs/color"
+        },
+        "accentBorderColor": {
           "$ref": "#/$defs/color"
         },
         "headerBackground": {
@@ -160,7 +172,15 @@
       "anyOf": [
         { "$ref": "#/$defs/color" },
         {
-          "enum": ["headerBackground", "accentBackground", "headerTextColor", "textColor"]
+          "enum": [
+            "headerBackground",
+            "accentBackground",
+            "secondaryAccentBackground",
+            "secondaryHeaderBackground",
+            "accentBorderColor",
+            "headerTextColor",
+            "textColor"
+          ]
         }
       ]
     },
@@ -396,6 +416,9 @@
         "fontSize": { "type": "number", "exclusiveMinimum": 0 },
         "textColor": { "$ref": "#/$defs/color" },
         "accentBackground": { "$ref": "#/$defs/color" },
+        "secondaryAccentBackground": { "$ref": "#/$defs/color" },
+        "secondaryHeaderBackground": { "$ref": "#/$defs/color" },
+        "accentBorderColor": { "$ref": "#/$defs/color" },
         "headerBackground": { "$ref": "#/$defs/color" },
         "headerTextColor": { "$ref": "#/$defs/color" },
         "rowColors": {
@@ -451,7 +474,8 @@
               "fontWeight": { "enum": ["bold", "normal"] },
               "wrap": { "type": "boolean" },
               "background": { "$ref": "#/$defs/presentationColor" },
-              "fontColor": { "$ref": "#/$defs/presentationColor" }
+              "fontColor": { "$ref": "#/$defs/presentationColor" },
+              "bottomBorder": { "$ref": "#/$defs/presentationColor" }
             }
           }
         }

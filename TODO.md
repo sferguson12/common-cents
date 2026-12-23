@@ -19,9 +19,8 @@ Net worth over time
 Retirement planner
 
 Small:
-Improve visual aesthetics
-Styling on report headers for report tabs
-Make app name a configuration parameter
+Add stories to style other report tabs
+Clean up images
 Can we put focus into the first input after a form loads?
 Can we store all durable auth tokens in one secret to save cost?
 Alternate light/dark gray rows? Default light gray background?
