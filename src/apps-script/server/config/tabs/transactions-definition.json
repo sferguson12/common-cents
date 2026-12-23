@@ -184,7 +184,7 @@
       "target": {
         "tabId": "transactions",
         "columnId": "category",
-        "rows": "allocatedDataRows"
+        "rows": "openDataRows"
       },
       "criteria": "openRange",
       "arguments": ["categories", "sortedCategory"],
@@ -196,10 +196,10 @@
       "target": {
         "tabId": "transactions",
         "columnId": "transactionId",
-        "rows": "allocatedDataRows"
+        "rows": "openDataRows"
       },
       "criteria": "customFormula",
-      "arguments": ["=OR(J2=\"\",COUNTIF($J$2:$J$1001,J2)<=1)"],
+      "arguments": ["=OR(J2=\"\",COUNTIF($J$2:$J,J2)<=1)"],
       "allowInvalid": false
     }
   ]

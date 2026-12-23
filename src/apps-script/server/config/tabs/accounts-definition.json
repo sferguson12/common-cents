@@ -162,7 +162,7 @@
       "target": {
         "tabId": "accounts",
         "columnId": "source",
-        "rows": "allocatedDataRows"
+        "rows": "openDataRows"
       },
       "criteria": "list",
       "values": ["Manual", "Plaid", "CSV"],
@@ -184,10 +184,10 @@
       "target": {
         "tabId": "accounts",
         "columnId": "accountId",
-        "rows": "allocatedDataRows"
+        "rows": "openDataRows"
       },
       "criteria": "customFormula",
-      "arguments": ["=OR(C2=\"\",COUNTIF($C$2:$C$1001,C2)<=1)"],
+      "arguments": ["=OR(C2=\"\",COUNTIF($C$2:$C,C2)<=1)"],
       "allowInvalid": false
     },
     {
@@ -195,7 +195,7 @@
       "target": {
         "tabId": "accounts",
         "columnId": "visibility",
-        "rows": "allocatedDataRows"
+        "rows": "openDataRows"
       },
       "criteria": "list",
       "values": ["Show", "Hide"],

@@ -105,28 +105,28 @@
   "validations": [
     {
       "id": "paycheck-setup-category-open-range",
-      "target": { "tabId": "paycheck-setup", "columnId": "category", "rows": "allocatedDataRows" },
+      "target": { "tabId": "paycheck-setup", "columnId": "category", "rows": "openDataRows" },
       "criteria": "openRange",
       "arguments": ["categories", "category"],
       "allowInvalid": true
     },
     {
       "id": "paycheck-setup-type-list",
-      "target": { "tabId": "paycheck-setup", "columnId": "type", "rows": "allocatedDataRows" },
+      "target": { "tabId": "paycheck-setup", "columnId": "type", "rows": "openDataRows" },
       "criteria": "list",
       "values": ["Income", "Deduction"],
       "allowInvalid": false
     },
     {
       "id": "paycheck-setup-value-list",
-      "target": { "tabId": "paycheck-setup", "columnId": "value", "rows": "allocatedDataRows" },
+      "target": { "tabId": "paycheck-setup", "columnId": "value", "rows": "openDataRows" },
       "criteria": "list",
       "values": ["Number", "Date", "Currency"],
       "allowInvalid": false
     },
     {
       "id": "paycheck-setup-required-checkbox",
-      "target": { "tabId": "paycheck-setup", "columnId": "required", "rows": "allocatedDataRows" },
+      "target": { "tabId": "paycheck-setup", "columnId": "required", "rows": "openDataRows" },
       "criteria": "checkbox",
       "allowInvalid": false
     },
@@ -135,7 +135,7 @@
       "target": {
         "tabId": "paycheck-setup",
         "columnId": "visibility",
-        "rows": "allocatedDataRows"
+        "rows": "openDataRows"
       },
       "criteria": "list",
       "values": ["Show", "Hide"],

@@ -442,10 +442,10 @@
       "target": {
         "tabId": "categories",
         "columnId": "category",
-        "rows": "allocatedDataRows"
+        "rows": "openDataRows"
       },
       "criteria": "customFormula",
-      "arguments": ["=OR(A2=\"\",SUMPRODUCT(--(LOWER($A$2:$A$1001)=LOWER(A2)))<=1)"],
+      "arguments": ["=OR(A2=\"\",SUMPRODUCT(--(LOWER($A$2:$A)=LOWER(A2)))<=1)"],
       "allowInvalid": false
     },
     {
@@ -453,7 +453,7 @@
       "target": {
         "tabId": "categories",
         "columnId": "type",
-        "rows": "allocatedDataRows"
+        "rows": "openDataRows"
       },
       "criteria": "list",
       "values": ["Income", "Expense", "Transfer"],
@@ -464,7 +464,7 @@
       "target": {
         "tabId": "categories",
         "columnId": "visibility",
-        "rows": "allocatedDataRows"
+        "rows": "openDataRows"
       },
       "criteria": "list",
       "values": ["Show", "Hide"],

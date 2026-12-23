@@ -83,7 +83,7 @@
       "target": {
         "tabId": "account-types",
         "columnId": "class",
-        "rows": "allocatedDataRows"
+        "rows": "openDataRows"
       },
       "criteria": "list",
       "values": ["Asset", "Liability", "Payor"],
@@ -91,7 +91,7 @@
     },
     {
       "id": "account-types-managed-checkbox",
-      "target": { "tabId": "account-types", "columnId": "managed", "rows": "allocatedDataRows" },
+      "target": { "tabId": "account-types", "columnId": "managed", "rows": "openDataRows" },
       "criteria": "checkbox",
       "allowInvalid": false
     }
