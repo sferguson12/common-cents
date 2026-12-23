@@ -510,7 +510,7 @@
           "minLength": 1
         },
         "rows": {
-          "enum": ["header", "setting", "seedRows", "allocatedDataRows"]
+          "enum": ["header", "setting", "seedRows", "allocatedDataRows", "openDataRows"]
         },
         "rowKey": {
           "type": "string",

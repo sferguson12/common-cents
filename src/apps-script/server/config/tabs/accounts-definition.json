@@ -173,7 +173,7 @@
       "target": {
         "tabId": "accounts",
         "columnId": "type",
-        "rows": "allocatedDataRows"
+        "rows": "openDataRows"
       },
       "criteria": "openRange",
       "arguments": ["account-types", "sortedType"],

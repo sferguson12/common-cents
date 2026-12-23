@@ -6,7 +6,7 @@
 
 ## Summary and scope
 
-Add a hidden, calculated list of alphabetized labels to Categories and Account Types. Use these lists for the configured Category dropdown on Transactions and Type dropdown on Accounts. Google Sheets updates the dropdown choices automatically when the source labels change, preserving the source table's row order and label values. This story changes only the tab definitions and workbook manifest, using the existing bootstrap capabilities. Server behavior, dialog menus and other dropdowns are outside its scope. [Google Sheets dropdowns from a range](https://support.google.com/docs/answer/186103)
+Add a hidden, calculated list of alphabetized labels to Categories and Account Types. Use these lists for the Category dropdown on Transactions and Type dropdown on Accounts. Google Sheets updates the dropdown choices automatically when the source labels change, preserving the source table's row order and label values. Install one open-ended Type validation rule for Accounts and remove duplicate validation writes during account creation. Sort the Add Account dialog's choices programmatically. [Google Sheets dropdowns from a range](https://support.google.com/docs/answer/186103)
 
 ## Source columns and formulas
 
@@ -31,19 +31,26 @@ For Account Types, use `COLUMN_REF("account-types","type")`. Return distinct non
 
 ## Dropdown constraints
 
-Change only the source arguments of the two existing `openRange` validation definitions. The validation reads the mapped sorted column from row 2 to the end of the sheet, matching the formula's open-ended source range. Additional grid rows and labels participate automatically.
+Change the source arguments of the two existing `openRange` validation definitions. The source range, which supplies the choices, extends from row 2 through the end of the mapped sorted column and includes new source labels automatically.
 
-| Validation ID                | Destination           | New source arguments               | Invalid input behavior        |
-| ---------------------------- | --------------------- | ---------------------------------- | ----------------------------- |
-| `transactions-category-list` | Transactions.Category | `["categories", "sortedCategory"]` | Allow with existing help text |
-| `accounts-type-range`        | Accounts.Type         | `["account-types", "sortedType"]`  | Reject                        |
+| Validation ID                | Destination           | Target row coverage | New source arguments               | Invalid input behavior        |
+| ---------------------------- | --------------------- | ------------------- | ---------------------------------- | ----------------------------- |
+| `transactions-category-list` | Transactions.Category | `allocatedDataRows` | `["categories", "sortedCategory"]` | Allow with existing help text |
+| `accounts-type-range`        | Accounts.Type         | `openDataRows`      | `["account-types", "sortedType"]`  | Reject                        |
 
-These changes apply to the configured validation rules installed by bootstrap. Account creation has a separate rule that references the original Type column, so rows where that operation installs its rule retain the catalog's source order. Changes to that operation are outside this story.
+The current `WorkbookTarget.rows` supports `allocatedDataRows` for a column body, bounded by the current grid size. Add `openDataRows` to that type and its JSON schema. Extend `resolveTargetRange_` to resolve the mapped column through Tab Layout and construct an open-ended A1 range beginning at row 2, such as `F2:F` for the initial Accounts Type location. Bootstrap applies the validation in one operation to cover current and future Type cells, excluding the header. Other target row coverage retains its existing behavior. [Apps Script range operations](https://developers.google.com/apps-script/reference/spreadsheet/range#isendrowbounded) · [Validation installation](https://developers.google.com/apps-script/reference/spreadsheet/range#setdatavalidationrule)
 
-Use the existing clean initialization process to install these definitions and advance the workbook manifest revision. The formulas depend on the standard manual `COLUMN_REF` setup. Bootstrap can finish installing them before that setup, with the sorted choices available when the function evaluates. The calculation and all data stay in the owner's spreadsheet under existing permissions. [Bootstrap design](0007-spreadsheet-bootstrap.md)
+## Account creation
+
+Remove the data validation construction and write in `prepareAccountTypeCell_`, shared by manual/CSV account creation, Plaid account creation and income source creation. The Accounts Type rule comes from bootstrap. Preserve preparation of the Type cell's text format and the Class lookup formula when its cell is empty, existing account type eligibility checks and row allocation behavior. [Account creation](../../src/apps-script/server/AccountCreation.ts)
+
+In the Add Account dialog, sort the labels returned by the existing `getAccountTypes` call before creating the dropdown options. Use locale-aware alphabetical comparison with case ignored, following the existing dialog sorting convention. Preserve the labels as both display text and option values, the current eligible type list and selection behavior. The dialog reads the regular account type catalog through its existing server call. [Account Creation dialog](../../src/apps-script/client/dialogs/AccountCreation/AccountCreation.ts)
+
+Use the existing clean initialization process to install these definitions and advance the workbook manifest revision. The formulas depend on the standard manual `COLUMN_REF` setup. Bootstrap can finish installing them before that setup, with the sorted choices available when the function evaluates. The strict Accounts Type validation also depends on this calculation. The data and spreadsheet calculation stay in the owner's spreadsheet under existing permissions. [Bootstrap design](0007-spreadsheet-bootstrap.md)
 
 ## Validation
 
-- In a newly initialized synthetic workbook, verify the source data and order, the hidden sorted columns, two new Tab Layout mappings and installed formula and validation ranges.
-- In Sheets, verify the configured dropdowns alphabetize distinct nonempty labels, recalculate after adding, changing or removing labels including beyond the initial source allocation, and handle empty catalogs. Check hidden categories, unmanaged types, text labels `457` and `529`, optional Category, strict Type validation and the named-function setup dependency.
-- Run configuration validation and the full test suite during implementation.
+- Test bootstrap validation installation using a fixture with mapped columns at different physical positions. Verify the open-ended Type target receives one rule referencing the mapped sorted source with invalid values rejected, and the existing allocated-row target behavior remains effective.
+- Exercise the account creation paths using the existing test harness. Confirm they make no Type validation writes and preserve text formatting, Class formula setup and catalog eligibility behavior.
+- Test the Add Account dialog by supplying unsorted labels, including text labels such as `457` and `529`, and checking the alphabetical option order and original values.
+- Follow the project's test-first convention for the behavior changes. Run configuration validation, the full test suite and the project's standard checks during implementation.

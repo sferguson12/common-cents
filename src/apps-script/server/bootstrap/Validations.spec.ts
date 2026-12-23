@@ -2,6 +2,23 @@ import { describe, expect, it, vi } from "vitest";
 import { makeSpreadsheetBootstrapEngineEnvironment } from "../shared/testing/testHarness";
 
 const { serverGlobals } = makeSpreadsheetBootstrapEngineEnvironment();
+const installValidations = serverGlobals.installValidations_ as (
+  definition: {
+    tabs: Array<{ id: string; columns: Array<{ id: string; header: string }> }>;
+    validations: Array<{
+      target: { tabId: string; columnId: string; rows: "openDataRows" };
+      criteria: "openRange";
+      arguments: [string, string];
+      allowInvalid: boolean;
+    }>;
+    settings: [];
+  },
+  plan: {
+    createdTabs: string[];
+    addedColumns: Record<string, Array<{ id: string; number: number }>>;
+    sheets: Record<string, object>;
+  },
+) => void;
 const buildValidation = serverGlobals.buildValidation_ as (
   rule: {
     criteria: "list" | "range" | "customFormula" | "checkbox";
@@ -59,5 +76,79 @@ describe("bootstrap Validations operation", () => {
     buildValidation({ criteria: "checkbox", allowInvalid: false }, {}, {}, {}).build();
 
     expect(builder.requireCheckbox).toHaveBeenCalledOnce();
+  });
+
+  it("installs an open-ended Type rule against the mapped sorted source", () => {
+    let sourceRange = "";
+    const builder = {
+      requireValueInRange: vi.fn((range: { a1: string }) => {
+        sourceRange = range.a1;
+        return builder;
+      }),
+      setAllowInvalid: vi.fn(() => builder),
+      build: vi.fn(() => ({ sourceRange })),
+    };
+    serverGlobals.SpreadsheetApp = { newDataValidation: () => builder };
+    const targetRange = { setDataValidation: vi.fn() };
+    const accounts = {
+      getLastColumn: () => 6,
+      getMaxRows: () => 51,
+      getRange: vi.fn((...args: unknown[]) =>
+        args[0] === 1
+          ? {
+              getValues: () => [["Name", "Account #", "Account ID", "Institution", "Note", "Type"]],
+            }
+          : targetRange,
+      ),
+    };
+    const accountTypes = {
+      getLastColumn: () => 4,
+      getMaxRows: () => 51,
+      getRange: vi.fn((...args: unknown[]) =>
+        args[0] === 1
+          ? { getValues: () => [["Type", "Class", "Managed", "Sorted"]] }
+          : { a1: args[0] },
+      ),
+    };
+    const layout = {
+      getLastRow: () => 3,
+      getRange: vi.fn(() => ({
+        getValues: () => [
+          ["accounts", "Accounts", "type", "Type"],
+          ["account-types", "Account Types", "sortedType", "Sorted"],
+        ],
+      })),
+    };
+    serverGlobals.columnNumberToLetters_ = (columnNumber: number) =>
+      String.fromCharCode(64 + columnNumber);
+
+    installValidations(
+      {
+        tabs: [
+          { id: "accounts", columns: [{ id: "type", header: "Type" }] },
+          { id: "account-types", columns: [{ id: "sortedType", header: "Sorted" }] },
+          { id: "settings", columns: [] },
+        ],
+        validations: [
+          {
+            target: { tabId: "accounts", columnId: "type", rows: "openDataRows" },
+            criteria: "openRange",
+            arguments: ["account-types", "sortedType"],
+            allowInvalid: false,
+          },
+        ],
+        settings: [],
+      },
+      {
+        createdTabs: ["accounts"],
+        addedColumns: {},
+        sheets: { accounts, "account-types": accountTypes, settings: {}, "tab-layout": layout },
+      },
+    );
+
+    expect(accounts.getRange).toHaveBeenCalledWith("F2:F");
+    expect(accountTypes.getRange).toHaveBeenCalledWith("D2:D");
+    expect(builder.requireValueInRange).toHaveBeenCalledWith({ a1: "D2:D" }, true);
+    expect(targetRange.setDataValidation).toHaveBeenCalledWith({ sourceRange: "D2:D" });
   });
 });
