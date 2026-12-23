@@ -17,9 +17,7 @@ Retirement planner
 
 Small:
 Show category listing on Transactions tab in sorted order
-Why are we using cloudevents 8.0.2? Audit all packages
 Alphabetize Type dropdown on new account mapping
-Balance History Tracker - make Type 150px wide
 Improve visual aesthetics
 Styling on report headers for report tabs
 Can we put focus into the first input after a form loads?
