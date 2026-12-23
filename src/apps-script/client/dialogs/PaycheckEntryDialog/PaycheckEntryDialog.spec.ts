@@ -307,9 +307,9 @@ describe("PaycheckEntryDialog", () => {
     expect(nodes.fields.querySelector('[data-row="4"]')).toBeNull();
   });
 
-  it("keeps submission unavailable when source loading fails", () => {
-    calls[0].failure?.(new Error("service unavailable"));
-    expect(nodes.status.textContent).toBe("Could not load income sources.");
+  it("shows the account-loading error and keeps submission unavailable", () => {
+    calls[0].failure?.(new Error("Tab Layout mapping is unavailable."));
+    expect(nodes.status.textContent).toBe("Tab Layout mapping is unavailable.");
     expect(nodes.submitButton.disabled).toBe(true);
   });
 

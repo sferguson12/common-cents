@@ -135,11 +135,11 @@ function loadOptions(): void {
       submit.disabled = true;
       if (!result.accounts.length) message("Use Add Income Source first.", true);
     })
-    .withFailureHandler(() => {
+    .withFailureHandler((error) => {
       loading = false;
       account.disabled = true;
       submit.disabled = true;
-      message("Could not load income sources.", true);
+      message(error?.message || "Could not load income sources.", true);
     })
     .getPaycheckEntryOptions();
 }
