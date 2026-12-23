@@ -6,7 +6,7 @@
 
 ## Summary and scope
 
-Add a hidden, calculated list of alphabetized labels to Categories and Account Types. Use these lists for the Category dropdown on Transactions and Type dropdown on Accounts. Google Sheets updates the dropdown choices automatically when the source labels change, preserving the source table's row order and label values. Install one open-ended Type validation rule for Accounts and remove duplicate validation writes during account creation. Sort the Add Account dialog's choices programmatically. [Google Sheets dropdowns from a range](https://support.google.com/docs/answer/186103)
+Add a hidden, calculated list of alphabetized labels to Categories and Account Types. Use these lists for the Category dropdown on Transactions and Type dropdown on Accounts. Google Sheets updates the dropdown choices automatically when the source labels change, preserving the source table's row order and label values. Apply all configured column validations to open-ended data ranges so new rows remain validated. Remove the separate Type validation write during account creation and sort the Add Account dialog's choices programmatically. [Google Sheets dropdowns from a range](https://support.google.com/docs/answer/186103)
 
 ## Source columns and formulas
 
@@ -33,16 +33,37 @@ For Account Types, use `COLUMN_REF("account-types","type")`. Return distinct non
 
 Change the source arguments of the two existing `openRange` validation definitions. The source range, which supplies the choices, extends from row 2 through the end of the mapped sorted column and includes new source labels automatically.
 
-| Validation ID                | Destination           | Target row coverage | New source arguments               | Invalid input behavior        |
-| ---------------------------- | --------------------- | ------------------- | ---------------------------------- | ----------------------------- |
-| `transactions-category-list` | Transactions.Category | `allocatedDataRows` | `["categories", "sortedCategory"]` | Allow with existing help text |
-| `accounts-type-range`        | Accounts.Type         | `openDataRows`      | `["account-types", "sortedType"]`  | Reject                        |
+| Validation ID                | Destination           | New source arguments               | Invalid input behavior        |
+| ---------------------------- | --------------------- | ---------------------------------- | ----------------------------- |
+| `transactions-category-list` | Transactions.Category | `["categories", "sortedCategory"]` | Allow with existing help text |
+| `accounts-type-range`        | Accounts.Type         | `["account-types", "sortedType"]`  | Reject                        |
 
-The current `WorkbookTarget.rows` supports `allocatedDataRows` for a column body, bounded by the current grid size. Add `openDataRows` to that type and its JSON schema. Extend `resolveTargetRange_` to resolve the mapped column through Tab Layout and construct an open-ended A1 range beginning at row 2, such as `F2:F` for the initial Accounts Type location. Bootstrap applies the validation in one operation to cover current and future Type cells, excluding the header. Other target row coverage retains its existing behavior. [Apps Script range operations](https://developers.google.com/apps-script/reference/spreadsheet/range#isendrowbounded) · [Validation installation](https://developers.google.com/apps-script/reference/spreadsheet/range#setdatavalidationrule)
+## Open-ended validation targets
+
+Use `openDataRows` in `WorkbookTarget.rows` for every mapped data-column validation. Support this target in the JSON schema and `resolveTargetRange_`, which resolves the column through Tab Layout and constructs an open-ended A1 range beginning at row 2, such as `F2:F` for the initial Accounts Type location. Bootstrap applies each rule to its entire target in one operation, excluding the header. This covers existing and future data rows. Tab Layout itself has fixed physical columns, so express its three validation targets as `A2:A`, `C2:C` and `D2:D`. Allow the open-ended A1 syntax in the target schema. [Apps Script range operations](https://developers.google.com/apps-script/reference/spreadsheet/range#isendrowbounded) · [Validation installation](https://developers.google.com/apps-script/reference/spreadsheet/range#setdatavalidationrule)
+
+This convention applies to all 25 existing column validation rules across eight tab definitions, comprising 22 logically mapped targets and three fixed Tab Layout ranges.
+
+| Tab            | Validated column IDs or fixed columns                           |
+| -------------- | --------------------------------------------------------------- |
+| Account Types  | `class`, `managed`                                              |
+| Accounts       | `source`, `type`, `accountId`, `visibility`                     |
+| Categories     | `category`, `type`, `visibility`                                |
+| CSV Imports    | `account`, `hasHeader`, `dateFormat`, `amountSign`, `accountId` |
+| Paycheck Setup | `category`, `type`, `value`, `required`, `visibility`           |
+| Settings       | `setting`                                                       |
+| Tab Layout     | A (Tab), C (Column), D (Header)                                 |
+| Transactions   | `category`, `transactionId`                                     |
+
+Extend the finite comparison ranges within the seven existing uniqueness validation formulas for Accounts.Account ID, Categories.Category, Settings.Setting, Transactions.Transaction ID and the three Tab Layout rules. Replace the ending row 1001 with an open-ended column reference (for example, `$C$2:$C$1001` becomes `$C$2:$C`). Otherwise those rules would exclude newly added rows from their uniqueness checks. Preserve their existing predicates, choice lists and invalid-input behavior, with the two sorted choice sources defined above.
+
+The Matching Date Range setting's validation applies only to its specific Value cell. Report dropdowns and other report controls use their specific cells. Retain these targets, and retain the existing coverage of formulas and warning-only protections.
 
 ## Account creation
 
 Remove the data validation construction and write in `prepareAccountTypeCell_`, shared by manual/CSV account creation, Plaid account creation and income source creation. The Accounts Type rule comes from bootstrap. Preserve preparation of the Type cell's text format and the Class lookup formula when its cell is empty, existing account type eligibility checks and row allocation behavior. [Account creation](../../src/apps-script/server/AccountCreation.ts)
+
+The existing Paycheck Setup creation operation still applies its configured validations to the new setup block. Transactions row insertion retains its validation copy when inserting at the top of the table. These operations are compatible with the open-ended rules.
 
 In the Add Account dialog, sort the labels returned by the existing `getAccountTypes` call before creating the dropdown options. Use locale-aware alphabetical comparison with case ignored, following the existing dialog sorting convention. Preserve the labels as both display text and option values, the current eligible type list and selection behavior. The dialog reads the regular account type catalog through its existing server call. [Account Creation dialog](../../src/apps-script/client/dialogs/AccountCreation/AccountCreation.ts)
 
@@ -50,7 +71,8 @@ Use the existing clean initialization process to install these definitions and a
 
 ## Validation
 
-- Test bootstrap validation installation using a fixture with mapped columns at different physical positions. Verify the open-ended Type target receives one rule referencing the mapped sorted source with invalid values rejected, and the existing allocated-row target behavior remains effective.
+- Test bootstrap validation installation using a fixture with mapped columns at different physical positions. Verify the open-ended Type target receives one rule referencing the mapped sorted source with invalid values rejected.
+- Exercise open-ended validation targets for other criterion types, the fixed open-ended Tab Layout targets and the single-cell setting validation through the bootstrap test harness.
 - Exercise the account creation paths using the existing test harness. Confirm they make no Type validation writes and preserve text formatting, Class formula setup and catalog eligibility behavior.
 - Test the Add Account dialog by supplying unsorted labels, including text labels such as `457` and `529`, and checking the alphabetical option order and original values.
 - Follow the project's test-first convention for the behavior changes. Run configuration validation, the full test suite and the project's standard checks during implementation.
