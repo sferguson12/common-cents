@@ -12,14 +12,14 @@ Add a hidden, calculated list of alphabetized labels to Categories and Account T
 
 Append these columns to the two managed tab definitions.
 
-| Source tab (`tabId`)            | Initial gap | Initial Sorted | Logical column ID | Ownership |
-| ------------------------------- | ----------- | -------------- | ----------------- | --------- |
-| Categories (`categories`)       | F           | G              | `sortedCategory`  | formula   |
-| Account Types (`account-types`) | D           | E              | `sortedType`      | formula   |
+| Source tab (`tabId`)            | Initial column | Header | Logical column ID | Ownership |
+| ------------------------------- | -------------- | ------ | ----------------- | --------- |
+| Categories (`categories`)       | F              | Sorted | `sortedCategory`  | formula   |
+| Account Types (`account-types`) | D              | Sorted | `sortedType`      | formula   |
 
-Hide both new columns on each tab. The gap is a narrow, entirely blank spacer without a header, logical ID or Tab Layout mapping. Give `Sorted` the source label column's width, alignment and format, including text formatting for account types such as `457` and `529`. Bootstrap generates two separate Tab Layout mappings, one for each `Sorted` column.
+Add each sorted field to its tab's `hiddenColumns`. Give it the source label column's width, alignment and format, including text formatting for account types such as `457` and `529`. Bootstrap generates two separate Tab Layout mappings, one for each `Sorted` column.
 
-The existing managed column schema requires an ID and header. Extend it with an optional `gapBefore: true` property on a managed column to create one hidden spacer before that column during clean initialization. Apply it to both `Sorted` definitions. Account for the spacer in initial grid sizing, header and seed placement, and presentation. Tab Layout continues to map the managed column definitions normally, and `hiddenColumns` includes the sorted fields. The spacer is layout only.
+The owner removed issue #114's original spacer requirement during implementation to avoid extending the bootstrap column layout mechanism. Each `Sorted` column now directly follows the source table.
 
 Install one array formula in row 2 of each sorted column, using the existing `arrayFormula` coverage. For Categories, the formula is:
 
@@ -44,6 +44,6 @@ Use the existing clean initialization process to install these definitions and a
 
 ## Validation
 
-- In a newly initialized synthetic workbook, verify the source data and order, hidden columns, blank unmapped gaps, two new Tab Layout mappings for the sorted fields and installed formula and validation ranges.
+- In a newly initialized synthetic workbook, verify the source data and order, the hidden sorted columns, two new Tab Layout mappings and installed formula and validation ranges.
 - In Sheets, verify the dropdowns alphabetize distinct nonempty labels, recalculate after adding, changing or removing labels including beyond the initial allocation, and handle empty catalogs. Check hidden categories, unmanaged types, text labels `457` and `529`, optional Category, strict Type validation, Class lookup and the named-function setup dependency.
 - Test the three account creation paths with a relocated sorted-column mapping, including grid expansion, and confirm new Transactions rows inherit their configured rule. Follow the project's test-first convention for behavior changes and run configuration validation and the full test suite during implementation.
