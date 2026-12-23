@@ -1,0 +1,3 @@
+# Attest that your organization has implemented a data deletion and retention policy
+
+**Attestation:** [Infrastructure definitions](../../infrastructure/production/services.tf) configure Firestore TTL for Link sessions, webhook events, and staged transaction and balance batches. Transaction batches are assigned 90-day expiry at sync and three-day expiry after import in [transaction batch handling](../../src/cloud-run/shared/transaction-batches.ts); balance batches receive three-day expiry after import in [balance batch handling](../../src/cloud-run/shared/balance-batches.ts). Plaid access tokens are stored in Secret Manager by the [token store](../../src/cloud-run/link-task/secret-manager-plaid-token-store.ts), and spreadsheet data is written to the adopter's workbook.

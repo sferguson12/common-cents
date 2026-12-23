@@ -1,12 +1,15 @@
 Large:
-Paycheck wizard and configuration - should we enter net pay and compare to computed value?
-Holdings for investment accounts - create new epic
 Needs an "Intro/README" tab to indicate what to do next for setup
 Feature toggle for GCP if not using Plaid?
 Create a help file pointing to a persistent repository file and link to it on the menu
 Landing page with insights
 Review for other tabs to provision
 Migrate Tiller spreadsheet data
+
+Holdings for investment accounts
+
+- Create new epic
+- Incorporate target allocation and rebalance figures
 
 Reports:
 Category tracker report with pie chart
