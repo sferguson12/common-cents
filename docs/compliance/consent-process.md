@@ -1,0 +1,3 @@
+# Attest that your organization has implemented a process to obtain and track consent
+
+**Attestation:** Common Cents is installed and run by an individual for their own use; choosing to run it is their explicit consent for the software to process their financial data in their own setup. Plaid access requires a further explicit action: the individual starts institution linking through the Apps Script [connection flow](../../src/apps-script/server/PlaidInstitutionConnection.ts) and completes Plaid Hosted Link. The Cloud Run [Plaid client](../../src/cloud-run/shared/plaid-client.ts) creates the Hosted Link session, and [Link session records](../../src/cloud-run/shared/link-session.ts) retain its status and completion.
