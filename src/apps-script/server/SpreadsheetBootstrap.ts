@@ -18,6 +18,7 @@ function onOpen(): void {
     .addItem("Map Plaid Accounts", "showPlaidAccountMappingDialog");
   const incomeMenu = ui
     .createMenu("Income")
+    .addItem("Enter Paycheck", "showPaycheckEntryDialog")
     .addItem("Add Income Source", "showAddIncomeSourceDialog");
 
   ui.createMenu("Common Cents")

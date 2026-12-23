@@ -76,6 +76,7 @@ describe("SpreadsheetBootstrap entry points", () => {
       ["Map Plaid Accounts", "showPlaidAccountMappingDialog"],
     ]);
     expect(incomeMenu.addItem.mock.calls).toEqual([
+      ["Enter Paycheck", "showPaycheckEntryDialog"],
       ["Add Income Source", "showAddIncomeSourceDialog"],
     ]);
     expect(menu.addSubMenu.mock.calls).toEqual([

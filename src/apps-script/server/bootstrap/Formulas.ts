@@ -24,6 +24,10 @@ function installFormulas_(definition: WorkbookDefinition, plan: WorkbookPlan): v
       const formulas = Array.from({ length: target.getNumRows() }, () => [formula.formula]);
       if (formula.notation === "R1C1") target.setFormulasR1C1(formulas);
       else target.setFormulas(formulas);
+    } else if (formula.coverage === "arrayFormula") {
+      const cell = target.getCell(1, 1);
+      if (formula.notation === "R1C1") cell.setFormulaR1C1(formula.formula);
+      else cell.setFormula(formula.formula);
     } else if (formula.notation === "R1C1") target.setFormulaR1C1(formula.formula);
     else target.setFormula(formula.formula);
   }

@@ -514,21 +514,6 @@ function createIncomeSource(data: IncomeSourceInput): IncomeSourceResult {
     const accountDefinition = definition.tabs.find((tab) => tab.id === "accounts");
     if (!setupDefinition) throw new Error("Paycheck Setup definition is unavailable.");
     if (!accountDefinition) throw new Error("Accounts definition is unavailable.");
-    const warningDefinitions = ["source", "name", "accountId"].map((id) => {
-      const warning = definition.warnings?.find(
-        (item) => item.target.tabId === "paycheck-setup" && item.target.columnId === id,
-      );
-      if (!warning) throw new Error(`Paycheck Setup warning definition is missing for ${id}.`);
-      return warning;
-    });
-    const sourceFormula = definition.formulas?.find(
-      (item) => item.target?.tabId === "paycheck-setup" && item.target.columnId === "source",
-    )?.formula;
-    const nameFormula = definition.formulas?.find(
-      (item) => item.target?.tabId === "paycheck-setup" && item.target.columnId === "name",
-    )?.formula;
-    if (!sourceFormula || !nameFormula)
-      throw new Error("Paycheck Setup formula definitions are unavailable.");
     const presentation = { ...definition.presentation, ...setupDefinition.presentation };
     const setupValidations = Object.fromEntries(
       ["category", "type", "value", "required", "visibility"].map((id) => {
@@ -562,15 +547,6 @@ function createIncomeSource(data: IncomeSourceInput): IncomeSourceResult {
         setupStart + setupValues.length - 1 - setup.sheet.getMaxRows(),
       );
     }
-    for (let index = 0; index < setupValues.length; index++) {
-      const row = setupStart + index;
-      const sourceCell = setup.sheet.getRange(row, setup.columns.source);
-      const nameCell = setup.sheet.getRange(row, setup.columns.name);
-      if (sourceCell.getFormulaR1C1() === "" && sourceCell.getValue() === "")
-        sourceCell.setFormulaR1C1(sourceFormula);
-      if (nameCell.getFormulaR1C1() === "" && nameCell.getValue() === "")
-        nameCell.setFormulaR1C1(nameFormula);
-    }
     writeSetupRuns_(setup, setupStart, setupValues);
     for (const [id, validation] of Object.entries(setupValidations))
       setup.sheet
@@ -598,12 +574,6 @@ function createIncomeSource(data: IncomeSourceInput): IncomeSourceResult {
       setupStart + setupValues.length - 1,
       setupDefinition.columns.length,
       presentation,
-    );
-    extendSetupWarnings_(
-      setup.sheet,
-      setupStart + setupValues.length - 1,
-      setup,
-      warningDefinitions,
     );
     SpreadsheetApp.flush();
     return { status: "created", message: "Income source added.", id };
@@ -663,27 +633,6 @@ function buildIncomeSetupValidation_(
   builder.setAllowInvalid(rule.allowInvalid);
   if (rule.helpText) builder.setHelpText(rule.helpText);
   return builder.build();
-}
-
-function extendSetupWarnings_(
-  sheet: GoogleAppsScript.Spreadsheet.Sheet,
-  endRow: number,
-  setup: ResolvedTabLayoutTab,
-  warnings: WorkbookWarningDefinition[],
-): void {
-  const protections = sheet.getProtections(SpreadsheetApp.ProtectionType.RANGE);
-  for (const id of ["source", "name", "accountId"]) {
-    const warning = warnings.find(
-      (item) => item.target.tabId === "paycheck-setup" && item.target.columnId === id,
-    )!;
-    const description = `Bootstrap: ${warning.id} — ${warning.description}`;
-    const protection = protections.find((item) => item.getDescription() === description);
-    const current = protection?.getRange();
-    const end = Math.max(endRow, current?.getLastRow() ?? endRow);
-    const range = sheet.getRange(2, setup.columns[id], end - 1, 1);
-    if (protection) protection.setRange(range);
-    else range.protect().setDescription(description).setWarningOnly(true);
-  }
 }
 
 function writeSetupRuns_(

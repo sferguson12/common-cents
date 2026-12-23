@@ -90,16 +90,16 @@
     {
       "id": "paycheck-setup-source",
       "target": { "tabId": "paycheck-setup", "columnId": "source", "rows": "allocatedDataRows" },
-      "formula": "=IF(INDEX(COLUMN_REF(\"paycheck-setup\",\"accountId\"),ROW()-1)=\"\",\"\",XLOOKUP(INDEX(COLUMN_REF(\"paycheck-setup\",\"accountId\"),ROW()-1),COLUMN_REF(\"accounts\",\"accountId\"),COLUMN_REF(\"accounts\",\"institution\")))",
-      "notation": "R1C1",
-      "coverage": "allocatedDataRows"
+      "formula": "=ARRAYFORMULA(IF(COLUMN_REF(\"paycheck-setup\",\"accountId\")=\"\",\"\",XLOOKUP(COLUMN_REF(\"paycheck-setup\",\"accountId\"),COLUMN_REF(\"accounts\",\"accountId\"),COLUMN_REF(\"accounts\",\"institution\"))))",
+      "notation": "A1",
+      "coverage": "arrayFormula"
     },
     {
       "id": "paycheck-setup-name",
       "target": { "tabId": "paycheck-setup", "columnId": "name", "rows": "allocatedDataRows" },
-      "formula": "=IF(INDEX(COLUMN_REF(\"paycheck-setup\",\"accountId\"),ROW()-1)=\"\",\"\",XLOOKUP(INDEX(COLUMN_REF(\"paycheck-setup\",\"accountId\"),ROW()-1),COLUMN_REF(\"accounts\",\"accountId\"),COLUMN_REF(\"accounts\",\"name\")))",
-      "notation": "R1C1",
-      "coverage": "allocatedDataRows"
+      "formula": "=ARRAYFORMULA(IF(COLUMN_REF(\"paycheck-setup\",\"accountId\")=\"\",\"\",XLOOKUP(COLUMN_REF(\"paycheck-setup\",\"accountId\"),COLUMN_REF(\"accounts\",\"accountId\"),COLUMN_REF(\"accounts\",\"name\"))))",
+      "notation": "A1",
+      "coverage": "arrayFormula"
     }
   ],
   "validations": [
@@ -140,23 +140,6 @@
       "criteria": "list",
       "values": ["Show", "Hide"],
       "allowInvalid": false
-    }
-  ],
-  "warnings": [
-    {
-      "id": "paycheck-setup-source-warning",
-      "target": { "tabId": "paycheck-setup", "columnId": "source", "rows": "allocatedDataRows" },
-      "description": "Common Cents managed paycheck source labels"
-    },
-    {
-      "id": "paycheck-setup-name-warning",
-      "target": { "tabId": "paycheck-setup", "columnId": "name", "rows": "allocatedDataRows" },
-      "description": "Common Cents managed paycheck account names"
-    },
-    {
-      "id": "paycheck-setup-account-id-warning",
-      "target": { "tabId": "paycheck-setup", "columnId": "accountId", "rows": "allocatedDataRows" },
-      "description": "Common Cents managed paycheck account associations"
     }
   ]
 }
