@@ -9,6 +9,9 @@ const installPresentation = serverGlobals.installPresentation_ as (
       fontSize: number;
       textColor: string;
       accentBackground: string;
+      secondaryAccentBackground: string;
+      secondaryHeaderBackground: string;
+      accentBorderColor: string;
       headerBackground: string;
       headerTextColor: string;
       rowColors: [string, string];
@@ -91,6 +94,9 @@ describe("bootstrap Presentation operation", () => {
       presentation: {
         headerBackground: string;
         accentBackground: string;
+        secondaryAccentBackground: string;
+        secondaryHeaderBackground: string;
+        accentBorderColor: string;
         headerTextColor: string;
         textColor: string;
       },
@@ -98,13 +104,74 @@ describe("bootstrap Presentation operation", () => {
     const presentation = {
       headerBackground: "#164E63",
       accentBackground: "#166534",
+      secondaryAccentBackground: "#1F7A45",
+      secondaryHeaderBackground: "#D9E8EC",
+      accentBorderColor: "#D9AA47",
       headerTextColor: "#FFFFFF",
       textColor: "#1F2937",
     };
 
     expect(resolveColor("headerBackground", presentation)).toBe("#164E63");
+    expect(resolveColor("secondaryAccentBackground", presentation)).toBe("#1F7A45");
+    expect(resolveColor("secondaryHeaderBackground", presentation)).toBe("#D9E8EC");
+    expect(resolveColor("accentBorderColor", presentation)).toBe("#D9AA47");
     expect(resolveColor("#AABBCC", presentation)).toBe("#AABBCC");
     expect(() => resolveColor("red", presentation)).toThrow("Unsupported presentation color");
+  });
+
+  it("applies a configured thick solid bottom border to report ranges", () => {
+    const range = {
+      setFontFamily: vi.fn(() => range),
+      setFontSize: vi.fn(() => range),
+      setFontColor: vi.fn(() => range),
+      setBackground: vi.fn(() => range),
+      setNumberFormat: vi.fn(() => range),
+      setHorizontalAlignment: vi.fn(() => range),
+      setVerticalAlignment: vi.fn(() => range),
+      setFontWeight: vi.fn(() => range),
+      setWrap: vi.fn(() => range),
+      setValue: vi.fn(() => range),
+      setValues: vi.fn(() => range),
+      setBorder: vi.fn(() => range),
+    };
+    const sheet = {
+      getRange: vi.fn(() => range),
+      setColumnWidth: vi.fn(),
+      setFrozenRows: vi.fn(),
+      setFrozenColumns: vi.fn(),
+      setHiddenGridlines: vi.fn(),
+      hideColumns: vi.fn(),
+      showColumns: vi.fn(),
+    };
+    serverGlobals.SpreadsheetApp = { BorderStyle: { SOLID_THICK: "SOLID_THICK" } };
+
+    installSheetPresentation(
+      sheet,
+      [],
+      {
+        fontFamily: "Overpass",
+        fontSize: 10,
+        textColor: "#1F2937",
+        frozenHeaderRows: 0,
+        frozenColumns: 0,
+        hiddenGridlines: true,
+        accentBorderColor: "#D9AA47",
+        rangeStyles: [{ ranges: ["A1:I2"], bottomBorder: "accentBorderColor" }],
+      } as never,
+      { rows: 2 },
+    );
+
+    expect(sheet.getRange).toHaveBeenCalledWith("A1:I2");
+    expect(range.setBorder).toHaveBeenCalledWith(
+      null,
+      null,
+      true,
+      null,
+      null,
+      null,
+      "#D9AA47",
+      "SOLID_THICK",
+    );
   });
 
   it("shares initial headings and column presentation for a report with offset rows", () => {
@@ -336,6 +403,9 @@ describe("bootstrap Presentation operation", () => {
           fontSize: 10,
           textColor: "#1F2937",
           accentBackground: "#166534",
+          secondaryAccentBackground: "#1F7A45",
+          secondaryHeaderBackground: "#D9E8EC",
+          accentBorderColor: "#D9AA47",
           headerBackground: "#164E63",
           headerTextColor: "#FFFFFF",
           rowColors: ["#FFFFFF", "#F1F5F9"],
@@ -458,6 +528,9 @@ describe("bootstrap Presentation operation", () => {
           fontSize: 10,
           textColor: "#1F2937",
           accentBackground: "#166534",
+          secondaryAccentBackground: "#1F7A45",
+          secondaryHeaderBackground: "#D9E8EC",
+          accentBorderColor: "#D9AA47",
           headerBackground: "#164E63",
           headerTextColor: "#FFFFFF",
           rowColors: ["#FFFFFF", "#F1F5F9"],

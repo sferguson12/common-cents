@@ -43,6 +43,12 @@
         "allowInvalid": false,
         "helpText": "Enter a whole number of zero or more days."
       }
+    },
+    {
+      "name": "Application Name",
+      "description": "Application name displayed in report headers.",
+      "valueType": "text",
+      "numberFormat": "@"
     }
   ],
   "validations": [
@@ -75,6 +81,26 @@
         "tabId": "settings",
         "rows": "setting",
         "rowKey": "Matching Date Range",
+        "columnId": "description"
+      },
+      "description": "Common Cents setting descriptions"
+    },
+    {
+      "id": "application-name-setting",
+      "target": {
+        "tabId": "settings",
+        "rows": "setting",
+        "rowKey": "Application Name",
+        "columnId": "setting"
+      },
+      "description": "Common Cents setting names"
+    },
+    {
+      "id": "application-name-description",
+      "target": {
+        "tabId": "settings",
+        "rows": "setting",
+        "rowKey": "Application Name",
         "columnId": "description"
       },
       "description": "Common Cents setting descriptions"

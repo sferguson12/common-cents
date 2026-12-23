@@ -1,12 +1,16 @@
 {
   "$schema": "../schema/workbook-manifest.schema.json",
   "formatVersion": 1,
-  "revision": "initial-40",
+  "revision": "initial-41",
+  "applicationName": "Common Cents",
   "presentation": {
     "fontFamily": "Overpass",
     "fontSize": 10,
     "textColor": "#1F2937",
     "accentBackground": "#166534",
+    "secondaryAccentBackground": "#1F7A45",
+    "secondaryHeaderBackground": "#D9E8EC",
+    "accentBorderColor": "#D9AA47",
     "headerBackground": "#164E63",
     "headerTextColor": "#FFFFFF",
     "rowColors": ["#FFFFFF", "#F1F5F9"],

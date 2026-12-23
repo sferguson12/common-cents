@@ -16,6 +16,7 @@ const tabSchemaPath = resolve(schemaDirectory, "tab-definition.schema.json");
 const reportSchemaPath = resolve(schemaDirectory, "report-definition.schema.json");
 const definitionSchemaPath = resolve(schemaDirectory, "workbook-definition.schema.json");
 const outputPath = resolve(projectRoot, "dist/apps-script/server/WorkbookDefinition.js");
+const balancesLogoPath = resolve(projectRoot, "assets/images/common-cents-logo-small.png");
 const defaultDefinitionSchema = JSON.parse(readFileSync(definitionSchemaPath, "utf8"));
 
 function validateValue(value, schema, label, ajv = new Ajv({ allErrors: true, strict: true })) {
@@ -40,10 +41,23 @@ async function readJson(path, label) {
   return parseJson(await readFile(path, "utf8"), label);
 }
 
-export function validateAndEmbedDefinition(source, schema = defaultDefinitionSchema) {
+export function validateAndEmbedDefinition(
+  source,
+  schema = defaultDefinitionSchema,
+  logoBase64 = "",
+) {
   const definition = parseJson(source, "workbook definition");
   validateValue(definition, schema, "workbook definition");
-  return `var WORKBOOK_DEFINITION_JSON = ${JSON.stringify(source)};\n`;
+  return `var WORKBOOK_DEFINITION_JSON = ${JSON.stringify(source)};\nvar BALANCES_LOGO_PNG_BASE64 = ${JSON.stringify(logoBase64)};\n`;
+}
+
+export function seedManifestApplicationName(settings, applicationName) {
+  if (!settings.some((setting) => setting.name === "Application Name")) {
+    throw new Error('The Settings definition is missing the "Application Name" setting.');
+  }
+  return settings.map((setting) =>
+    setting.name === "Application Name" ? { ...setting, initialValue: applicationName } : setting,
+  );
 }
 
 function assertTabScopedEntries(tabId, tabDefinition) {
@@ -152,8 +166,10 @@ export async function buildWorkbookDefinition() {
     assembled.reports.push(reportDefinition.report);
   }
 
+  assembled.settings = seedManifestApplicationName(assembled.settings, manifest.applicationName);
   const source = `${JSON.stringify(assembled, null, 2)}\n`;
-  const artifact = validateAndEmbedDefinition(source, definitionSchema);
+  const logoBase64 = (await readFile(balancesLogoPath)).toString("base64");
+  const artifact = validateAndEmbedDefinition(source, definitionSchema, logoBase64);
   await mkdir(dirname(outputPath), { recursive: true });
   await writeFile(outputPath, artifact);
 }

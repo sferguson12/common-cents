@@ -79,45 +79,65 @@ function installBalancesReport_(definition: WorkbookDefinition, plan: WorkbookPl
   });
   const data = "'Calc:Balances'!A2:G";
   const write = (cell: string, value: string) => reportSheet.getRange(cell).setValue(value);
-  write("A1", "NET WORTH");
-  write("H1", "Current");
-  write("I1", "Projected");
-  reportSheet.getRange("H2").setFormula("=C$5-H$5");
-  reportSheet.getRange("I2").setFormula("=D$5-I$5");
-  write("C4", "Current");
-  write("D4", "Projected");
+  reportSheet.getRange("A1:I1").merge();
+  reportSheet.getRange("A2:I2").merge();
+  reportSheet.getRange("A4:G5").merge();
+  reportSheet
+    .getRange("A1")
+    .setFormula(
+      '=UPPER(XLOOKUP("Application Name",COLUMN_REF("settings","setting"),COLUMN_REF("settings","value"),,0))',
+    );
+  write("A2", "Account Balances");
+  const logo = Utilities.newBlob(
+    Utilities.base64Decode(BALANCES_LOGO_PNG_BASE64),
+    "image/png",
+    "common-cents-logo-small.png",
+  );
+  reportSheet
+    .insertImage(logo, 9, 1, 72, 9)
+    .setWidth(48)
+    .setHeight(48)
+    .setAltTextTitle("Common Cents logo")
+    .setAltTextDescription("Common Cents logo");
+  write("A4", "NET WORTH");
   write("H4", "Current");
   write("I4", "Projected");
-  write("A5", "ASSETS");
-  write("F5", "LIABILITIES");
+  reportSheet.getRange("H5").setFormula("=C$8-H$8");
+  reportSheet.getRange("I5").setFormula("=D$8-I$8");
+  write("C7", "Current");
+  write("D7", "Projected");
+  write("H7", "Current");
+  write("I7", "Projected");
+  write("A8", "ASSETS");
+  write("F8", "LIABILITIES");
   reportSheet
-    .getRange("C5")
+    .getRange("C8")
     .setFormula("=SUMIF('Calc:Balances'!C2:C,\"Asset\",'Calc:Balances'!F2:F)");
   reportSheet
-    .getRange("D5")
+    .getRange("D8")
     .setFormula("=SUMIF('Calc:Balances'!C2:C,\"Asset\",'Calc:Balances'!G2:G)");
   reportSheet
-    .getRange("H5")
+    .getRange("H8")
     .setFormula("=SUMIF('Calc:Balances'!C2:C,\"Liability\",'Calc:Balances'!F2:F)");
   reportSheet
-    .getRange("I5")
+    .getRange("I8")
     .setFormula("=SUMIF('Calc:Balances'!C2:C,\"Liability\",'Calc:Balances'!G2:G)");
-  reportSheet.getRange("A7").setFormula(groupedBalancePanelFormula_(data, "Asset"));
-  reportSheet.getRange("F7").setFormula(groupedBalancePanelFormula_(data, "Liability"));
-  const updatedRanges = [reportSheet.getRange("B7:B"), reportSheet.getRange("G7:G")];
+  reportSheet.getRange("A10").setFormula(groupedBalancePanelFormula_(data, "Asset"));
+  reportSheet.getRange("F10").setFormula(groupedBalancePanelFormula_(data, "Liability"));
+  const updatedRanges = [reportSheet.getRange("B10:B"), reportSheet.getRange("G10:G")];
   const groupRule = SpreadsheetApp.newConditionalFormatRule()
-    .whenFormulaSatisfied('=AND($A7<>"",$B7="Updated")')
-    .setBackground(presentation.headerBackground)
-    .setFontColor(presentation.headerTextColor)
+    .whenFormulaSatisfied('=AND($A10<>"",$B10="Updated")')
+    .setBackground(presentation.secondaryHeaderBackground)
+    .setFontColor(presentation.headerBackground)
     .setBold(true)
-    .setRanges([reportSheet.getRange(7, 1, reportSheet.getMaxRows() - 6, 4)])
+    .setRanges([reportSheet.getRange(10, 1, reportSheet.getMaxRows() - 9, 4)])
     .build();
   const liabilityGroupRule = SpreadsheetApp.newConditionalFormatRule()
-    .whenFormulaSatisfied('=AND($F7<>"",$G7="Updated")')
-    .setBackground(presentation.headerBackground)
-    .setFontColor(presentation.headerTextColor)
+    .whenFormulaSatisfied('=AND($F10<>"",$G10="Updated")')
+    .setBackground(presentation.secondaryHeaderBackground)
+    .setFontColor(presentation.headerBackground)
     .setBold(true)
-    .setRanges([reportSheet.getRange(7, 6, reportSheet.getMaxRows() - 6, 4)])
+    .setRanges([reportSheet.getRange(10, 6, reportSheet.getMaxRows() - 9, 4)])
     .build();
   const staleBalanceRule = SpreadsheetApp.newConditionalFormatRule()
     .whenNumberGreaterThan(5)

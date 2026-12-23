@@ -1,4 +1,4 @@
-<img src="assets/images/common-cents-logo.png" align="right" width="200" alt="Common Cents logo">
+<img src="assets/images/common-cents-logo-transparent.png" align="right" width="200" alt="Common Cents logo">
 
 # Common Cents
 

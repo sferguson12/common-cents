@@ -49,16 +49,22 @@ describe("bootstrap Settings operation", () => {
         settings: [
           { name: "Currency", description: "Display currency", initialValue: "USD" },
           { name: "Matching Date Range", description: "Matching window", initialValue: 30 },
+          {
+            name: "Application Name",
+            description: "Displayed app name",
+            initialValue: "Owner Finance",
+          },
         ],
       },
       { createdTabs: ["settings"], sheets: { settings: { getRange } } },
     );
 
     expect(getRange).toHaveBeenCalledOnce();
-    expect(getRange).toHaveBeenCalledWith(2, 1, 2, 3);
+    expect(getRange).toHaveBeenCalledWith(2, 1, 3, 3);
     expect(setValues).toHaveBeenCalledWith([
       ["Currency", "USD", "Display currency"],
       ["Matching Date Range", 30, "Matching window"],
+      ["Application Name", "Owner Finance", "Displayed app name"],
     ]);
   });
 });

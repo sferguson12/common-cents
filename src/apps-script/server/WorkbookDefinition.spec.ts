@@ -16,6 +16,9 @@ describe("workbook definition reports", () => {
 
     expect(validateColor("#AABBCC")).toBe(true);
     expect(validateColor("headerBackground")).toBe(true);
+    expect(validateColor("secondaryAccentBackground")).toBe(true);
+    expect(validateColor("secondaryHeaderBackground")).toBe(true);
+    expect(validateColor("accentBorderColor")).toBe(true);
     expect(validateColor("red")).toBe(false);
   });
 
@@ -37,6 +40,9 @@ describe("workbook definition reports", () => {
         fontSize: 10,
         textColor: "#1F2937",
         accentBackground: "#166534",
+        secondaryAccentBackground: "#1F7A45",
+        secondaryHeaderBackground: "#D9E8EC",
+        accentBorderColor: "#D9AA47",
         headerBackground: "#164E63",
         headerTextColor: "#FFFFFF",
         rowColors: ["#FFFFFF", "#F1F5F9"],

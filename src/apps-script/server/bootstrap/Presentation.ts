@@ -58,6 +58,9 @@ function installSheetPresentation_(
     | "fontSize"
     | "textColor"
     | "accentBackground"
+    | "secondaryAccentBackground"
+    | "secondaryHeaderBackground"
+    | "accentBorderColor"
     | "headerBackground"
     | "headerTextColor"
     | "rowColors"
@@ -150,6 +153,17 @@ function installSheetPresentation_(
         range.setBackground(resolvePresentationColor_(style.background, presentation));
       if (style.fontColor)
         range.setFontColor(resolvePresentationColor_(style.fontColor, presentation));
+      if (style.bottomBorder)
+        range.setBorder(
+          null,
+          null,
+          true,
+          null,
+          null,
+          null,
+          resolvePresentationColor_(style.bottomBorder, presentation),
+          SpreadsheetApp.BorderStyle.SOLID_THICK,
+        );
     }
   }
   for (const rowHeight of reportPresentation.rowHeights ?? [])
@@ -160,7 +174,13 @@ function resolvePresentationColor_(
   color: WorkbookPresentationColor,
   presentation: Pick<
     WorkbookPresentation,
-    "headerBackground" | "accentBackground" | "headerTextColor" | "textColor"
+    | "headerBackground"
+    | "accentBackground"
+    | "secondaryAccentBackground"
+    | "secondaryHeaderBackground"
+    | "accentBorderColor"
+    | "headerTextColor"
+    | "textColor"
   >,
 ): string {
   switch (color) {
@@ -168,6 +188,12 @@ function resolvePresentationColor_(
       return presentation.headerBackground;
     case "accentBackground":
       return presentation.accentBackground;
+    case "secondaryAccentBackground":
+      return presentation.secondaryAccentBackground;
+    case "secondaryHeaderBackground":
+      return presentation.secondaryHeaderBackground;
+    case "accentBorderColor":
+      return presentation.accentBorderColor;
     case "headerTextColor":
       return presentation.headerTextColor;
     case "textColor":
