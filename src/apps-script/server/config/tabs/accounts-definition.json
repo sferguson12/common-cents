@@ -176,7 +176,7 @@
         "rows": "allocatedDataRows"
       },
       "criteria": "openRange",
-      "arguments": ["account-types", "type"],
+      "arguments": ["account-types", "sortedType"],
       "allowInvalid": false
     },
     {

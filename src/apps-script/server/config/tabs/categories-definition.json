@@ -40,8 +40,16 @@
         "ownership": "input",
         "widthPixels": 300,
         "horizontalAlignment": "left"
+      },
+      {
+        "id": "sortedCategory",
+        "header": "Sorted",
+        "ownership": "formula",
+        "widthPixels": 150,
+        "horizontalAlignment": "left"
       }
     ],
+    "hiddenColumns": ["sortedCategory"],
     "seedRows": [
       {
         "key": "Paycheck",
@@ -415,6 +423,19 @@
       }
     ]
   },
+  "formulas": [
+    {
+      "id": "categories-sorted-category",
+      "target": {
+        "tabId": "categories",
+        "columnId": "sortedCategory",
+        "rows": "allocatedDataRows"
+      },
+      "formula": "=LET(labels,COLUMN_REF(\"categories\",\"category\"),IF(COUNTIF(labels,\"<>\")=0,\"\",SORT(UNIQUE(FILTER(labels,labels<>\"\")),1,TRUE)))",
+      "notation": "A1",
+      "coverage": "arrayFormula"
+    }
+  ],
   "validations": [
     {
       "id": "categories-name-unique",

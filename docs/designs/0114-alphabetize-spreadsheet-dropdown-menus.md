@@ -6,7 +6,7 @@
 
 ## Summary and scope
 
-Add a hidden, calculated list of alphabetized labels to Categories and Account Types. Use these lists for the Category dropdown on Transactions and the Type dropdown on Accounts. Google Sheets updates the dropdown choices automatically when the source labels change, preserving the source table's row order and label values. Dialog menus and other dropdowns are outside this story. [Google Sheets dropdowns from a range](https://support.google.com/docs/answer/186103)
+Add a hidden, calculated list of alphabetized labels to Categories and Account Types. Use these lists for the configured Category dropdown on Transactions and Type dropdown on Accounts. Google Sheets updates the dropdown choices automatically when the source labels change, preserving the source table's row order and label values. This story changes only the tab definitions and workbook manifest, using the existing bootstrap capabilities. Server behavior, dialog menus and other dropdowns are outside its scope. [Google Sheets dropdowns from a range](https://support.google.com/docs/answer/186103)
 
 ## Source columns and formulas
 
@@ -38,12 +38,12 @@ Change only the source arguments of the two existing `openRange` validation defi
 | `transactions-category-list` | Transactions.Category | `["categories", "sortedCategory"]` | Allow with existing help text |
 | `accounts-type-range`        | Accounts.Type         | `["account-types", "sortedType"]`  | Reject                        |
 
-Use the same mapped `sortedType` range in `prepareAccountTypeCell_` for manual/CSV, Plaid and income source account creation, including rows beyond the initial allocation. Existing eligibility checks and Class lookups continue to use the canonical catalog fields. The shared Transactions row insertion behavior carries the newly configured Category validation forward. [Account creation](../../src/apps-script/server/AccountCreation.ts) · [Transaction row insertion](../../src/apps-script/server/shared/TransactionRows.ts)
+These changes apply to the configured validation rules installed by bootstrap. Account creation has a separate rule that references the original Type column, so rows where that operation installs its rule retain the catalog's source order. Changes to that operation are outside this story.
 
-Use the existing clean initialization process to install these definitions and advance the workbook manifest revision. The formulas depend on the standard manual `COLUMN_REF` setup. Bootstrap can finish installing them before that setup, with the sorted choices available when the function evaluates. Until then, the strict Type validation may also affect account creation. Keep normal formula errors and existing service failure reporting. The calculation and all data stay in the owner's spreadsheet under existing permissions. [Bootstrap design](0007-spreadsheet-bootstrap.md)
+Use the existing clean initialization process to install these definitions and advance the workbook manifest revision. The formulas depend on the standard manual `COLUMN_REF` setup. Bootstrap can finish installing them before that setup, with the sorted choices available when the function evaluates. The calculation and all data stay in the owner's spreadsheet under existing permissions. [Bootstrap design](0007-spreadsheet-bootstrap.md)
 
 ## Validation
 
 - In a newly initialized synthetic workbook, verify the source data and order, the hidden sorted columns, two new Tab Layout mappings and installed formula and validation ranges.
-- In Sheets, verify the dropdowns alphabetize distinct nonempty labels, recalculate after adding, changing or removing labels including beyond the initial allocation, and handle empty catalogs. Check hidden categories, unmanaged types, text labels `457` and `529`, optional Category, strict Type validation, Class lookup and the named-function setup dependency.
-- Test the three account creation paths with a relocated sorted-column mapping, including grid expansion, and confirm new Transactions rows inherit their configured rule. Follow the project's test-first convention for behavior changes and run configuration validation and the full test suite during implementation.
+- In Sheets, verify the configured dropdowns alphabetize distinct nonempty labels, recalculate after adding, changing or removing labels including beyond the initial source allocation, and handle empty catalogs. Check hidden categories, unmanaged types, text labels `457` and `529`, optional Category, strict Type validation and the named-function setup dependency.
+- Run configuration validation and the full test suite during implementation.

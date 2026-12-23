@@ -187,7 +187,7 @@
         "rows": "allocatedDataRows"
       },
       "criteria": "openRange",
-      "arguments": ["categories", "category"],
+      "arguments": ["categories", "sortedCategory"],
       "allowInvalid": true,
       "helpText": "Choose a category, or leave this field blank."
     },
