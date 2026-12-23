@@ -1,3 +1,5 @@
+import { sortStringsAlphabetically } from "../../shared/sortStrings";
+
 type PlaidMappingItem = {
   itemId: string;
   institutionName: string | null;
@@ -274,7 +276,9 @@ function beginCreateAccount(account: PlaidMappingAccount): void {
   runner
     .withSuccessHandler<string[]>((types) => {
       createAccountType.replaceChildren(new Option("Select account type…", ""));
-      for (const type of types) createAccountType.add(new Option(type, type));
+      for (const type of sortStringsAlphabetically(types)) {
+        createAccountType.add(new Option(type, type));
+      }
       accountTypesLoaded = types.length > 0;
       createAccountType.disabled = !accountTypesLoaded;
       if (!accountTypesLoaded) {
@@ -493,5 +497,3 @@ cancelCreateAccountButton.addEventListener("click", returnToAccountList);
 closeButton.addEventListener("click", () => google.script.host.close());
 
 loadItems();
-
-export {};

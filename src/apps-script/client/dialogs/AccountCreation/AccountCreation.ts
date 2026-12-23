@@ -1,4 +1,4 @@
-export {};
+import { sortStringsAlphabetically } from "../../shared/sortStrings";
 
 type AccountCreationResult =
   | { status: "created"; message: string; id: string }
@@ -49,9 +49,7 @@ function loadAccountTypes(): void {
   showMessage("Loading account types…");
   accountCreationRunner
     .withSuccessHandler<string[]>((types) => {
-      const sortedTypes = [...types].sort((left, right) =>
-        left.localeCompare(right, undefined, { sensitivity: "base" }),
-      );
+      const sortedTypes = sortStringsAlphabetically(types);
       for (const type of sortedTypes) {
         const option = document.createElement("option");
         option.value = type;

@@ -1,3 +1,5 @@
+export {};
+
 type PlaidConnectionStart = { hostedLinkUrl: string; sessionRef: string };
 type PlaidConnectionStatus =
   | { status: "waiting_for_link" | "processing" | "succeeded" | "cancelled" | "unconfirmed" }
@@ -145,5 +147,3 @@ closeButton.addEventListener("click", () => google.script.host.close());
 doneButton.addEventListener("click", () => google.script.host.close());
 
 prepareSession();
-
-export {};

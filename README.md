@@ -22,6 +22,7 @@ The Apps Script project and Google Cloud resources are provisioned by the owner.
 
 ## Architecture and deployment
 
+- [Prerequisites](docs/prerequisites.md) summarizes the accounts and tools needed to run Common Cents and its Plaid integration.
 - [Google Cloud architecture](docs/gcp-architecture.md) describes the Plaid data flow, Cloud Run services, queues, Firestore, Secret Manager, and OpenTofu state.
 - [Getting started](GETTING_STARTED.md) covers creating and configuring the bound Apps Script project, building and deploying Apps Script, and connecting it to the private API.
 - [Reporting tabs](docs/reporting-tabs.md) describes how workbook tables, reports, and their calculation sheets fit together.
