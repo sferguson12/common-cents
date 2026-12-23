@@ -24,3 +24,12 @@ Can we put focus into the first input after a form loads?
 Can we store all durable auth tokens in one secret to save cost?
 Alternate light/dark gray rows? Default light gray background?
 Add a transaction during the reconciliation flow?
+
+Why am I seeing this warning? Are we also using outdated/deprecated actions?
+
+```graphql
+Annotations
+1 warning
+checks
+Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+```

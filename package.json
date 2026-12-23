@@ -35,19 +35,19 @@
     "infra:apply": "cd infrastructure/production && ../.tools/opentofu/tofu apply"
   },
   "devDependencies": {
-    "@google-cloud/functions-framework": "^3.4.6",
+    "@google-cloud/functions-framework": "^5.0.5",
     "@google/clasp": "^3.4.1",
     "@mermaid-js/mermaid-cli": "^12.2.0",
-    "@types/google-apps-script": "^2.0.18",
+    "@types/google-apps-script": "^2.0.19",
     "@types/node": "^26.0.0",
-    "@vitest/coverage-v8": "^4.1.12",
+    "@vitest/coverage-v8": "^5.1.2",
     "ajv": "^8.20.0",
     "esbuild": "^0.28.2",
-    "mermaid": "^12.4.1",
-    "oxfmt": "^0.81.0",
-    "oxlint": "^1.96.0",
-    "sass": "^1.108.2",
-    "typescript": "^6.0.3",
-    "vitest": "^4.1.12"
+    "mermaid": "^13.0.0",
+    "oxfmt": "^0.83.0",
+    "oxlint": "^1.98.0",
+    "sass": "^1.109.0",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
   }
 }

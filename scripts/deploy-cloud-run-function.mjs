@@ -95,6 +95,7 @@ function createDeploymentSource(functionDirectory) {
       resolve(functionSource, "package-lock.json"),
       join(sourceRoot, "package-lock.json"),
     );
+    copyFileSync(resolve(repositoryRoot, ".npmrc"), join(sourceRoot, ".npmrc"));
     writeFileSync(
       join(sourceRoot, "tsconfig.json"),
       `${JSON.stringify(

@@ -26,8 +26,21 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: 26
           cache: npm
+
+      - name: Audit dependencies
+        run: |
+          set -eu
+          npm audit --package-lock-only --omit=dev --audit-level=high
+          for package in src/cloud-run/private-api src/cloud-run/webhook src/cloud-run/link-task; do
+            audit_dir="$(mktemp -d)"
+            trap 'rm -rf "$audit_dir"' EXIT
+            cp "$package/package.json" "$package/package-lock.json" .npmrc "$audit_dir/"
+            (cd "$audit_dir" && npm audit --package-lock-only --omit=dev --audit-level=high)
+            rm -rf "$audit_dir"
+            trap - EXIT
+          done
 
       - name: Install dependencies
         run: npm ci
