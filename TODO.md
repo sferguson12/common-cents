@@ -16,8 +16,6 @@ Net worth over time
 Retirement planner
 
 Small:
-Show category listing on Transactions tab in sorted order
-Alphabetize Type dropdown on new account mapping
 Improve visual aesthetics
 Styling on report headers for report tabs
 Can we put focus into the first input after a form loads?
