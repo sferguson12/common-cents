@@ -16,35 +16,35 @@ function installCashFlowForecastReport_(definition: WorkbookDefinition, plan: Wo
     hiddenColumns: report.hiddenColumns,
   });
 
-  sheet.getRange("A3").setValue("Settings");
-  sheet.getRange("B3:C3").merge().setValue("Account Selection");
-  sheet.getRange("D3:F3").setValues([["Current Balance", "Past Transactions", "Starting Balance"]]);
-  sheet.getRange("A4:A6").setValues([["Spending Account"], ["Savings Account"], ["Forecast Days"]]);
-  sheet.getRange("B4:C4").merge();
+  sheet.getRange("A4").setValue("Settings");
+  sheet.getRange("B4:C4").merge().setValue("Account Selection");
+  sheet.getRange("D4:F4").setValues([["Current Balance", "Past Transactions", "Starting Balance"]]);
+  sheet.getRange("A5:A7").setValues([["Spending Account"], ["Savings Account"], ["Forecast Days"]]);
   sheet.getRange("B5:C5").merge();
-  sheet.getRange("B6").setValue(45).setHorizontalAlignment("left");
-  sheet.getRange("D4").setFormula(cashFlowForecastCurrentBalanceFormula_("B4"));
+  sheet.getRange("B6:C6").merge();
+  sheet.getRange("B7").setValue(45).setHorizontalAlignment("left");
   sheet.getRange("D5").setFormula(cashFlowForecastCurrentBalanceFormula_("B5"));
-  sheet.getRange("E4").setFormula(cashFlowForecastPastFormula_());
-  sheet.getRange("F4").setFormula('=IF(D4="","",D4+E4)');
+  sheet.getRange("D6").setFormula(cashFlowForecastCurrentBalanceFormula_("B6"));
+  sheet.getRange("E5").setFormula(cashFlowForecastPastFormula_());
   sheet.getRange("F5").setFormula('=IF(D5="","",D5+E5)');
-  sheet.getRange("A7").setFormula(cashFlowForecastReadinessFormula_());
-  sheet.getRange("A7:F7").merge();
-  sheet.getRange("A10").setFormula(cashFlowForecastDateFormula_());
-  sheet.getRange("B10").setFormula(cashFlowForecastActivityFormula_("B4"));
-  sheet.getRange("C10").setFormula(cashFlowForecastBalanceFormula_("F4", "B"));
-  sheet.getRange("D10").setFormula(cashFlowForecastActivityFormula_("B5"));
-  sheet.getRange("E10").setFormula(cashFlowForecastBalanceFormula_("F5", "D"));
-  sheet.getRange("F10").setFormula(cashFlowForecastTotalFormula_());
+  sheet.getRange("F6").setFormula('=IF(D6="","",D6+E6)');
+  sheet.getRange("A8").setFormula(cashFlowForecastReadinessFormula_());
+  sheet.getRange("A8:F8").merge();
+  sheet.getRange("A11").setFormula(cashFlowForecastDateFormula_());
+  sheet.getRange("B11").setFormula(cashFlowForecastActivityFormula_("B5"));
+  sheet.getRange("C11").setFormula(cashFlowForecastBalanceFormula_("F5", "B"));
+  sheet.getRange("D11").setFormula(cashFlowForecastActivityFormula_("B6"));
+  sheet.getRange("E11").setFormula(cashFlowForecastBalanceFormula_("F6", "D"));
+  sheet.getRange("F11").setFormula(cashFlowForecastTotalFormula_());
   sheet.getRange("O2").setFormula(cashFlowForecastAccountChoicesFormula_());
 
-  sheet.getRange("A10:A100").setNumberFormat("m/d/yyyy");
-  sheet.getRange("B10:B100").setNumberFormat("$#,##0.00;-$#,##0.00;;@");
-  sheet.getRange("C10:C100").setNumberFormat("$#,##0.00;-$#,##0.00");
-  sheet.getRange("D10:D100").setNumberFormat("$#,##0.00;-$#,##0.00;;@");
-  sheet.getRange("E10:F100").setNumberFormat("$#,##0.00;-$#,##0.00");
-  sheet.getRange("D4:F5").setNumberFormat("$#,##0.00;-$#,##0.00");
-  for (const cell of ["B4", "B5"]) {
+  sheet.getRange("A11:A101").setNumberFormat("m/d/yyyy");
+  sheet.getRange("B11:B101").setNumberFormat("$#,##0.00;-$#,##0.00;;@");
+  sheet.getRange("C11:C101").setNumberFormat("$#,##0.00;-$#,##0.00");
+  sheet.getRange("D11:D101").setNumberFormat("$#,##0.00;-$#,##0.00;;@");
+  sheet.getRange("E11:F101").setNumberFormat("$#,##0.00;-$#,##0.00");
+  sheet.getRange("D5:F6").setNumberFormat("$#,##0.00;-$#,##0.00");
+  for (const cell of ["B5", "B6"]) {
     sheet
       .getRange(cell)
       .setDataValidation(
@@ -55,10 +55,10 @@ function installCashFlowForecastReport_(definition: WorkbookDefinition, plan: Wo
       );
   }
   sheet
-    .getRange("B6")
+    .getRange("B7")
     .setDataValidation(
       SpreadsheetApp.newDataValidation()
-        .requireFormulaSatisfied("=AND(ISNUMBER(B6),B6=INT(B6),B6>=1,B6<=90)")
+        .requireFormulaSatisfied("=AND(ISNUMBER(B7),B7=INT(B7),B7>=1,B7<=90)")
         .setAllowInvalid(false)
         .build(),
     );
@@ -68,17 +68,18 @@ function installCashFlowForecastReport_(definition: WorkbookDefinition, plan: Wo
     SpreadsheetApp.newConditionalFormatRule()
       .whenNumberLessThan(0)
       .setFontColor(definition.presentation.transactionColors.negativeAmountText)
-      .setRanges([sheet.getRange("C10:C100"), sheet.getRange("E10:E100")])
+      .setRanges([sheet.getRange("C11:C101"), sheet.getRange("E11:E101")])
       .build(),
   ]);
   sheet.insertChart(
     sheet
       .newChart()
-      .addRange(sheet.getRange("A9:A100"))
-      .addRange(sheet.getRange("C9:C100"))
+      .addRange(sheet.getRange("A10:A101"))
+      .addRange(sheet.getRange("C10:C101"))
       .setNumHeaders(1)
       .setMergeStrategy(Charts.ChartMergeStrategy.MERGE_COLUMNS)
-      .setPosition(2, 8, 0, 0)
+      .setPosition(4, 8, 0, 0)
+      .setOption("width", 700)
       .setOption("title", "Spending Account Forecast")
       .setOption("titleTextStyle", { fontName: presentation.fontFamily })
       .setOption("legend", { position: "none" })
@@ -94,9 +95,25 @@ function installCashFlowForecastReport_(definition: WorkbookDefinition, plan: Wo
 }
 
 function installCashFlowForecastHeader_(sheet: GoogleAppsScript.Spreadsheet.Sheet): void {
-  sheet.getRange("A1").setValue("CASH FLOW FORECAST");
-  sheet.getRange("A1:E1").merge();
-  sheet.getRange("F1").setFormula("=TODAY()");
+  sheet.getRange("A1:N1").merge();
+  sheet.getRange("A2:N2").merge();
+  sheet
+    .getRange("A1")
+    .setFormula(
+      '=UPPER(XLOOKUP("Application Name",COLUMN_REF("settings","setting"),COLUMN_REF("settings","value"),,0))',
+    );
+  sheet.getRange("A2").setValue("Cash Flow Forecast");
+  const logo = Utilities.newBlob(
+    Utilities.base64Decode(LOGO_PNG_BASE64),
+    "image/png",
+    "common-cents-logo-small.png",
+  );
+  sheet
+    .insertImage(logo, 14, 1, 42, 9)
+    .setWidth(48)
+    .setHeight(48)
+    .setAltTextTitle("Common Cents logo")
+    .setAltTextDescription("Common Cents logo");
 }
 
 function cashFlowForecastAccountChoicesFormula_(): string {
@@ -129,7 +146,7 @@ function cashFlowForecastPastFormula_(): string {
   const sources = 'COLUMN_REF("transactions","source")';
   const metadata = 'COLUMN_REF("transactions","metadata")';
   return (
-    `=LET(selected,MAP(B4:B5,LAMBDA(label,IF(label="","",XLOOKUP(label,$O$2:$O,$P$2:$P,"")))),` +
+    `=LET(selected,MAP(B5:B6,LAMBDA(label,IF(label="","",XLOOKUP(label,$O$2:$O,$P$2:$P,"")))),` +
     `ids,${ids},dates,${dates},amounts,${amounts},flags,TOCOL(AWAITING_MATCHING(${sources},${metadata})),` +
     `MAP(selected,LAMBDA(id,IF(id="","",SUMPRODUCT((ids=id)*(dates<>"")*(dates<TODAY())*(flags=TRUE)*amounts)))))`
   );
@@ -138,9 +155,9 @@ function cashFlowForecastPastFormula_(): string {
 function cashFlowForecastReadinessFormula_(): string {
   const historyIds = 'COLUMN_REF("balance-history","accountId")';
   return (
-    `=LET(spendingAccountId,IF(B4="","",XLOOKUP(B4,$O$2:$O,$P$2:$P,"")),` +
-    `savingsAccountId,IF(B5="","",XLOOKUP(B5,$O$2:$O,$P$2:$P,"")),` +
-    `historyIds,${historyIds},forecastDays,B6,` +
+    `=LET(spendingAccountId,IF(B5="","",XLOOKUP(B5,$O$2:$O,$P$2:$P,"")),` +
+    `savingsAccountId,IF(B6="","",XLOOKUP(B6,$O$2:$O,$P$2:$P,"")),` +
+    `historyIds,${historyIds},forecastDays,B7,` +
     `IF(OR(spendingAccountId="",savingsAccountId=""),"Select a spending account and a savings account.",` +
     `IF(spendingAccountId=savingsAccountId,"Select two different accounts.",` +
     `IF(OR(COUNTIF(historyIds,spendingAccountId)=0,COUNTIF(historyIds,savingsAccountId)=0),"Record a balance for each selected account.",` +
@@ -149,7 +166,7 @@ function cashFlowForecastReadinessFormula_(): string {
 }
 
 function cashFlowForecastDateFormula_(): string {
-  return '=IF($A$7<>"","",SEQUENCE($B$6+1,1,TODAY(),1))';
+  return '=IF($A$8<>"","",SEQUENCE($B$7+1,1,TODAY(),1))';
 }
 
 function cashFlowForecastActivityFormula_(selectionCell: string): string {
@@ -159,7 +176,7 @@ function cashFlowForecastActivityFormula_(selectionCell: string): string {
   const sources = 'COLUMN_REF("transactions","source")';
   const metadata = 'COLUMN_REF("transactions","metadata")';
   return (
-    `=IF($A$7<>"","",LET(dates,$A$10:$A$100,ids,${ids},transactionDates,${dates},amounts,${amounts},` +
+    `=IF($A$8<>"","",LET(dates,$A$11:$A$101,ids,${ids},transactionDates,${dates},amounts,${amounts},` +
     `flags,TOCOL(AWAITING_MATCHING(${sources},${metadata})),id,XLOOKUP(${selectionCell},$O$2:$O,$P$2:$P,""),` +
     `MAP(dates,LAMBDA(d,IF(d="","",SUMPRODUCT((ids=id)*(transactionDates=d)*(flags=TRUE)*amounts))))))`
   );
@@ -167,11 +184,11 @@ function cashFlowForecastActivityFormula_(selectionCell: string): string {
 
 function cashFlowForecastBalanceFormula_(startCell: string, activityColumn: string): string {
   return (
-    `=IF($A$7<>"","",SCAN(${startCell},${activityColumn}10:${activityColumn}100,` +
+    `=IF($A$8<>"","",SCAN(${startCell},${activityColumn}11:${activityColumn}101,` +
     `LAMBDA(balance,activity,IF(activity="","",balance+activity))))`
   );
 }
 
 function cashFlowForecastTotalFormula_(): string {
-  return '=IF($A$7<>"","",MAP(C10:C100,E10:E100,LAMBDA(spending,savings,IF(spending="","",spending+savings))))';
+  return '=IF($A$8<>"","",MAP(C11:C101,E11:E101,LAMBDA(spending,savings,IF(spending="","",spending+savings))))';
 }

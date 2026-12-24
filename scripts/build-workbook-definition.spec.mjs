@@ -33,6 +33,6 @@ describe("Apps Script workbook definition build", () => {
 
     runInNewContext(artifact, appsScriptGlobals);
 
-    expect(Buffer.from(appsScriptGlobals.BALANCES_LOGO_PNG_BASE64, "base64")).toEqual(logoBytes);
+    expect(Buffer.from(appsScriptGlobals.LOGO_PNG_BASE64, "base64")).toEqual(logoBytes);
   });
 });

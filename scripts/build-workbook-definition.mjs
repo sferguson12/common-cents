@@ -48,7 +48,7 @@ export function validateAndEmbedDefinition(
 ) {
   const definition = parseJson(source, "workbook definition");
   validateValue(definition, schema, "workbook definition");
-  return `var WORKBOOK_DEFINITION_JSON = ${JSON.stringify(source)};\nvar BALANCES_LOGO_PNG_BASE64 = ${JSON.stringify(logoBase64)};\n`;
+  return `var WORKBOOK_DEFINITION_JSON = ${JSON.stringify(source)};\nvar LOGO_PNG_BASE64 = ${JSON.stringify(logoBase64)};\n`;
 }
 
 export function seedManifestApplicationName(settings, applicationName) {

@@ -229,7 +229,7 @@ describe("Balances report bootstrap formulas", () => {
       plan: { createdTabs: string[]; sheets: Record<string, object> },
     ) => void;
 
-    globals.BALANCES_LOGO_PNG_BASE64 = "cG5n";
+    globals.LOGO_PNG_BASE64 = "cG5n";
     globals.Utilities = {
       base64Decode: (encoded: string) => [encoded],
       newBlob: (bytes: unknown, mimeType: string, name: string) => {
