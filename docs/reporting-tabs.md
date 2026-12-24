@@ -57,6 +57,12 @@ The **Transaction Tracker** uses the implemented Balances banner and report styl
 
 The visible criteria moved to the new layout while the hidden **Calc:Transaction Tracker** keeps its existing structure. Its helper formulas still calculate criteria state, effective dates, and the account ID from the selected account. The shared `reportDateBoundaryFormulas_` function now accepts the visible Time range cell separately from the helper state and Today cells, so each report can pass its own criteria location without changing date-range semantics.
 
+## Balance History Tracker presentation
+
+The **Balance History Tracker** follows the implemented Balances presentation. Its application name and report title appear in a two-row green banner, with the bundled Common Cents logo on the right and a gold bottom border. The six existing report columns remain in A:F. Criteria occupy rows 4–7, followed by the status message, effective date range and count, Average Balance, and the results table. The result formula begins at A13, and the criteria and headings stay frozen while scrolling.
+
+The visible criteria move down while the hidden **Calc:Balance History Tracker** keeps its existing structure. The installer sizes the result grid for at least 5,000 observations or the allocated Balance History rows, whichever is larger. The helper still calculates criteria state, selected dates and account ID. Its date boundary formulas use the visible Time range cell at B4 and custom date cells at D4 and F4. Filtering, frequency grouping, historical account identity, result ordering, count and average remain unchanged.
+
 ## Adding another report
 
 Follow the existing split between workbook configuration and report behavior:
