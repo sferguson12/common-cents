@@ -4,7 +4,7 @@
     "id": "balance-history-tracker",
     "name": "Balance History Tracker",
     "tabColorGroup": "report",
-    "rows": 5009,
+    "rows": 5012,
     "columns": [
       {
         "id": "date",
@@ -107,72 +107,88 @@
         "headerRow": 1
       }
     ],
-    "headerRow": 9,
+    "headerRow": 12,
     "dataRows": {
-      "start": 10
+      "start": 13
     },
     "presentation": {
-      "frozenHeaderRows": 9,
+      "frozenHeaderRows": 12,
       "frozenColumns": 0,
-      "hiddenGridlines": false,
+      "hiddenGridlines": true,
       "rangeStyles": [
         {
-          "ranges": ["A1:F1"],
+          "ranges": ["A1:F2"],
           "background": "accentBackground",
           "fontColor": "headerTextColor",
           "fontSize": 11,
           "fontWeight": "bold",
-          "verticalAlignment": "middle"
+          "verticalAlignment": "middle",
+          "bottomBorder": "accentBorderColor"
         },
         {
-          "ranges": ["A2", "C2", "E2", "A3", "C3", "E3", "A4", "A5"],
-          "background": "headerBackground",
-          "fontColor": "headerTextColor",
-          "fontSize": 11,
+          "ranges": ["A1"],
+          "fontSize": 10,
           "fontWeight": "bold"
         },
         {
-          "ranges": ["B2", "D2", "F2", "B3", "D3", "F3", "B4", "B5"],
-          "background": "#DCFCE7"
+          "ranges": ["A2"],
+          "fontSize": 24,
+          "fontWeight": "bold"
         },
         {
-          "ranges": ["A7:F8"],
-          "background": "headerBackground",
+          "ranges": ["A4", "C4", "E4", "A5", "C5", "E5", "A6", "A7"],
+          "background": "secondaryHeaderBackground",
+          "fontColor": "headerBackground",
+          "fontSize": 11,
+          "fontWeight": "bold",
+          "verticalAlignment": "middle"
+        },
+        {
+          "ranges": ["B4", "D4", "F4", "B5", "D5", "F5", "B6", "B7"],
+          "background": "#DCFCE7",
+          "verticalAlignment": "middle"
+        },
+        {
+          "ranges": ["A9:F10"],
+          "background": "secondaryAccentBackground",
           "fontColor": "headerTextColor",
           "fontSize": 11,
           "fontWeight": "bold",
           "verticalAlignment": "middle"
         },
         {
-          "ranges": ["A7:E8"],
+          "ranges": ["A9:E10"],
           "horizontalAlignment": "center"
         },
         {
-          "ranges": ["F7:F8"],
+          "ranges": ["F9:F10"],
           "horizontalAlignment": "right",
           "numberFormat": "$#,##0.00;-$#,##0.00"
         },
         {
-          "ranges": ["A9:F9"],
+          "ranges": ["F10"],
+          "fontSize": 14
+        },
+        {
+          "ranges": ["A12:F12"],
           "background": "headerBackground",
           "fontColor": "headerTextColor",
           "fontSize": 11,
           "fontWeight": "bold",
-          "verticalAlignment": "middle"
-        },
-        {
-          "ranges": ["A1:F5"],
-          "verticalAlignment": "middle"
+          "verticalAlignment": "middle",
+          "bottomBorder": "accentBorderColor"
         }
       ],
       "rowHeights": [
-        {
-          "rows": [1, 2, 3, 4, 5, 7, 8, 9],
-          "heightPixels": 30
-        }
+        { "rows": [1], "heightPixels": 24 },
+        { "rows": [2], "heightPixels": 42 },
+        { "rows": [3, 11], "heightPixels": 10 },
+        { "rows": [4, 5, 6, 7, 12], "heightPixels": 30 },
+        { "rows": [9], "heightPixels": 24 },
+        { "rows": [10], "heightPixels": 32 }
       ],
       "banding": {
-        "range": "A9:F",
+        "range": "A12:F",
         "header": true
       }
     }

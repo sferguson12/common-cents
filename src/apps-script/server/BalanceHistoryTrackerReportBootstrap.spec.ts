@@ -2,11 +2,12 @@ import { describe, expect, it } from "vitest";
 import { loadAppsScriptGlobals } from "./shared/testing/testHarness";
 
 describe("Balance History Tracker report bootstrap", () => {
-  it("installs the specified filter and frequency rows", () => {
+  it("installs the Balances-style report banner, controls, and results in their new rows", () => {
     const writes: string[] = [];
     const formulaWrites: string[] = [];
     const validations: string[][] = [];
     const widths: Array<[number, number]> = [];
+    const operations: string[] = [];
     const rangeFor = (address: string) =>
       new Proxy(
         {},
@@ -16,6 +17,7 @@ describe("Balance History Tracker report bootstrap", () => {
             (...args: unknown[]) => {
               if (property === "setValue") writes.push(`${address}:${args[0]}`);
               if (property === "setFormula") formulaWrites.push(address);
+              if (property === "setDataValidation") operations.push(`validation:${address}`);
               if (property === "requireValueInList") validations.push(args[0] as string[]);
               return rangeFor(address);
             },
@@ -25,14 +27,31 @@ describe("Balance History Tracker report bootstrap", () => {
       getMaxRows: () => 5007,
       getMaxColumns: () => 6,
       getRange: (address: string | number) => rangeFor(String(address)),
-      insertRowsAfter: () => undefined,
+      insertRowsAfter: (after: number, count: number) => operations.push(`rows:${after}:${count}`),
       setColumnWidth: (column: number, width: number) => widths.push([column, width]),
       setFrozenRows: () => undefined,
       setFrozenColumns: () => undefined,
       setHiddenGridlines: () => undefined,
       setRowHeight: () => undefined,
       autoResizeRows: () => undefined,
+      insertImage: (...args: unknown[]) => {
+        operations.push(`image:${args.slice(1).join(":")}`);
+        const image = {
+          setWidth: (width: number) => {
+            operations.push(`imageWidth:${width}`);
+            return image;
+          },
+          setHeight: (height: number) => {
+            operations.push(`imageHeight:${height}`);
+            return image;
+          },
+          setAltTextTitle: () => image,
+          setAltTextDescription: () => image,
+        };
+        return image;
+      },
     };
+    const sourceSheet = { ...sheet, getMaxRows: () => 6000 };
     const builder = {
       requireValueInRange: () => builder,
       requireValueInList: (values: string[]) => {
@@ -50,6 +69,7 @@ describe("Balance History Tracker report bootstrap", () => {
           BandingTheme: { LIGHT_GREY: "LIGHT_GREY" },
           newDataValidation: () => builder,
         },
+        Utilities: { base64Decode: () => new Uint8Array([1]), newBlob: () => ({}) },
       },
       [
         "bootstrap/Presentation.ts",
@@ -61,6 +81,7 @@ describe("Balance History Tracker report bootstrap", () => {
       definition: Record<string, unknown>,
       plan: Record<string, unknown>,
     ) => void;
+    scriptGlobals.LOGO_PNG_BASE64 = "cG5n";
     install(
       {
         reports: [
@@ -86,18 +107,29 @@ describe("Balance History Tracker report bootstrap", () => {
                 numberFormat: "$#,##0.00;-$#,##0.00",
               },
             ],
-            headerRow: 9,
-            dataRows: { start: 10 },
+            headerRow: 12,
+            dataRows: { start: 13 },
             presentation: {
-              frozenHeaderRows: 9,
+              frozenHeaderRows: 12,
               frozenColumns: 0,
-              hiddenGridlines: false,
-              banding: { range: "A9:F", header: true },
-              rowHeights: [{ rows: [1, 2, 3, 4, 5, 7, 8, 9], heightPixels: 30 }],
+              hiddenGridlines: true,
+              banding: { range: "A12:F", header: true },
+              rowHeights: [
+                { rows: [1], heightPixels: 24 },
+                { rows: [2], heightPixels: 42 },
+                { rows: [3, 11], heightPixels: 10 },
+                { rows: [4, 5, 6, 7, 12], heightPixels: 30 },
+                { rows: [9], heightPixels: 24 },
+                { rows: [10], heightPixels: 32 },
+              ],
               rangeStyles: [
-                { ranges: ["A1:F1"], background: "accentBackground", verticalAlignment: "middle" },
-                { ranges: ["A9:F9"], background: "headerBackground", verticalAlignment: "middle" },
-                { ranges: ["A7:F8"], background: "headerBackground" },
+                { ranges: ["A1:F2"], background: "accentBackground", verticalAlignment: "middle" },
+                {
+                  ranges: ["A12:F12"],
+                  background: "headerBackground",
+                  verticalAlignment: "middle",
+                },
+                { ranges: ["A9:F10"], background: "secondaryAccentBackground" },
               ],
             },
             internalSheets: [
@@ -142,32 +174,45 @@ describe("Balance History Tracker report bootstrap", () => {
         createdTabs: ["balance-history-tracker", "calc-balance-history-tracker"],
         sheets: {
           "balance-history-tracker": sheet,
-          "balance-history": sheet,
+          "balance-history": sourceSheet,
           "calc-balance-history-tracker": sheet,
         },
       },
     );
-    expect(writes).toContain("A3:Account");
-    expect(writes).toContain("C3:Class");
-    expect(writes).toContain("E3:Type");
-    expect(writes).toContain("A4:Institution");
-    expect(writes).toContain("A5:Frequency");
+    expect(writes).toContain("A2:Balance History Tracker");
+    expect(writes).toContain("A4:Time range");
+    expect(writes).toContain("C4:From");
+    expect(writes).toContain("E4:To");
+    expect(writes).toContain("A5:Account");
+    expect(writes).toContain("C5:Class");
+    expect(writes).toContain("E5:Type");
+    expect(writes).toContain("A6:Institution");
+    expect(writes).toContain("A7:Frequency");
     expect(writes).toContain("1:Class");
     expect(writes).toContain("1:Type");
     expect(writes).toContain("1:Institution");
     expect(writes).toContain("1:Account");
     expect(writes).toContain("1:Account ID");
-    expect(formulaWrites).not.toContain("D1");
-    expect(formulaWrites).not.toContain("E1");
-    expect(formulaWrites).not.toContain("F1");
-    expect(formulaWrites).not.toContain("G1");
-    expect(formulaWrites).not.toContain("H1");
-    expect(writes).toContain("B5:Daily");
+    expect(formulaWrites).toContain("A1");
+    expect(formulaWrites).toContain("A8");
+    expect(formulaWrites).toContain("A9");
+    expect(formulaWrites).toContain("A10");
+    expect(formulaWrites).toContain("A13");
+    expect(writes).toContain("F9:Average Balance");
+    expect(writes).toContain("B7:Daily");
     expect(validations).toContainEqual(["Daily", "Weekly", "Monthly", "Quarterly", "Annually"]);
+    expect(operations).toContain("validation:B4");
+    expect(operations).toContain("validation:D4");
+    expect(operations).toContain("validation:F4");
+    expect(operations).toContain("validation:B7");
+    expect(operations).toContain("rows:5007:1004");
+    expect(operations).toContain("image:6:1:102:9");
+    expect(operations).toContain("imageWidth:48");
+    expect(operations).toContain("imageHeight:48");
     expect(widths).toContainEqual([1, 111]);
   });
 
-  it("vertically centers the title, criteria, and table header rows", () => {
+  it("keeps the criteria and result headings visible and sizes the result grid", () => {
     const alignments: string[] = [];
     const colors: string[] = [];
     const rowOperations: string[] = [];
@@ -195,12 +240,21 @@ describe("Balance History Tracker report bootstrap", () => {
       getRange: (address: string | number) => rangeFor(String(address)),
       insertRowsAfter: () => undefined,
       setColumnWidth: () => undefined,
-      setFrozenRows: () => undefined,
+      setFrozenRows: (rows: number) => rowOperations.push(`freeze:${rows}`),
       setFrozenColumns: () => undefined,
       setHiddenGridlines: () => undefined,
       setRowHeight: (row: number, height: number) => rowOperations.push(`height:${row}:${height}`),
       autoResizeRows: (startRow: number, numRows: number) =>
         rowOperations.push(`auto:${startRow}:${numRows}`),
+      insertImage: () => {
+        const image = {
+          setWidth: () => image,
+          setHeight: () => image,
+          setAltTextTitle: () => image,
+          setAltTextDescription: () => image,
+        };
+        return image;
+      },
     };
     const builder = {
       requireValueInList: () => builder,
@@ -216,6 +270,7 @@ describe("Balance History Tracker report bootstrap", () => {
           BandingTheme: { LIGHT_GREY: "LIGHT_GREY" },
           newDataValidation: () => builder,
         },
+        Utilities: { base64Decode: () => new Uint8Array([1]), newBlob: () => ({}) },
       },
       [
         "bootstrap/Presentation.ts",
@@ -227,6 +282,7 @@ describe("Balance History Tracker report bootstrap", () => {
       definition: Record<string, unknown>,
       plan: Record<string, unknown>,
     ) => void;
+    scriptGlobals.LOGO_PNG_BASE64 = "cG5n";
     install(
       {
         reports: [
@@ -238,18 +294,29 @@ describe("Balance History Tracker report bootstrap", () => {
               widthPixels: 100,
               ...(index === 0 ? { numberFormat: "m/d/yyyy" } : {}),
             })),
-            headerRow: 9,
-            dataRows: { start: 10 },
+            headerRow: 12,
+            dataRows: { start: 13 },
             presentation: {
-              frozenHeaderRows: 9,
+              frozenHeaderRows: 12,
               frozenColumns: 0,
-              hiddenGridlines: false,
-              banding: { range: "A9:F", header: true },
-              rowHeights: [{ rows: [1, 2, 3, 4, 5, 7, 8, 9], heightPixels: 30 }],
+              hiddenGridlines: true,
+              banding: { range: "A12:F", header: true },
+              rowHeights: [
+                { rows: [1], heightPixels: 24 },
+                { rows: [2], heightPixels: 42 },
+                { rows: [3, 11], heightPixels: 10 },
+                { rows: [4, 5, 6, 7, 12], heightPixels: 30 },
+                { rows: [9], heightPixels: 24 },
+                { rows: [10], heightPixels: 32 },
+              ],
               rangeStyles: [
-                { ranges: ["A1:F1"], background: "accentBackground", verticalAlignment: "middle" },
-                { ranges: ["A9:F9"], background: "headerBackground", verticalAlignment: "middle" },
-                { ranges: ["A7:F8"], background: "headerBackground" },
+                { ranges: ["A1:F2"], background: "accentBackground", verticalAlignment: "middle" },
+                {
+                  ranges: ["A12:F12"],
+                  background: "headerBackground",
+                  verticalAlignment: "middle",
+                },
+                { ranges: ["A9:F10"], background: "secondaryAccentBackground" },
               ],
             },
             internalSheets: [
@@ -285,6 +352,7 @@ describe("Balance History Tracker report bootstrap", () => {
           fontSize: 10,
           textColor: "#1F2937",
           accentBackground: "#166534",
+          secondaryAccentBackground: "#1F7A45",
           headerBackground: "#164E63",
           headerTextColor: "#FFFFFF",
           rowColors: ["#FFFFFF", "#F1F5F9"],
@@ -299,14 +367,13 @@ describe("Balance History Tracker report bootstrap", () => {
         },
       },
     );
-    expect(alignments).toContain("A1:F1:middle");
-    expect(alignments).toContain("A9:F9:middle");
-    expect(backgrounds).toContain("A1:F1:#166534");
-    expect(backgrounds).toContain("A9:F9:#164E63");
-    expect(backgrounds).toContain("A7:F8:#164E63");
-    expect(backgrounds).toContain("A1:B1:#164E63");
-    expect(backgrounds).toContain("D1:H1:#164E63");
-    expect(rowOperations).toContain("auto:6:1");
-    expect(rowOperations).not.toContain("height:6:30");
+    expect(alignments).toContain("A1:F2:middle");
+    expect(alignments).toContain("A12:F12:middle");
+    expect(backgrounds).toContain("A1:F2:#166534");
+    expect(backgrounds).toContain("A12:F12:#164E63");
+    expect(backgrounds).toContain("A9:F10:#1F7A45");
+    expect(rowOperations).toContain("auto:8:1");
+    expect(rowOperations).not.toContain("height:8:30");
+    expect(rowOperations).toContain("freeze:12");
   });
 });
