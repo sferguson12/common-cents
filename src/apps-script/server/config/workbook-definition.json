@@ -1,7 +1,7 @@
 {
   "$schema": "../schema/workbook-manifest.schema.json",
   "formatVersion": 1,
-  "revision": "initial-42",
+  "revision": "initial-43",
   "applicationName": "Common Cents",
   "presentation": {
     "fontFamily": "Overpass",

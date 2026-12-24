@@ -5,6 +5,7 @@ Create a help file pointing to a persistent repository file and link to it on th
 Landing page with insights
 Review for other tabs to provision
 Migrate Tiller spreadsheet data
+Update repo documentation for present state, not changes
 
 Holdings for investment accounts
 
