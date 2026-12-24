@@ -156,7 +156,14 @@ function balanceHistoryTrackerHelperFormulas_(): string[] {
   return [
     `=IF(${report}B5="","missing-frequency",IF(AND(${report}B2="",${report}B3="",${report}D3="",${report}F3="",${report}B4=""),"none",IF(AND(${report}B2="Custom",OR(${report}D2="",${report}F2="")),"missing-custom-dates",IF(AND(${report}B2="Custom",${report}D2>${report}F2),"reversed-custom-dates","ready"))))`,
     "=TODAY()",
-    ...reportDateBoundaryFormulas_("Balance History Tracker", "$B$2", "$B$3", "$D$2", "$F$2"),
+    ...reportDateBoundaryFormulas_(
+      "Balance History Tracker",
+      "$B$2",
+      "$B$3",
+      "$B$2",
+      "$D$2",
+      "$F$2",
+    ),
   ];
 }
 

@@ -51,6 +51,12 @@ The helper retains the actual balance-history date. The visible report turns it 
 
 The Apps Script function `BALANCE_ADJUSTMENTS` is callable from a Sheets formula. It parses transaction metadata and totals amounts whose top-level `flaggedForMatching` property is the boolean `true`. It receives the source ranges as formula inputs, reads only those supplied values, and makes no spreadsheet service or external calls. The direct source-range arguments let Sheets track its inputs; recalculation through mapped `COLUMN_REF` formulas still needs confirmation in the deployed workbook.
 
+## Transaction Tracker presentation
+
+The **Transaction Tracker** uses the implemented Balances banner and report styles, with the application name and title on the left and the Common Cents logo on the right. Its 11 physical columns reserve narrow charcoal margins at A and K; the report body spans B:J without inner padding. The criteria occupy rows 5–8, followed by the help line, summary, and result table. The nine-column result formula starts at B14, leaving the outer canvas columns outside the results.
+
+The visible criteria moved to the new layout while the hidden **Calc:Transaction Tracker** keeps its existing structure. Its helper formulas still calculate criteria state, effective dates, and the account ID from the selected account. The shared `reportDateBoundaryFormulas_` function now accepts the visible Time range cell separately from the helper state and Today cells, so each report can pass its own criteria location without changing date-range semantics.
+
 ## Adding another report
 
 Follow the existing split between workbook configuration and report behavior:
