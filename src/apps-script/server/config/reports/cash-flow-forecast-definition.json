@@ -4,7 +4,7 @@
     "id": "cash-flow-forecast",
     "name": "Cash Flow Forecast",
     "tabColorGroup": "report",
-    "rows": 100,
+    "rows": 101,
     "columns": [
       {
         "id": "date",
@@ -90,62 +90,67 @@
       }
     ],
     "internalSheets": [],
-    "headerRow": 9,
+    "headerRow": 10,
     "dataRows": {
-      "start": 10,
-      "end": 100
+      "start": 11,
+      "end": 101
     },
     "presentation": {
       "frozenHeaderRows": 0,
       "frozenColumns": 0,
       "hiddenGridlines": true,
       "banding": {
-        "range": "A10:F100",
+        "range": "A11:F101",
         "header": false
       },
+      "rowHeights": [
+        { "rows": [1], "heightPixels": 24 },
+        { "rows": [2], "heightPixels": 42 },
+        { "rows": [3, 9], "heightPixels": 10 },
+        { "rows": [4, 10], "heightPixels": 44 }
+      ],
       "rangeStyles": [
         {
-          "ranges": ["A9:F9"],
-          "background": "headerBackground",
-          "fontColor": "headerTextColor",
-          "fontSize": 11,
-          "fontWeight": "bold",
-          "verticalAlignment": "middle"
-        },
-        {
-          "ranges": ["A3:F3"],
-          "background": "headerBackground",
-          "fontColor": "headerTextColor",
-          "fontWeight": "bold",
-          "wrap": true
-        },
-        {
-          "ranges": ["A1:F1"],
+          "ranges": ["A1:N2"],
           "background": "accentBackground",
           "fontColor": "headerTextColor",
           "fontSize": 11,
           "fontWeight": "bold",
+          "verticalAlignment": "middle",
+          "bottomBorder": "accentBorderColor"
+        },
+        {
+          "ranges": ["A1"],
+          "fontSize": 10,
+          "fontWeight": "bold",
           "horizontalAlignment": "left"
         },
         {
-          "ranges": ["F1"],
-          "numberFormat": "m/d/yyyy",
-          "horizontalAlignment": "right"
+          "ranges": ["A2"],
+          "fontSize": 24,
+          "fontWeight": "bold",
+          "horizontalAlignment": "left"
         },
         {
-          "ranges": ["A3:F3", "A9:F9"],
+          "ranges": ["A4:F4", "A10:F10"],
           "background": "headerBackground",
           "fontColor": "headerTextColor",
           "fontWeight": "bold",
-          "wrap": true
+          "verticalAlignment": "middle",
+          "wrap": true,
+          "bottomBorder": "accentBorderColor"
         },
         {
-          "ranges": ["B4:C5", "B6"],
+          "ranges": ["B5:C6", "B7"],
           "background": "#DCFCE7"
         },
         {
-          "ranges": ["B6"],
+          "ranges": ["B7"],
           "horizontalAlignment": "left"
+        },
+        {
+          "ranges": ["F5:F6", "F11:F101"],
+          "fontWeight": "bold"
         }
       ]
     },

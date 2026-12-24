@@ -89,7 +89,7 @@ function installBalancesReport_(definition: WorkbookDefinition, plan: WorkbookPl
     );
   write("A2", "Account Balances");
   const logo = Utilities.newBlob(
-    Utilities.base64Decode(BALANCES_LOGO_PNG_BASE64),
+    Utilities.base64Decode(LOGO_PNG_BASE64),
     "image/png",
     "common-cents-logo-small.png",
   );

@@ -12,6 +12,7 @@ describe("single-sheet Cash Flow Forecast bootstrap", () => {
     const chartOperations: Array<[string, ...unknown[]]> = [];
     const validations: Array<[string, ...unknown[]]> = [];
     const conditionalRules: Array<Record<string, unknown>> = [];
+    const images: Array<[unknown, number, number, number, number]> = [];
     const banding = {
       setHeaderRowColor: (color: string) => {
         operations.push(["setHeaderRowColor", [], color]);
@@ -124,7 +125,7 @@ describe("single-sheet Cash Flow Forecast bootstrap", () => {
     };
     const sheet = {
       getRange: (...address: unknown[]) => makeRange(address),
-      getMaxRows: () => 100,
+      getMaxRows: () => 120,
       getMaxColumns: () => 16,
       setColumnWidth: (column: number, width: number) =>
         operations.push(["setColumnWidth", [], column, width]),
@@ -136,6 +137,34 @@ describe("single-sheet Cash Flow Forecast bootstrap", () => {
       setConditionalFormatRules: (rules: unknown[]) =>
         operations.push(["setConditionalFormatRules", [], rules]),
       insertChart: (chart: unknown) => operations.push(["insertChart", [], chart]),
+      insertImage: (
+        blob: unknown,
+        column: number,
+        row: number,
+        xOffset: number,
+        yOffset: number,
+      ) => {
+        images.push([blob, column, row, xOffset, yOffset]);
+        const image = {
+          setWidth: (width: number) => {
+            operations.push(["setImageWidth", [], width]);
+            return image;
+          },
+          setHeight: (height: number) => {
+            operations.push(["setImageHeight", [], height]);
+            return image;
+          },
+          setAltTextTitle: (title: string) => {
+            operations.push(["setImageAltTitle", [], title]);
+            return image;
+          },
+          setAltTextDescription: (description: string) => {
+            operations.push(["setImageAltDescription", [], description]);
+            return image;
+          },
+        };
+        return image;
+      },
       newChart: () => chartBuilder,
       hideColumns: (start: number, count?: number) =>
         operations.push(["hideColumns", [], start, count]),
@@ -160,6 +189,14 @@ describe("single-sheet Cash Flow Forecast bootstrap", () => {
     const globals = loadAppsScriptGlobals(
       {
         literalValue_: (value: string) => value,
+        Utilities: {
+          base64Decode: (encoded: string) => encoded,
+          newBlob: (bytes: unknown, contentType: string, name: string) => ({
+            bytes,
+            contentType,
+            name,
+          }),
+        },
         Charts: { ChartMergeStrategy: { MERGE_COLUMNS: "MERGE_COLUMNS" } },
         SpreadsheetApp: {
           BandingTheme: { LIGHT_GREY: "LIGHT_GREY" },
@@ -194,15 +231,16 @@ describe("single-sheet Cash Flow Forecast bootstrap", () => {
       definition: Record<string, unknown>,
       plan: Record<string, unknown>,
     ) => void;
+    globals.LOGO_PNG_BASE64 = "cG5n";
 
     install(
       {
         reports: [
           {
             id: "cash-flow-forecast",
-            rows: 100,
-            headerRow: 9,
-            dataRows: { start: 10, end: 100 },
+            rows: 101,
+            headerRow: 10,
+            dataRows: { start: 11, end: 101 },
             hiddenColumns: ["hidden8", "hidden9"],
             columns: [
               { id: "date", header: "Date", widthPixels: 125, numberFormat: "m/d/yyyy" },
@@ -246,25 +284,24 @@ describe("single-sheet Cash Flow Forecast bootstrap", () => {
               frozenColumns: 0,
               hiddenGridlines: true,
               fontFamily: "Forecast Font",
-              banding: { range: "A10:F100", header: false },
+              banding: { range: "A11:F101", header: false },
               rangeStyles: [
                 {
-                  ranges: ["A1:F1"],
+                  ranges: ["A1:N2"],
                   background: "accentBackground",
                   fontColor: "headerTextColor",
                   fontSize: 11,
                   fontWeight: "bold",
                 },
                 {
-                  ranges: ["A3:F3", "A9:F9"],
+                  ranges: ["A4:F4", "A10:F10"],
                   background: "headerBackground",
                   fontColor: "headerTextColor",
                   fontWeight: "bold",
                   wrap: true,
                 },
-                { ranges: ["B4:C5", "B6"], background: "#DCFCE7" },
-                { ranges: ["B6"], horizontalAlignment: "left" },
-                { ranges: ["F1"], numberFormat: "m/d/yyyy", horizontalAlignment: "right" },
+                { ranges: ["B5:C6", "B7"], background: "#DCFCE7" },
+                { ranges: ["B7"], horizontalAlignment: "left" },
               ],
             },
           },
@@ -287,21 +324,45 @@ describe("single-sheet Cash Flow Forecast bootstrap", () => {
       },
     );
 
-    expect(operations).toContainEqual(["setValue", [9, 1], "Date"]);
-    expect(operations).toContainEqual(["setValue", [9, 6], "Total"]);
-    expect(operations).not.toContainEqual(["setValue", [9, 15], expect.anything()]);
-    expect(operations).not.toContainEqual(["setValue", [9, 16], expect.anything()]);
-    expect(operations).toContainEqual(["setBackground", [9, 1, 1, 6], "#164E63"]);
-    expect(operations).not.toContainEqual(["setBackground", [9, 1, 1, 16], "#164E63"]);
+    expect(operations).toContainEqual(["setValue", [10, 1], "Date"]);
+    expect(operations).toContainEqual(["setValue", [10, 6], "Total"]);
+    expect(operations).toContainEqual([
+      "setValues",
+      ["A5:A7"],
+      [["Spending Account"], ["Savings Account"], ["Forecast Days"]],
+    ]);
+    expect(operations).toContainEqual(["merge", ["B4:C4"]]);
+    expect(operations).toContainEqual(["merge", ["B5:C5"]]);
+    expect(operations).toContainEqual(["merge", ["B6:C6"]]);
+    expect(operations).toContainEqual(["merge", ["A8:F8"]]);
+    expect(operations).not.toContainEqual(["setValue", [10, 15], expect.anything()]);
+    expect(operations).not.toContainEqual(["setValue", [10, 16], expect.anything()]);
+    expect(operations).toContainEqual(["setBackground", [10, 1, 1, 6], "#164E63"]);
+    expect(operations).not.toContainEqual(["setBackground", [10, 1, 1, 16], "#164E63"]);
     expect(operations).not.toContainEqual(["setHeaderRowColor", [], "#164E63"]);
     expect(operations).toContainEqual([
       "setFormula",
-      ["A10"],
+      ["A11"],
       expect.stringContaining("SEQUENCE("),
     ]);
-    expect(operations).toContainEqual(["setDataValidation", ["B4"], { validation: true }]);
+    expect(operations).toContainEqual([
+      "setFormula",
+      ["D5"],
+      expect.stringContaining('XLOOKUP(B5,$O$2:$O,$P$2:$P,""'),
+    ]);
+    expect(operations).toContainEqual([
+      "setFormula",
+      ["A8"],
+      expect.stringContaining("forecastDays,B7"),
+    ]);
+    expect(operations).toContainEqual([
+      "setFormula",
+      ["B11"],
+      expect.stringContaining("dates,$A$11:$A$101"),
+    ]);
     expect(operations).toContainEqual(["setDataValidation", ["B5"], { validation: true }]);
     expect(operations).toContainEqual(["setDataValidation", ["B6"], { validation: true }]);
+    expect(operations).toContainEqual(["setDataValidation", ["B7"], { validation: true }]);
     expect(validations).toContainEqual([
       "requireValueInRange",
       expect.objectContaining({ address: ["O2:O"] }),
@@ -309,11 +370,11 @@ describe("single-sheet Cash Flow Forecast bootstrap", () => {
     ]);
     expect(validations).toContainEqual([
       "requireFormulaSatisfied",
-      "=AND(ISNUMBER(B6),B6=INT(B6),B6>=1,B6<=90)",
+      "=AND(ISNUMBER(B7),B7=INT(B7),B7>=1,B7<=90)",
     ]);
     expect(operations).toContainEqual([
       "applyRowBanding",
-      ["A10:F100"],
+      ["A11:F101"],
       "LIGHT_GREY",
       false,
       false,
@@ -325,16 +386,16 @@ describe("single-sheet Cash Flow Forecast bootstrap", () => {
         condition: ["lessThan", 0],
         fontColor: "#DC2626",
         ranges: [
-          expect.objectContaining({ address: ["C10:C100"] }),
-          expect.objectContaining({ address: ["E10:E100"] }),
+          expect.objectContaining({ address: ["C11:C101"] }),
+          expect.objectContaining({ address: ["E11:E101"] }),
         ],
       },
     ]);
-    expect(chartOperations).toContainEqual(["addRange", ["A9:A100"]]);
-    expect(chartOperations).toContainEqual(["addRange", ["C9:C100"]]);
+    expect(chartOperations).toContainEqual(["addRange", ["A10:A101"]]);
+    expect(chartOperations).toContainEqual(["addRange", ["C10:C101"]]);
     expect(chartOperations).toContainEqual(["setNumHeaders", 1]);
     expect(chartOperations).toContainEqual(["setMergeStrategy", "MERGE_COLUMNS"]);
-    expect(chartOperations).toContainEqual(["setPosition", 2, 8, 0, 0]);
+    expect(chartOperations).toContainEqual(["setPosition", 4, 8, 0, 0]);
     expect(chartOperations).toContainEqual(["setOption", "title", "Spending Account Forecast"]);
     expect(chartOperations).toContainEqual([
       "setOption",
@@ -358,9 +419,21 @@ describe("single-sheet Cash Flow Forecast bootstrap", () => {
     expect(chartOperations).toContainEqual(["setOption", "series", { 0: { color: "#2563EB" } }]);
     expect(operations).toContainEqual(["hideColumns", [], 15, undefined]);
     expect(operations).toContainEqual(["hideColumns", [], 16, undefined]);
+    expect(images).toEqual([
+      [
+        { bytes: "cG5n", contentType: "image/png", name: "common-cents-logo-small.png" },
+        14,
+        1,
+        42,
+        9,
+      ],
+    ]);
+    expect(operations).toContainEqual(["setImageWidth", [], 48]);
+    expect(operations).toContainEqual(["setImageHeight", [], 48]);
+    expect(operations).toContainEqual(["setImageAltTitle", [], "Common Cents logo"]);
   });
 
-  it("writes and merges the uppercase title and current date", () => {
+  it("writes the editable application name and forecast title without a header date", () => {
     const install = globals.installCashFlowForecastHeader_ as (sheet: {
       getRange: (address: string) => Record<string, unknown>;
     }) => void;
@@ -411,14 +484,32 @@ describe("single-sheet Cash Flow Forecast bootstrap", () => {
         };
         return range;
       },
+      insertImage: () => ({
+        setWidth: () => ({
+          setHeight: () => ({
+            setAltTextTitle: () => ({ setAltTextDescription: () => undefined }),
+          }),
+        }),
+      }),
     };
 
+    globals.LOGO_PNG_BASE64 = "cG5n";
+    globals.Utilities = {
+      base64Decode: (encoded: string) => encoded,
+      newBlob: (bytes: unknown) => bytes,
+    };
     install(sheet);
 
-    expect(operations).toContainEqual(["setValue", "A1", ["CASH FLOW FORECAST"]]);
-    expect(operations).toContainEqual(["merge", "A1:E1", []]);
-    expect(operations).toContainEqual(["setFormula", "F1", ["=TODAY()"]]);
-    expect(operations).not.toContainEqual(["setFormula", "A2", ["=TODAY()"]]);
-    expect(operations).not.toContainEqual(["merge", "A2:F2", []]);
+    expect(operations).toContainEqual([
+      "setFormula",
+      "A1",
+      [
+        '=UPPER(XLOOKUP("Application Name",COLUMN_REF("settings","setting"),COLUMN_REF("settings","value"),,0))',
+      ],
+    ]);
+    expect(operations).toContainEqual(["setValue", "A2", ["Cash Flow Forecast"]]);
+    expect(operations).toContainEqual(["merge", "A1:N1", []]);
+    expect(operations).toContainEqual(["merge", "A2:N2", []]);
+    expect(operations).not.toContainEqual(["setFormula", "F1", ["=TODAY()"]]);
   });
 });
