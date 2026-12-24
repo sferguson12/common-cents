@@ -79,6 +79,7 @@ function installCashFlowForecastReport_(definition: WorkbookDefinition, plan: Wo
       .setNumHeaders(1)
       .setMergeStrategy(Charts.ChartMergeStrategy.MERGE_COLUMNS)
       .setPosition(4, 8, 0, 0)
+      .setOption("width", 700)
       .setOption("title", "Spending Account Forecast")
       .setOption("titleTextStyle", { fontName: presentation.fontFamily })
       .setOption("legend", { position: "none" })

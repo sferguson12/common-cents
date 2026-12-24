@@ -396,6 +396,7 @@ describe("single-sheet Cash Flow Forecast bootstrap", () => {
     expect(chartOperations).toContainEqual(["setNumHeaders", 1]);
     expect(chartOperations).toContainEqual(["setMergeStrategy", "MERGE_COLUMNS"]);
     expect(chartOperations).toContainEqual(["setPosition", 4, 8, 0, 0]);
+    expect(chartOperations).toContainEqual(["setOption", "width", 700]);
     expect(chartOperations).toContainEqual(["setOption", "title", "Spending Account Forecast"]);
     expect(chartOperations).toContainEqual([
       "setOption",

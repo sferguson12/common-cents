@@ -14,7 +14,7 @@ The forecast remains a live Google Sheets report. The selected accounts, forecas
 
 - Follow the actual Balances implementation for the banner, right-side logo, application name, workbook palette, gold dividers and light report grid. The implementation takes priority where the mockup differs, including the mockup's charcoal frame and left-side logo. [Balances installer](../../src/apps-script/server/BalancesReportBootstrap.ts) · [Balances presentation definition](../../src/apps-script/server/config/reports/balances-definition.json)
 - Remove the displayed header date and omit the **AS OF** label shown in the mockup. Retain the dates in the forecast table and the use of today's date in calculations.
-- Keep the settings and six forecast fields in columns A:F with their existing widths. Keep the gap and chart to the right.
+- Keep the settings and six forecast fields in columns A:F with their existing widths. Keep the gap in G and extend the chart to the right edge of the banner at column N.
 - Preserve the source lookups, eligible account choices, distinctions between spending and savings, 45-day default, allowed whole number from 1 through 90, readiness messages, calculations, number formats and chart behavior. Retain red text for strictly negative spending and savings balances.
 - Keep the report ID, tab position, single-sheet structure and hidden account label and ID columns.
 
@@ -88,7 +88,9 @@ Keep dates left aligned in A11:A101. Retain the existing two-decimal currency fo
 
 Keep the existing `Spending Account Forecast` line chart. Move its anchor from H2 to H4 with zero pixel offsets so its top aligns with the settings header. Use A10:A101 for dates and C10:C101 for spending balances, including the existing single header row. Combine those ranges by columns so the chart follows the current visible forecast results.
 
-Retain the current chart appearance, configured font and series color, calendar date and whole-dollar currency axis formats, automatic scaling and hidden legend. Keep the existing response to changed accounts, horizon and source data. The Apps Script chart builder supports setting the position and source ranges. [Apps Script EmbeddedChartBuilder](https://developers.google.com/apps-script/reference/spreadsheet/embedded-chart-builder)
+Set the embedded chart's `width` option to 700 pixels and retain the existing height. With the anchor at H4, the seven 100-pixel columns H through N give the chart exactly the width needed to align its right edge with the banner. This fixed width matches the configured grid at initialization. [Apps Script EmbeddedChartBuilder](<https://developers.google.com/apps-script/reference/spreadsheet/embedded-chart-builder#setOption(String,Object)>) · [Google Charts line chart options](https://developers.google.com/chart/interactive/docs/gallery/linechart#configuration-options)
+
+Retain the configured font and series color, calendar date and whole-dollar currency axis formats, automatic scaling and hidden legend. Keep the existing response to changed accounts, horizon and source data.
 
 ## Configuration and initialization
 
@@ -102,8 +104,8 @@ The existing Balances implementation determines the title placement, logo, grid 
 
 ## Implementation validation
 
-- Follow the project's test-first convention for behavior changes. Exercise the report installer to confirm the two merged title rows, logo placement, new settings and result addresses, dropdown validation, banding and gold borders, negative balance rules and chart anchor and ranges. Keep coverage that the build includes the bundled image and both report installers use it.
+- Follow the project's test-first convention for behavior changes. Exercise the report installer to confirm the two merged title rows, logo placement, new settings and result addresses, dropdown validation, banding and gold borders, negative balance rules and chart anchor, width and ranges. Keep coverage that the build includes the bundled image and both report installers use it.
 - Run workbook configuration validation and the full test suite after implementation.
-- Inspect the forecast beside Balances in Google Sheets. Confirm the header starts at A1 with matching typography, palette and gold divider, a right-side logo and no header date or AS OF label. Check that the left table starts in column A, the chart aligns with Settings, and the forecast rows use the shared light banding. Change Application Name and verify that both banners respond.
+- Inspect the forecast beside Balances in Google Sheets. Confirm the header starts at A1 with matching typography, palette and gold divider, a right-side logo and no header date or AS OF label. Check that the left table starts in column A and the forecast rows use the shared light banding. Verify that the chart starts at H4 level with Settings and its right edge aligns with the banner at the right edge of N. Change Application Name and verify that both banners respond.
 - Exercise distinct and duplicate selections, missing selections or balances, valid 1-, 45- and 90-day horizons and invalid Forecast Days inputs. Check settings totals, daily activity, balances and combined balances, with today as the first date and all 91 rows available at the maximum.
 - Verify that the chart continues to plot spending balances and responds to control and source changes. Check positive, negative and zero-crossing forecasts and expand and shrink the horizon. Confirm that red text still identifies negative individual balances in both forecast columns.
