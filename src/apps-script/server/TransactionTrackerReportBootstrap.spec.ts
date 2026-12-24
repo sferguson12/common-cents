@@ -253,22 +253,22 @@ describe("Transaction Tracker report bootstrap", () => {
         reports: [
           {
             id: "transaction-tracker",
-            columns: Array.from({ length: 11 }, (_, index) => ({
-              id: index === 0 ? "date" : `column-${index + 1}`,
-              ...(index > 0 && index < 10 ? { header: headers[index - 1] } : {}),
-              widthPixels: index === 0 || index === 10 ? 12 : 100,
-              ...(index === 1 ? { numberFormat: "m/d/yyyy" } : {}),
+            columns: Array.from({ length: 9 }, (_, index) => ({
+              id: index === 0 ? "date" : `column${index + 1}`,
+              header: headers[index],
+              widthPixels: 100,
+              ...(index === 0 ? { numberFormat: "m/d/yyyy" } : {}),
             })),
-            headerRow: 13,
-            dataRows: { start: 14 },
+            headerRow: 12,
+            dataRows: { start: 13 },
             presentation: {
-              frozenHeaderRows: 13,
+              frozenHeaderRows: 0,
               frozenColumns: 0,
               hiddenGridlines: true,
-              banding: { range: "B13:J", header: true },
+              banding: { range: "A12:I", header: true },
               rangeStyles: [
                 {
-                  ranges: ["B2:J3"],
+                  ranges: ["A1:I2"],
                   background: "accentBackground",
                   fontColor: "headerTextColor",
                   fontSize: 11,
@@ -277,7 +277,7 @@ describe("Transaction Tracker report bootstrap", () => {
                   bottomBorder: "accentBorderColor",
                 },
                 {
-                  ranges: ["B13:J13"],
+                  ranges: ["A12:I12"],
                   background: "headerBackground",
                   fontColor: "headerTextColor",
                   fontSize: 11,
@@ -286,35 +286,35 @@ describe("Transaction Tracker report bootstrap", () => {
                   bottomBorder: "accentBorderColor",
                 },
                 {
-                  ranges: ["B10:J11"],
+                  ranges: ["A9:I10"],
                   background: "secondaryAccentBackground",
                   fontColor: "headerTextColor",
                   fontSize: 11,
                   fontWeight: "bold",
                 },
-                { ranges: ["B10:G11"], horizontalAlignment: "center" },
+                { ranges: ["A9:F10"], horizontalAlignment: "center" },
                 {
-                  ranges: ["H11"],
+                  ranges: ["G10"],
                   horizontalAlignment: "right",
                   numberFormat: "$#,##0.00;-$#,##0.00",
                   fontSize: 14,
                 },
                 {
                   ranges: [
-                    "B5",
-                    "D5",
-                    "F5",
-                    "H5",
-                    "B6",
-                    "D6",
-                    "F6",
-                    "H6",
-                    "B7",
-                    "D7",
-                    "H7",
-                    "B8",
-                    "D8",
-                    "H8",
+                    "A4",
+                    "C4",
+                    "E4",
+                    "G4",
+                    "A5",
+                    "C5",
+                    "E5",
+                    "G5",
+                    "A6",
+                    "C6",
+                    "G6",
+                    "A7",
+                    "C7",
+                    "G7",
                   ],
                   background: "headerBackground",
                   fontColor: "headerTextColor",
@@ -324,32 +324,31 @@ describe("Transaction Tracker report bootstrap", () => {
                 },
                 {
                   ranges: [
-                    "C5",
-                    "E5",
-                    "G5",
-                    "I5",
-                    "C6",
-                    "E6",
-                    "G6",
-                    "I6:J6",
-                    "C7",
-                    "E7:G7",
-                    "I7",
-                    "C8",
-                    "E8",
-                    "I8:J8",
+                    "B4",
+                    "D4",
+                    "F4",
+                    "H4",
+                    "B5",
+                    "D5",
+                    "F5",
+                    "H5:I5",
+                    "B6",
+                    "D6:F6",
+                    "H6",
+                    "B7",
+                    "D7",
+                    "H7:I7",
                   ],
                   background: "#DCFCE7",
                 },
               ],
               rowHeights: [
-                { rows: [1], heightPixels: 12 },
-                { rows: [2], heightPixels: 24 },
-                { rows: [3], heightPixels: 42 },
-                { rows: [4, 12], heightPixels: 10 },
-                { rows: [5, 6, 7, 8, 13], heightPixels: 30 },
-                { rows: [9, 10], heightPixels: 24 },
-                { rows: [11], heightPixels: 32 },
+                { rows: [1], heightPixels: 24 },
+                { rows: [2], heightPixels: 42 },
+                { rows: [3, 11], heightPixels: 10 },
+                { rows: [4, 5, 6, 7, 12], heightPixels: 30 },
+                { rows: [8, 9], heightPixels: 24 },
+                { rows: [10], heightPixels: 32 },
               ],
             },
             internalSheets: [
@@ -418,86 +417,87 @@ describe("Transaction Tracker report bootstrap", () => {
     );
 
     headers.forEach((header, index) =>
-      expect(writes).toContainEqual(["setValue", [13, index + 2], header]),
+      expect(writes).toContainEqual(["setValue", [12, index + 1], header]),
     );
-    expect(writes).toContainEqual(["setFormula", ["B14"], expect.any(String)]);
+    expect(writes).toContainEqual(["setFormula", ["A13"], expect.any(String)]);
     expect(writes).toContainEqual([
       "setFormula",
-      ["B2"],
+      ["A1"],
       expect.stringContaining('COLUMN_REF("settings","setting")'),
     ]);
-    expect(writes).toContainEqual(["setValue", ["B3"], "Transaction Tracker"]);
-    expect(operations).toContainEqual(["insertImage", {}, 10, 2, 192, 9]);
+    expect(writes).toContainEqual(["setValue", ["A2"], "Transaction Tracker"]);
+    expect(operations).toContainEqual(["insertImage", {}, 9, 1, 192, 9]);
     expect(operations).toContainEqual(["setImageWidth", 48]);
     expect(operations).toContainEqual(["setImageHeight", 48]);
     expect(operations).toContainEqual(["setImageTitle", "Common Cents logo"]);
-    expect(operations).toContainEqual(["merge", ["B9:J9"]]);
-    expect(writes).toContainEqual(["setFontStyle", ["B9:J9"], "italic"]);
+    expect(operations).toContainEqual(["merge", ["A8:I8"]]);
+    expect(writes).toContainEqual(["setFontStyle", ["A8:I8"], "italic"]);
     expect(operations).not.toContainEqual(["autoResizeRows", 9, 1]);
     expect(writes).toContainEqual([
       "setFormula",
-      ["B10"],
+      ["A9"],
       expect.stringContaining("'Calc:Transaction Tracker'!$B$2"),
     ]);
     expect(writes).toContainEqual([
       "setFormula",
-      ["B11"],
+      ["A10"],
       expect.stringContaining('IF(\'Calc:Transaction Tracker\'!$B$2="ready",""'),
     ]);
-    expect(writes).toContainEqual(["setFormula", ["H11"], expect.stringContaining("SUM(H14:H)")]);
-    expect(writes).toContainEqual(["setValue", ["B6"], "Group"]);
-    expect(writes).toContainEqual(["setValue", ["B7"], "Description"]);
-    expect(writes).toContainEqual(["setValue", ["D7"], "Note"]);
-    expect(writes).toContainEqual(["setValue", ["H7"], "Has Note"]);
-    expect(writes).toContainEqual(["setValue", ["B8"], "Amount >="]);
-    expect(writes).toContainEqual(["setValue", ["D8"], "Amount <="]);
-    expect(writes).toContainEqual(["setValue", ["H8"], "Tag"]);
-    expect(operations).toContainEqual(["merge", ["I8:J8"]]);
-    expect(writes).toContainEqual(["setValue", ["I7"], false]);
-    expect(writes).toContainEqual(["setNumberFormat", ["C7"], "@"]);
-    expect(writes).toContainEqual(["setNumberFormat", ["E7:G7"], "@"]);
-    for (const cell of ["C8", "E8"]) {
+    expect(writes).toContainEqual(["setFormula", ["G10"], expect.stringContaining("SUM(G13:G)")]);
+    expect(writes).toContainEqual(["setValue", ["A5"], "Group"]);
+    expect(writes).toContainEqual(["setValue", ["A6"], "Description"]);
+    expect(writes).toContainEqual(["setValue", ["C6"], "Note"]);
+    expect(writes).toContainEqual(["setValue", ["G6"], "Has Note"]);
+    expect(writes).toContainEqual(["setValue", ["A7"], "Amount >="]);
+    expect(writes).toContainEqual(["setValue", ["C7"], "Amount <="]);
+    expect(writes).toContainEqual(["setValue", ["G7"], "Tag"]);
+    expect(operations).toContainEqual(["merge", ["H7:I7"]]);
+    expect(writes).toContainEqual(["setValue", ["H6"], false]);
+    expect(writes).toContainEqual(["setNumberFormat", ["B6"], "@"]);
+    expect(writes).toContainEqual(["setNumberFormat", ["D6:F6"], "@"]);
+    for (const cell of ["B7", "D7"]) {
       expect(writes).toContainEqual(["setNumberFormat", [cell], "$#,##0.00;-$#,##0.00"]);
     }
-    expect(writes).toContainEqual(["setBackground", ["B10:J11"], "#1F7A45"]);
+    expect(writes).toContainEqual(["setBackground", ["A9:I10"], "#1F7A45"]);
     expect(conditionalRules).toEqual([
       {
         condition: ["greaterThan", 0],
         fontColor: "#15803D",
-        ranges: [expect.objectContaining({ address: ["H14:H"] })],
+        ranges: [expect.objectContaining({ address: ["G13:G"] })],
       },
       {
         condition: ["lessThan", 0],
         fontColor: "#DC2626",
-        ranges: [expect.objectContaining({ address: ["H14:H"] })],
+        ranges: [expect.objectContaining({ address: ["G13:G"] })],
       },
       {
-        condition: ["formula", '=AND($B14="",$C14<>"")'],
+        condition: ["formula", '=AND($A13="",$B13<>"")'],
         fontColor: "#6B7280",
         italic: true,
-        ranges: [expect.objectContaining({ address: ["C14"] })],
+        ranges: [expect.objectContaining({ address: ["B13"] })],
       },
     ]);
-    expect(reportRanges).toContainEqual(["H14:H"]);
-    expect(writes).toContainEqual(["setHorizontalAlignment", ["H11"], "right"]);
-    for (const range of ["B2:J3", "B13:J13", "B5", "D5", "B7", "D8"]) {
+    expect(reportRanges).toContainEqual(["G13:G"]);
+    expect(writes).toContainEqual(["setHorizontalAlignment", ["G10"], "right"]);
+    for (const range of ["A1:I2", "A12:I12", "A4", "C4", "A6", "D7"]) {
       expect(writes).toContainEqual(["setBackground", [range], expect.any(String)]);
     }
-    expect(writes).toContainEqual(["setBackground", ["I8:J8"], "#DCFCE7"]);
-    expect(operations).toContainEqual(["setFrozenRows", 13]);
+    expect(writes).toContainEqual(["setBackground", ["H7:I7"], "#DCFCE7"]);
+    expect(operations).toContainEqual(["setFrozenRows", 0]);
+    expect(operations).toContainEqual(["setFrozenColumns", 0]);
     expect(operations).toContainEqual(["setHiddenGridlines", true]);
-    expect(operations).toContainEqual(["insertRowsAfter", 5005, 8]);
-    expect(operations).toContainEqual(["applyRowBanding", ["B13:J"], "LIGHT_GREY", true, false]);
+    expect(operations).toContainEqual(["insertRowsAfter", 5005, 7]);
+    expect(operations).toContainEqual(["applyRowBanding", ["A12:I"], "LIGHT_GREY", true, false]);
     expect(operations).toContainEqual(["setHeaderRowColor", "#164E63"]);
     expect(operations).toContainEqual(["setFirstRowColor", "#FFFFFF"]);
     expect(operations).toContainEqual(["setSecondRowColor", "#F1F5F9"]);
     expect(operations).toContainEqual(["insertRowsAfter", 251, 150]);
-    expect(operations).toContainEqual(["merge", ["I6:J6"]]);
-    expect(operations).not.toContainEqual(["merge", ["C7:D7"]]);
-    expect(operations).toContainEqual(["merge", ["E7:G7"]]);
-    expect(operations).toContainEqual(["setRowHeight", 2, 24]);
-    expect(operations).toContainEqual(["setRowHeight", 3, 42]);
-    for (const cell of ["C6", "E6", "G6", "I6:J6", "I8:J8"]) {
+    expect(operations).toContainEqual(["merge", ["H5:I5"]]);
+    expect(operations).not.toContainEqual(["merge", ["B6:C6"]]);
+    expect(operations).toContainEqual(["merge", ["D6:F6"]]);
+    expect(operations).toContainEqual(["setRowHeight", 1, 24]);
+    expect(operations).toContainEqual(["setRowHeight", 2, 42]);
+    for (const cell of ["B5", "D5", "F5", "H5:I5", "H7:I7"]) {
       expect(writes).toContainEqual(["setDataValidation", [cell]]);
     }
     expect(helperWrites).toContainEqual(["setValue", [1, 1], "Calculation"]);
@@ -551,14 +551,14 @@ describe("Transaction Tracker report bootstrap", () => {
     const toBoundary = helperWrites.find(
       ([method, address]) => method === "setFormula" && address[0] === "B5",
     )?.[2];
-    expect(fromBoundary).toContain("'Transaction Tracker'!$C$5");
-    expect(toBoundary).toContain("'Transaction Tracker'!$C$5");
-    expect(fromBoundary).toContain("'Transaction Tracker'!$E$5");
-    expect(toBoundary).toContain("'Transaction Tracker'!$G$5");
+    expect(fromBoundary).toContain("'Transaction Tracker'!$B$4");
+    expect(toBoundary).toContain("'Transaction Tracker'!$B$4");
+    expect(fromBoundary).toContain("'Transaction Tracker'!$D$4");
+    expect(toBoundary).toContain("'Transaction Tracker'!$F$4");
     expect(helperWrites).toContainEqual([
       "setFormula",
       ["B6"],
-      expect.stringContaining("'Transaction Tracker'!I6"),
+      expect.stringContaining("'Transaction Tracker'!H5"),
     ]);
     expect(helperWrites).toContainEqual(["setFontFamily", [1, 1, 251, 9], "Overpass"]);
     expect(helperWrites).toContainEqual(["setFontSize", [1, 1, 251, 9], 10]);

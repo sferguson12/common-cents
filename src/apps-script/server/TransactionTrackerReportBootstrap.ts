@@ -53,7 +53,7 @@ function installTransactionTrackerReport_(
     calculationSheet
       .getRange("B6")
       .setFormula(
-        `=IF('Transaction Tracker'!I6="","",XLOOKUP('Transaction Tracker'!I6,G2:G,H2:H,"",0))`,
+        `=IF('Transaction Tracker'!H5="","",XLOOKUP('Transaction Tracker'!H5,G2:G,H2:H,"",0))`,
       );
     for (const [column, formula] of transactionTrackerOptionFormulas_().entries()) {
       calculationSheet.getRange(`${["D", "E", "F", "G", "I"][column]}2`).setFormula(formula);
@@ -63,7 +63,7 @@ function installTransactionTrackerReport_(
   if (!reportCreated) return;
   const reportSheet = plan.sheets[report.id]!;
   const transactionsSheet = plan.sheets.transactions!;
-  const helpRow = 9;
+  const helpRow = 8;
   const resultStartRow = report.dataRows!.start;
   const requiredRows = Math.max(5000, transactionsSheet.getMaxRows() - 1) + resultStartRow - 1;
   if (reportSheet.getMaxRows() < requiredRows) {
@@ -94,47 +94,47 @@ function installTransactionTrackerReport_(
     range("categories", "category"),
     range("categories", "group"),
     range("transactions", "accountId"),
-    "'Transaction Tracker'!C6",
-    "'Transaction Tracker'!E6",
-    "'Transaction Tracker'!G6",
+    "'Transaction Tracker'!B5",
+    "'Transaction Tracker'!D5",
+    "'Transaction Tracker'!F5",
     "'Calc:Transaction Tracker'!B6",
-    "'Transaction Tracker'!I6",
-    "'Transaction Tracker'!I8",
+    "'Transaction Tracker'!H5",
+    "'Transaction Tracker'!H7",
   );
 
-  reportSheet.getRange("B2:J2").merge();
-  reportSheet.getRange("B3:J3").merge();
+  reportSheet.getRange("A1:I1").merge();
+  reportSheet.getRange("A2:I2").merge();
   reportSheet
-    .getRange("B2")
+    .getRange("A1")
     .setFormula(
       '=UPPER(XLOOKUP("Application Name",COLUMN_REF("settings","setting"),COLUMN_REF("settings","value"),,0))',
     );
-  reportSheet.getRange("B3").setValue("Transaction Tracker");
+  reportSheet.getRange("A2").setValue("Transaction Tracker");
   const logo = Utilities.newBlob(
     Utilities.base64Decode(LOGO_PNG_BASE64),
     "image/png",
     "common-cents-logo-small.png",
   );
   reportSheet
-    .insertImage(logo, 10, 2, 192, 9)
+    .insertImage(logo, 9, 1, 192, 9)
     .setWidth(48)
     .setHeight(48)
     .setAltTextTitle("Common Cents logo")
     .setAltTextDescription("Common Cents logo");
-  reportSheet.getRange("B5").setValue("Time range");
+  reportSheet.getRange("A4").setValue("Time range");
   reportSheet
-    .getRange("C5")
+    .getRange("B4")
     .setDataValidation(
       SpreadsheetApp.newDataValidation()
         .requireValueInList(reportTimeRangeChoices_())
         .setAllowInvalid(false)
         .build(),
     );
-  reportSheet.getRange("D5").setValue("From");
-  reportSheet.getRange("F5").setValue("To");
-  reportSheet.getRange("H5").setValue("Date order");
+  reportSheet.getRange("C4").setValue("From");
+  reportSheet.getRange("E4").setValue("To");
+  reportSheet.getRange("G4").setValue("Date order");
   reportSheet
-    .getRange("I5")
+    .getRange("H4")
     .setValue("Newest first")
     .setDataValidation(
       SpreadsheetApp.newDataValidation()
@@ -142,7 +142,7 @@ function installTransactionTrackerReport_(
         .setAllowInvalid(false)
         .build(),
     );
-  for (const cell of ["E5", "G5"]) {
+  for (const cell of ["D4", "F4"]) {
     reportSheet
       .getRange(cell)
       .setDataValidation(
@@ -151,12 +151,12 @@ function installTransactionTrackerReport_(
     reportSheet.getRange(cell).setNumberFormat(dateFormat);
   }
   const filters = [
-    ["B6", "C6", "Group", "D"],
-    ["D6", "E6", "Category", "E"],
-    ["F6", "G6", "Institution", "F"],
-    ["H6", "I6:J6", "Account", "G"],
+    ["A5", "B5", "Group", "D"],
+    ["C5", "D5", "Category", "E"],
+    ["E5", "F5", "Institution", "F"],
+    ["G5", "H5:I5", "Account", "G"],
   ];
-  reportSheet.getRange("I6:J6").merge();
+  reportSheet.getRange("H5:I5").merge();
   for (const [label, cell, value, column] of filters) {
     reportSheet.getRange(label).setValue(value);
     reportSheet.getRange(cell).setDataValidation(
@@ -166,32 +166,32 @@ function installTransactionTrackerReport_(
         .build(),
     );
   }
-  reportSheet.getRange("B7").setValue("Description");
-  reportSheet.getRange("D7").setValue("Note");
-  reportSheet.getRange("H7").setValue("Has Note");
-  reportSheet.getRange("B8").setValue("Amount >=");
-  reportSheet.getRange("D8").setValue("Amount <=");
-  reportSheet.getRange("H8").setValue("Tag");
-  reportSheet.getRange("I8:J8").merge();
-  reportSheet.getRange("I8:J8").setNumberFormat("@");
+  reportSheet.getRange("A6").setValue("Description");
+  reportSheet.getRange("C6").setValue("Note");
+  reportSheet.getRange("G6").setValue("Has Note");
+  reportSheet.getRange("A7").setValue("Amount >=");
+  reportSheet.getRange("C7").setValue("Amount <=");
+  reportSheet.getRange("G7").setValue("Tag");
+  reportSheet.getRange("H7:I7").merge();
+  reportSheet.getRange("H7:I7").setNumberFormat("@");
   reportSheet
-    .getRange("I8:J8")
+    .getRange("H7:I7")
     .setDataValidation(
       SpreadsheetApp.newDataValidation()
         .requireValueInRange(calculationSheet.getRange("I2:I"), true)
         .setAllowInvalid(false)
         .build(),
     );
-  reportSheet.getRange("E7:G7").merge();
-  reportSheet.getRange("C7").setNumberFormat("@");
-  reportSheet.getRange("E7:G7").setNumberFormat("@");
+  reportSheet.getRange("D6:F6").merge();
+  reportSheet.getRange("B6").setNumberFormat("@");
+  reportSheet.getRange("D6:F6").setNumberFormat("@");
   reportSheet
-    .getRange("I7")
+    .getRange("H6")
     .setDataValidation(
       SpreadsheetApp.newDataValidation().requireCheckbox().setAllowInvalid(false).build(),
     );
-  reportSheet.getRange("I7").setValue(false).setHorizontalAlignment("center");
-  for (const cell of ["C8", "E8"]) {
+  reportSheet.getRange("H6").setValue(false).setHorizontalAlignment("center");
+  for (const cell of ["B7", "D7"]) {
     reportSheet
       .getRange(cell)
       .setDataValidation(
@@ -202,33 +202,33 @@ function installTransactionTrackerReport_(
       );
     reportSheet.getRange(cell).setNumberFormat(TRANSACTION_TRACKER_CURRENCY_FORMAT);
   }
-  reportSheet.getRange(`B${helpRow}:J${helpRow}`).merge();
+  reportSheet.getRange(`A${helpRow}:I${helpRow}`).merge();
   reportSheet
-    .getRange(`B${helpRow}`)
+    .getRange(`A${helpRow}`)
     .setFormula(
-      `=IF(C5="Custom","Choose any criteria. Enter both custom dates.","Choose any criteria.")`,
+      `=IF(B4="Custom","Choose any criteria. Enter both custom dates.","Choose any criteria.")`,
     );
-  reportSheet.getRange("B10:G10").merge();
-  reportSheet.getRange("B11:G11").merge();
-  reportSheet.getRange("H10").setValue("Total Amount");
+  reportSheet.getRange("A9:F9").merge();
+  reportSheet.getRange("A10:F10").merge();
+  reportSheet.getRange("G9").setValue("Total Amount");
   const state = "'Calc:Transaction Tracker'!$B$2";
   const from = "'Calc:Transaction Tracker'!$B$4";
   const to = "'Calc:Transaction Tracker'!$B$5";
   reportSheet
-    .getRange("B10")
+    .getRange("A9")
     .setFormula(
       `=IF(${state}<>"ready","",IF(AND(${from}="",${to}=""),"All dates",TEXT(${from},"${dateFormat}")&" through "&TEXT(${to},"${dateFormat}")))`,
     );
   reportSheet
-    .getRange("B11")
-    .setFormula(`=IF(${state}="ready","",IF(ISERROR(B${resultStartRow}),B${resultStartRow},""))`);
+    .getRange("A10")
+    .setFormula(`=IF(${state}="ready","",IF(ISERROR(A${resultStartRow}),A${resultStartRow},""))`);
   reportSheet
-    .getRange("H11")
+    .getRange("G10")
     .setFormula(
-      `=IF(${state}<>"ready","",IF(ISERROR(B${resultStartRow}),B${resultStartRow},SUM(H${resultStartRow}:H)))`,
+      `=IF(${state}<>"ready","",IF(ISERROR(A${resultStartRow}),A${resultStartRow},SUM(G${resultStartRow}:G)))`,
     );
-  reportSheet.getRange(`B${resultStartRow}`).setFormula(formula);
-  const amountRange = reportSheet.getRange(`H${resultStartRow}:H`);
+  reportSheet.getRange(`A${resultStartRow}`).setFormula(formula);
+  const amountRange = reportSheet.getRange(`G${resultStartRow}:G`);
   reportSheet.setConditionalFormatRules([
     SpreadsheetApp.newConditionalFormatRule()
       .whenNumberGreaterThan(0)
@@ -241,27 +241,27 @@ function installTransactionTrackerReport_(
       .setRanges([amountRange])
       .build(),
     SpreadsheetApp.newConditionalFormatRule()
-      .whenFormulaSatisfied('=AND($B14="",$C14<>"")')
+      .whenFormulaSatisfied('=AND($A13="",$B13<>"")')
       .setFontColor("#6B7280")
       .setItalic(true)
-      .setRanges([reportSheet.getRange("C14")])
+      .setRanges([reportSheet.getRange("B13")])
       .build(),
   ]);
   reportSheet
-    .getRange("B9:J9")
+    .getRange("A8:I8")
     .setFontColor("#6B7280")
     .setFontSize(9)
     .setFontWeight("normal")
     .setFontStyle("italic");
-  reportSheet.getRange("B9:J9").setHorizontalAlignment("left").setVerticalAlignment("middle");
+  reportSheet.getRange("A8:I8").setHorizontalAlignment("left").setVerticalAlignment("middle");
 }
 
 function transactionTrackerHelperFormulas_(): string[] {
   const report = "'Transaction Tracker'!";
   return [
-    `=IF(${report}C5="Custom",IF(OR(${report}E5="",${report}G5=""),"missing-custom-dates",IF(${report}E5>${report}G5,"reversed-custom-dates",IF(AND(ISNUMBER(${report}C8),ISNUMBER(${report}E8),${report}C8>${report}E8),"reversed-amount-bounds",IF(AND(${report}C5="",${report}C6="",${report}E6="",${report}G6="",${report}I6="",${report}I8="",LEN(${report}C7)=0,LEN(${report}E7)=0,${report}I7<>TRUE,NOT(ISNUMBER(${report}C8)),NOT(ISNUMBER(${report}E8))),"none","ready")))),IF(AND(ISNUMBER(${report}C8),ISNUMBER(${report}E8),${report}C8>${report}E8),"reversed-amount-bounds",IF(AND(${report}C5="",${report}C6="",${report}E6="",${report}G6="",${report}I6="",${report}I8="",LEN(${report}C7)=0,LEN(${report}E7)=0,${report}I7<>TRUE,NOT(ISNUMBER(${report}C8)),NOT(ISNUMBER(${report}E8))),"none","ready")))`,
+    `=IF(${report}B4="Custom",IF(OR(${report}D4="",${report}F4=""),"missing-custom-dates",IF(${report}D4>${report}F4,"reversed-custom-dates",IF(AND(ISNUMBER(${report}B7),ISNUMBER(${report}D7),${report}B7>${report}D7),"reversed-amount-bounds",IF(AND(${report}B4="",${report}B5="",${report}D5="",${report}F5="",${report}H5="",${report}H7="",LEN(${report}B6)=0,LEN(${report}D6)=0,${report}H6<>TRUE,NOT(ISNUMBER(${report}B7)),NOT(ISNUMBER(${report}D7))),"none","ready")))),IF(AND(ISNUMBER(${report}B7),ISNUMBER(${report}D7),${report}B7>${report}D7),"reversed-amount-bounds",IF(AND(${report}B4="",${report}B5="",${report}D5="",${report}F5="",${report}H5="",${report}H7="",LEN(${report}B6)=0,LEN(${report}D6)=0,${report}H6<>TRUE,NOT(ISNUMBER(${report}B7)),NOT(ISNUMBER(${report}D7))),"none","ready")))`,
     "=TODAY()",
-    ...reportDateBoundaryFormulas_("Transaction Tracker", "$B$2", "$B$3", "$C$5", "$E$5", "$G$5"),
+    ...reportDateBoundaryFormulas_("Transaction Tracker", "$B$2", "$B$3", "$B$4", "$D$4", "$F$4"),
   ];
 }
 
@@ -302,10 +302,10 @@ function transactionTrackerFormula_(
 ): string {
   const normalizedTags = 'LOWER(REGEXREPLACE(","&tagValue&",",", *,",","))';
   return (
-    `=LET(state,'Calc:Transaction Tracker'!$B$2,from,'Calc:Transaction Tracker'!$B$4,to,'Calc:Transaction Tracker'!$B$5,order,IF($I$5="Oldest first",1,FALSE),` +
+    `=LET(state,'Calc:Transaction Tracker'!$B$2,from,'Calc:Transaction Tracker'!$B$4,to,'Calc:Transaction Tracker'!$B$5,order,IF($H$4="Oldest first",1,FALSE),` +
     `IF(state="none",${transactionTrackerPrompt_("Select criteria to see transactions.")},IF(state="missing-custom-dates",${transactionTrackerPrompt_("Enter both custom dates.")},IF(state="reversed-custom-dates",${transactionTrackerPrompt_("From must be on or before To.")},IF(state="reversed-amount-bounds",${transactionTrackerPrompt_("Lower amount must be less than or equal to upper amount.")},` +
     `LET(dates,${dates},desc,${descriptions},note,${notes},storedCategory,${categories},amount,${amounts},tag,${tags},account,${accounts},inst,${institutions},categoryNames,${categoryNames},groups,${groups},accountIds,${accountIds},selectedGroup,${selectedGroup},selectedCategory,${selectedCategory},selectedInstitution,${selectedInstitution},selectedAccountId,${selectedAccountId},selectedAccount,${selectedAccount},selectedTag,${selectedTag},` +
-    `groupCategories,IF(OR(selectedGroup="",SUMPRODUCT((categoryNames<>"")*(ARRAYFORMULA(LOWER(groups))=LOWER(selectedGroup)))=0),"",FILTER(categoryNames,(categoryNames<>"")*(ARRAYFORMULA(LOWER(groups))=LOWER(selectedGroup)))),source,${transactionTrackerSourceBinding_()},mask,MAP(dates,desc,note,amount,storedCategory,inst,accountIds,tag,LAMBDA(date,description,noteValue,amountValue,category,institution,accountId,tagValue,N(AND(date<>"",IF(AND(from="",to=""),TRUE,AND(date>=from,date<=to)),IF(selectedGroup="",TRUE,AND(category<>"",SUMPRODUCT(ARRAYFORMULA(LOWER(groupCategories))=LOWER(category))>0)),IF(selectedCategory="",TRUE,LOWER(category)=LOWER(selectedCategory)),IF(selectedInstitution="",TRUE,LOWER(institution)=LOWER(selectedInstitution)),IF(selectedAccount="",TRUE,AND(selectedAccountId<>"",accountId=selectedAccountId)),IF(selectedTag="",TRUE,LEN(SUBSTITUTE(${normalizedTags},","&LOWER(selectedTag)&",",""))<LEN(${normalizedTags})),IF($C$7="",TRUE,LEN(SUBSTITUTE(LOWER(description),LOWER($C$7),""))<LEN(LOWER(description))),IF($E$7="",TRUE,LEN(SUBSTITUTE(LOWER(noteValue),LOWER($E$7),""))<LEN(LOWER(noteValue))),IF($I$7=TRUE,LEN(noteValue)>0,TRUE),IF(ISNUMBER($C$8),amountValue>=$C$8,TRUE),IF(ISNUMBER($E$8),amountValue<=$E$8,TRUE))))),matches,SUM(mask),` +
+    `groupCategories,IF(OR(selectedGroup="",SUMPRODUCT((categoryNames<>"")*(ARRAYFORMULA(LOWER(groups))=LOWER(selectedGroup)))=0),"",FILTER(categoryNames,(categoryNames<>"")*(ARRAYFORMULA(LOWER(groups))=LOWER(selectedGroup)))),source,${transactionTrackerSourceBinding_()},mask,MAP(dates,desc,note,amount,storedCategory,inst,accountIds,tag,LAMBDA(date,description,noteValue,amountValue,category,institution,accountId,tagValue,N(AND(date<>"",IF(AND(from="",to=""),TRUE,AND(date>=from,date<=to)),IF(selectedGroup="",TRUE,AND(category<>"",SUMPRODUCT(ARRAYFORMULA(LOWER(groupCategories))=LOWER(category))>0)),IF(selectedCategory="",TRUE,LOWER(category)=LOWER(selectedCategory)),IF(selectedInstitution="",TRUE,LOWER(institution)=LOWER(selectedInstitution)),IF(selectedAccount="",TRUE,AND(selectedAccountId<>"",accountId=selectedAccountId)),IF(selectedTag="",TRUE,LEN(SUBSTITUTE(${normalizedTags},","&LOWER(selectedTag)&",",""))<LEN(${normalizedTags})),IF($B$6="",TRUE,LEN(SUBSTITUTE(LOWER(description),LOWER($B$6),""))<LEN(LOWER(description))),IF($D$6="",TRUE,LEN(SUBSTITUTE(LOWER(noteValue),LOWER($D$6),""))<LEN(LOWER(noteValue))),IF($H$6=TRUE,LEN(noteValue)>0,TRUE),IF(ISNUMBER($B$7),amountValue>=$B$7,TRUE),IF(ISNUMBER($D$7),amountValue<=$D$7,TRUE))))),matches,SUM(mask),` +
     `IF(matches=0,${transactionTrackerPrompt_("No matching transactions.")},LET(matched,FILTER(source,mask),${transactionTrackerResultProjection_("categoryNames", "groups")}))))))))`
   );
 }

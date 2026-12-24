@@ -53,7 +53,7 @@ The Apps Script function `BALANCE_ADJUSTMENTS` is callable from a Sheets formula
 
 ## Transaction Tracker presentation
 
-The **Transaction Tracker** uses the implemented Balances banner and report styles, with the application name and title on the left and the Common Cents logo on the right. Its 11 physical columns reserve narrow charcoal margins at A and K; the report body spans B:J without inner padding. The criteria occupy rows 5–8, followed by the help line, summary, and result table. The nine-column result formula starts at B14, leaving the outer canvas columns outside the results.
+The **Transaction Tracker** uses the implemented Balances banner and report styles, with the application name and title on the left and the Common Cents logo on the right. The banner, criteria, summary, and result table fill columns A:I without a frame or padding. The criteria occupy rows 4–7, followed by the help line, summary, and result table. The nine-column result formula starts at A13.
 
 The visible criteria moved to the new layout while the hidden **Calc:Transaction Tracker** keeps its existing structure. Its helper formulas still calculate criteria state, effective dates, and the account ID from the selected account. The shared `reportDateBoundaryFormulas_` function now accepts the visible Time range cell separately from the helper state and Today cells, so each report can pass its own criteria location without changing date-range semantics.
 
