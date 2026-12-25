@@ -1,0 +1,143 @@
+# Category Tracker report
+
+**Status** — Approved for implementation.
+
+Related issue [#131 — Create the Category Tracker report](https://github.com/sferguson12/common-cents/issues/131).
+
+## How the report works
+
+Choose a time range and either Income or Expense. The left table shows the period's category totals alongside their groups. The center pie compares the largest groups or categories across that same period. Choose a specific Group or Category to see subtotals by description in the right table.
+
+For example, choose **Last month** and **Expense**. With **Chart by** set to **Group**, the pie compares Food with the other leading expense groups. Select **Food** in the right panel to see descriptions across that group. Add **Dining Out** to see just its descriptions. The Group dropdown now offers only **Food**. Both the pie and the left table continue to cover all expenses for last month. Clearing both detail filters empties the right table.
+
+## Established requirements
+
+The controls follow Transaction Tracker and Balance History Tracker. Time range and custom dates occupy the first row, Income or Expense the second, separate Group and Category filters the third, and Count the fourth. The chart has its own Group or Category selector. The three panels occupy roughly equal widths. The report omits the cash flow block.
+
+The owner's clarifications supersede the filter behavior in the filed issue. Time range and Income or Expense apply to all three panels. Both detail dropdowns follow the selected type. Selecting a Category also limits Group choices to that category's configured group. Each panel then uses the following controls.
+
+| Panel  | Additional controls | Result                                                                      |
+| ------ | ------------------- | --------------------------------------------------------------------------- |
+| Left   | None                | Full breakdown by category with its group and signed total                  |
+| Center | Chart by and Count  | Top groups or categories by absolute aggregate amount                       |
+| Right  | Group and Category  | Signed subtotals by exact description string once either filter is selected |
+
+The category's current Type determines eligibility. Exclude Transfer, missing categories and unmatched categories. Sum the signed amounts of all qualifying transactions. Only the pie uses the magnitude of the sum. Count applies exclusively to the pie, with choices of 5, 10, 15, 20 and 25 and an initial value of 25. Omit entries beyond the limit entirely.
+
+## Layout and controls
+
+Use the existing two-row banner, input colors, table headings and currency format. Give the shared controls a full-width band. Below it, align each panel's controls with its results. The center column has **Chart by** and **Count**, while the right column has **Group** and **Category**. The left column shows the period and signed total. Use the same width for each panel, with column widths tailored to the content. [Reporting tabs](../reporting-tabs.md)
+
+| Row       | Left · A:C                                          | Center · D:F                       | Right · G:J        |
+| --------- | --------------------------------------------------- | ---------------------------------- | ------------------ |
+| 1–2       | Application name and report title across the banner |                                    | Logo               |
+| 4         | Time range                                          | From                               | To                 |
+| 5         | Income or Expense                                   | Shared status across D:J           |                    |
+| 6         | Period totals                                       | Chart by                           | Group and Category |
+| 7         | Effective dates                                     | Count                              | Detail status      |
+| 8         | Period total                                        | Chart status                       | Selected total     |
+| 10        | Category, Group, Total                              | Chart heading with level and limit | Description, Total |
+| 11 onward | Category rows                                       | Embedded pie                       | Description rows   |
+
+Use B4:C4, E4:F4 and H4:J4 for Time range, From and To. Place Income or Expense in B5:C5, initially Expense. Use E6:F6 for Chart by, initially Group, and E7:F7 for Count, initially 25. Place the two blank detail inputs side by side at H6 and J6. Merge G10:I10 for the Description heading. Put the description in G and leave H:I empty for text overflow. Put the subtotal in J. Keep the data rows unmerged. Freeze rows 1–10. The pie scrolls with the results.
+
+Use single-select dropdowns and the existing date validation. Reuse the nine choices and boundary formulas from the shared tracker date module. Last 12 months rolls through today. Last month, quarter and year use completed calendar periods. This month, quarter and year cover the entire current period. Custom requires both dates, includes both endpoints and accepts a single day. Keep From and To visible and retain their values when switching to another range. [Shared date formulas](../../src/apps-script/server/ReportDateRangeFormulas.ts)
+
+Blank Time range always displays **Select a time range.** Only explicit **All dates** removes the date restriction. Missing Custom dates display **Enter both custom dates.** Reversed dates display **From must be on or before To.** A cleared type prompts for Income or Expense. These states clear the results and chart source.
+
+### Group and Category filters
+
+Build both lists from named categories of the selected type, including those with no activity in the period. Use the current category and group spelling and the Transaction Tracker's literal, case-insensitive lookup rules. Each category has one optional Group field. [Categories](0003-categories-tab.md) · [Transaction Tracker category filters](0073-transaction-tracker-category-account-filters.md)
+
+| Detail control               | Choices                                                                                                                  |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Category                     | All category names of the selected type, sorted alphabetically, regardless of Group                                      |
+| Group with Category blank    | Distinct nonblank groups of the selected type, sorted alphabetically                                                     |
+| Group with Category selected | The selected category's group alone. An ungrouped category or a category outside the selected type yields an empty list. |
+
+Calculate the Category list first. Derive the Group list from the same registry rows, restricted to the selected category when present. Clearing Category restores the full Group list for that type. Selecting Category alone is sufficient to show descriptions, including for an ungrouped category. When both filters have values, require both to match.
+
+**Incompatible selections.** Keep the entered values and clear the description rows and selected total while the conflict lasts. For example, selecting Dining Out while Home is selected leaves Food as the only Group option. Show **Choose Food or clear Group.** For an ungrouped category, show **Clear Group for this category.** Changing or clearing Category also resolves the conflict when the remaining selection is valid. The left table and pie continue to use the period and type.
+
+With both filters blank, show **Select a group or category to see descriptions.** Leave the description rows and selected total blank. Check Category against the type first. If it falls outside the list, show **Choose or clear Category.** With Category blank, a Group outside the type's list prompts **Choose or clear Group.** A valid selection with no activity shows **No matching transactions for these filters.** in the right panel. If the period and type have no activity, show **No matching transactions.** in the shared status. A cleared Chart by or Count prompts for that input in the center and clears only the chart source.
+
+## Calculation
+
+Use native Google Sheets formulas for all calculations. One hidden sheet, **Calc:Category Tracker**, holds the date boundaries, dropdown lists and three sets of results. The left table and pie share the same category totals. The right table calculates its subtotals only for an active detail selection. Sheets recalculates dependent formulas as inputs change, including edits to the source tables and report controls. The shared date formulas use the workbook's recalculation settings for Today. [Calculation sheet rule](../reporting-tabs.md#calculation-sheet-rule) · [Sheets recalculation](https://support.google.com/docs/answer/58515)
+
+### Source fields and date selection
+
+Read each source field with `COLUMN_REF`, which resolves a logical field through the workbook's Tab Layout mappings. Use the current Categories configuration for every transaction, including older transactions. Include hidden categories and all accounts, following Transaction Tracker's scope. A category's Visibility is independent of its Type. [Categories](0003-categories-tab.md) · [Transaction Tracker](0072-transaction-tracker-report.md)
+
+| Source       | Fields                              | Use                                                             |
+| ------------ | ----------------------------------- | --------------------------------------------------------------- |
+| Transactions | Date, Category, Amount, Description | Select dated entries and accumulate signed dollars              |
+| Categories   | Category, Group, Type               | Resolve names, classify transactions and provide filter choices |
+
+The category and description formulas use the same date and type conditions. Require a populated Date within the inclusive effective boundaries, or any populated Date for All dates. Match the stored category to a named category of the selected type using the same literal, case-insensitive comparison as the dropdowns. Keep the conditions and filtered transaction arrays inside each formula. Use `LET` to evaluate each named expression once within that calculation. [LET](https://support.google.com/docs/answer/13190535) · [FILTER](https://support.google.com/docs/answer/3093197)
+
+### Period totals and pie
+
+When the period and type are ready, filter the ledger to matching category keys and signed amounts. Use `QUERY` to group by the lowercase category key and sum amounts. Resolve the resulting keys to the current display names and groups from Categories. Return one row per category with activity, including categories whose total is zero. Sort by name. [QUERY](https://support.google.com/docs/answer/3093343) · [Grouping and aggregation](https://developers.google.com/chart/interactive/docs/querylanguage#groupby)
+
+The chart formula reads only these totals, Chart by and Count. For Category, use each category's signed total. For Group, sum the signed totals by group using the same case-insensitive grouping as the dropdown. Use the first configured spelling for each group. Substitute **Ungrouped** for empty groups in the pie and keep the group cell blank in the left table.
+
+Take the absolute value after aggregation. Sort by descending magnitude, then by label in ascending order, using configuration order for identical labels. Return the first Count labels and magnitudes, or all available entries if fewer. The chart input ends there.
+
+### Description subtotals
+
+Skip the detail calculation when both filters are blank or a selection is incompatible. Otherwise, restrict the eligible category names to those matching every selected filter. Apply the shared date and type conditions and filter Description and Amount together.
+
+Use `UNIQUE` on the matching descriptions to obtain the labels. For each label, use `MAP` and `EXACT` to select the corresponding amounts and sum them. Compare the original strings, preserving case, punctuation and every space. Include an empty description as a label with its own signed subtotal. Sort the pairs alphabetically by description. [UNIQUE](https://support.google.com/docs/answer/10522653) · [MAP](https://support.google.com/docs/answer/12568985) · [EXACT](https://support.google.com/docs/answer/3094073)
+
+For example, two transactions of −$90 and +$30 in Dining Out yield −$60. Groceries at −$50 brings Food to −$110. The Group pie uses $110 for Food even when Dining Out is selected. The right panel then shows a selected total of −$60. If the two descriptions are `Cafe` and `CAFE`, the right table shows two rows.
+
+### Result ranges
+
+| Calc:Category Tracker | Purpose                                                 |
+| --------------------- | ------------------------------------------------------- |
+| A2:B5                 | Period and type readiness, Today, effective From and To |
+| D2:E                  | Group and Category dropdown choices                     |
+| G2:I                  | Category, Group, signed total                           |
+| J2:K26                | Chart label and absolute aggregate amount               |
+| L2:M                  | Exact description and signed subtotal                   |
+
+Each result formula expands from its own starting cell at G2, J2 or L2. Use the numeric total column to identify actual rows, preserving zero totals and blank description labels. Project the category block to A11:C and the description block to G11:G and J11:J. Sum each signed total column when its panel has rows. Leave the selected total blank when the description block is empty.
+
+The helper starts with space for the category choices and 5,000 distinct descriptions. The report starts with space for 5,000 result rows. If more rows are needed, Sheets reports an expansion error. Provide a short status message identifying the affected sheet and the need for more rows. The chart's fixed range always covers the largest permitted Count. Results beyond the allocated grid must surface an error instead of silently truncating a table.
+
+## Pie chart behavior
+
+Create one embedded pie through the report installer. Use J2:K26 with zero header rows, one label and one value per entry. Set the hidden-dimension strategy to show both rows and columns. Set `sliceVisibilityThreshold` to zero to prevent automatic merging of small slices into an Other slice. Verify the option in an embedded Sheets chart because the builder accepts options without validating them. [Embedded chart builder](https://developers.google.com/apps-script/reference/spreadsheet/embedded-chart-builder) · [Hidden dimensions](https://developers.google.com/apps-script/reference/charts/chart-hidden-dimension-strategy) · [Pie chart options](https://developers.google.com/chart/interactive/docs/gallery/piechart)
+
+Percentages describe the displayed entries only. When Count falls from 25 to 5, the unused chart cells become blank. The table totals continue to cover their full respective scopes. A zero aggregate retains its ranking and table row. Sheets draws no area for zero, so the number of visible slices can be smaller than the number of selected entries. [Sheets pie charts](https://support.google.com/docs/answer/9143036)
+
+## Installation, ownership and failure behavior
+
+Declare `category-tracker` and its internal sheet `calc-category-tracker` in a new report definition. Register the report in the workbook manifest and place it alongside the other trackers. Use the shared provisioning and presentation code. A dedicated report installer registered in `SpreadsheetBootstrapEngine.ts` sets up the controls, formulas and chart. [Reporting tab setup](../reporting-tabs.md#adding-another-report)
+
+The installer writes only to the new report and its dedicated calculation sheet during clean initialization. The formulas read the owner's spreadsheet and return aggregates. Descriptions remain data, including text that resembles a formula. Keep financial values out of logs. The calculation requires no external requests, credentials or additional permissions.
+
+Use the existing bootstrap failure reporting for setup errors. Check for matching rows before filtering so a valid empty result clears prior results. Keep formula errors visible and show **Results unavailable. Check Calc:Category Tracker.** in the affected panel. A failure in the shared category totals affects both the left table and the pie.
+
+## Approved decisions and tradeoffs
+
+The report starts with **Expense** and **Chart by Group**. Include hidden categories and label categories without a group **Ungrouped** in the Group pie. Show signed totals above both tables and sort each table alphabetically by its first column.
+
+Category determines the available Group choices. When selections conflict, preserve both values and prompt for a correction while the detail table is blank. This lets the owner decide which selection to change.
+
+The split lets chart changes reuse period totals and limits detail changes to the right panel. With detail active, the two calculations read the ledger separately. Exact description matching compares each distinct label with the filtered descriptions, so the work increases with both the number of matches and the number of distinct labels. Measure that cost on a representative selection. If a concrete limitation emerges, first consider partial aggregations on the calculation sheet.
+
+## Validation considerations
+
+- Exercise every time range, inclusive Custom boundaries, blank Time range, explicit All dates and a switch away from Custom and back.
+- Change category Type and Group, including a group containing both Income and Expense categories. Check transfers, missing and unmatched categories, hidden categories and unassigned groups.
+- Start with both detail filters blank. Select Group alone, Category alone and both together, then clear both. Verify that the description rows and selected total appear only for the selected scope and that the left totals and chart data stay identical throughout.
+- Select Dining Out and verify that the Group list contains only Food. Clear Category and verify that the full list for the type returns. Select an ungrouped category and verify that its descriptions appear with an empty Group list.
+- Select Home, then Dining Out. Verify that the Category list still offers all expense categories, the Group list offers only Food and the right panel prompts for correction. Check that choosing Food or clearing Group restores descriptions. Repeat after changing the selected category's configured group.
+- Verify that chart-level and Count changes affect only the pie. Check that an incompatible detail selection clears only the right panel and that a cleared chart control leaves both tables available.
+- Verify that `UNIQUE` retains separate labels for case differences, punctuation, repeated spaces and leading and trailing spaces. Check that blank cells and empty strings yield one empty label, and that `EXACT` sums each identical description once per matching transaction.
+- Check signed sums, ranking after aggregation, ties at the cutoff, all five Count values, fewer available entries and zero totals. Confirm that the embedded chart shows small slices separately and drops stale entries when the selection shrinks.
+- Exercise empty results, invalid date inputs, an incompatible type change, source errors and grid expansion. Check that `QUERY` returns only category rows, with no extra header or subtotal. Measure recalculation with a long ledger and a selection with many distinct descriptions.
+
+During implementation, use colocated Vitest specs for the aggregation and installer behavior, then run the full suite. Check actual formula recalculation, date boundaries, exact text and chart behavior in Sheets because these depend on the spreadsheet engine.
