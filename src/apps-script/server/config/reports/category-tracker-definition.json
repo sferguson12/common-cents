@@ -1,0 +1,148 @@
+{
+  "$schema": "../../schema/report-definition.schema.json",
+  "report": {
+    "id": "category-tracker",
+    "name": "Category Tracker",
+    "tabColorGroup": "report",
+    "rows": 5010,
+    "columns": [
+      { "id": "category", "header": "Category", "widthPixels": 160, "horizontalAlignment": "left" },
+      { "id": "group", "header": "Group", "widthPixels": 120, "horizontalAlignment": "left" },
+      {
+        "id": "total",
+        "header": "Total",
+        "widthPixels": 110,
+        "horizontalAlignment": "right",
+        "numberFormat": "$#,##0.00;-$#,##0.00"
+      },
+      { "id": "leftGutter", "widthPixels": 30 },
+      { "id": "chartLeft", "widthPixels": 125 },
+      { "id": "chartMiddle", "widthPixels": 125 },
+      { "id": "chartRight", "widthPixels": 125 },
+      { "id": "rightGutter", "widthPixels": 30 },
+      {
+        "id": "description",
+        "header": "Description",
+        "widthPixels": 200,
+        "horizontalAlignment": "left"
+      },
+      { "id": "descriptionOverflowLeft", "widthPixels": 60 },
+      { "id": "descriptionOverflowRight", "widthPixels": 60 },
+      {
+        "id": "descriptionTotal",
+        "header": "Total",
+        "widthPixels": 120,
+        "horizontalAlignment": "right",
+        "numberFormat": "$#,##0.00;-$#,##0.00"
+      }
+    ],
+    "internalSheets": [
+      {
+        "id": "calc-category-tracker",
+        "name": "Calc:Category Tracker",
+        "tabColorGroup": "internal",
+        "rows": 5005,
+        "columns": [
+          { "id": "calculation", "widthPixels": 130, "header": "Calculation" },
+          { "id": "value", "widthPixels": 140, "header": "Value" },
+          { "id": "spacer", "widthPixels": 40 },
+          { "id": "categoryChoice", "widthPixels": 180, "header": "Category choice" },
+          { "id": "groupChoice", "widthPixels": 160, "header": "Group choice" },
+          { "id": "spacerTwo", "widthPixels": 40 },
+          { "id": "category", "widthPixels": 180, "header": "Category" },
+          { "id": "group", "widthPixels": 160, "header": "Group" },
+          { "id": "total", "widthPixels": 120, "header": "Total" },
+          { "id": "chartLabel", "widthPixels": 180, "header": "Chart label" },
+          { "id": "chartValue", "widthPixels": 120, "header": "Chart value" },
+          { "id": "description", "widthPixels": 250, "header": "Description" },
+          { "id": "descriptionTotal", "widthPixels": 120, "header": "Total" }
+        ],
+        "presentation": {
+          "frozenHeaderRows": 0,
+          "frozenColumns": 0,
+          "hiddenGridlines": true,
+          "rangeStyles": [
+            {
+              "ranges": ["A1:B1", "D1:E1", "G1:M1"],
+              "background": "headerBackground",
+              "fontColor": "headerTextColor",
+              "fontSize": 11,
+              "fontWeight": "bold",
+              "verticalAlignment": "middle",
+              "wrap": true
+            }
+          ]
+        },
+        "headerRow": 1
+      }
+    ],
+    "headerRow": 10,
+    "dataRows": { "start": 11 },
+    "presentation": {
+      "frozenHeaderRows": 10,
+      "frozenColumns": 0,
+      "hiddenGridlines": true,
+      "banding": { "range": "A10:C", "header": true },
+      "rangeStyles": [
+        {
+          "ranges": ["A1:L2"],
+          "background": "accentBackground",
+          "fontColor": "headerTextColor",
+          "fontSize": 11,
+          "fontWeight": "bold",
+          "verticalAlignment": "middle",
+          "bottomBorder": "accentBorderColor"
+        },
+        { "ranges": ["A1"], "fontSize": 10 },
+        { "ranges": ["A2"], "fontSize": 24 },
+        {
+          "ranges": ["A4", "E4", "I4", "A5", "E6", "I6", "K6", "E7", "A9", "I9"],
+          "background": "secondaryHeaderBackground",
+          "fontColor": "headerBackground",
+          "fontSize": 11,
+          "fontWeight": "bold",
+          "verticalAlignment": "middle"
+        },
+        {
+          "ranges": ["B4:D4", "F4:H4", "J4:L4", "B5:D5", "F6:G6", "J6", "L6"],
+          "background": "#DCFCE7",
+          "verticalAlignment": "middle"
+        },
+        {
+          "ranges": ["A8:L8", "E10:G10"],
+          "fontColor": "textColor",
+          "fontSize": 9,
+          "verticalAlignment": "middle"
+        },
+        {
+          "ranges": ["A9:C9", "I9:L9"],
+          "background": "secondaryAccentBackground",
+          "fontColor": "headerTextColor",
+          "fontSize": 11,
+          "fontWeight": "bold",
+          "verticalAlignment": "middle"
+        },
+        {
+          "ranges": ["A10:C10", "I10:L10"],
+          "background": "headerBackground",
+          "fontColor": "headerTextColor",
+          "fontSize": 11,
+          "fontWeight": "bold",
+          "verticalAlignment": "middle",
+          "bottomBorder": "accentBorderColor"
+        },
+        {
+          "ranges": ["C9", "L9"],
+          "horizontalAlignment": "right",
+          "numberFormat": "$#,##0.00;-$#,##0.00"
+        }
+      ],
+      "rowHeights": [
+        { "rows": [1], "heightPixels": 24 },
+        { "rows": [2], "heightPixels": 42 },
+        { "rows": [3], "heightPixels": 10 },
+        { "rows": [4, 5, 6, 7, 8, 9, 10], "heightPixels": 30 }
+      ]
+    }
+  }
+}

@@ -1,7 +1,7 @@
 {
   "$schema": "../schema/workbook-manifest.schema.json",
   "formatVersion": 1,
-  "revision": "initial-44",
+  "revision": "initial-45",
   "applicationName": "Common Cents",
   "presentation": {
     "fontFamily": "Overpass",
@@ -39,6 +39,7 @@
     "transaction-tracker",
     "balance-history",
     "balance-history-tracker",
+    "category-tracker",
     "reconciliation-history",
     "accounts",
     "account-types",
@@ -64,6 +65,7 @@
     "balances",
     "cash-flow-forecast",
     "transaction-tracker",
-    "balance-history-tracker"
+    "balance-history-tracker",
+    "category-tracker"
   ]
 }

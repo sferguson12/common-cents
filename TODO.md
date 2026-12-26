@@ -13,13 +13,13 @@ Holdings for investment accounts
 - Incorporate target allocation and rebalance figures
 
 Reports:
-Category tracker report with pie chart
 Simple account register with running balance
 Automatic categorization of downloaded transactions
 Net worth over time
 Retirement planner
 
 Small:
+Make logo a report setting
 Freeze top of Transaction Tracker?
 Can we put focus into the first input after a form loads?
 Can we store all durable auth tokens in one secret to save cost?

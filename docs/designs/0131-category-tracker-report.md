@@ -26,20 +26,24 @@ The category's current Type determines eligibility. Exclude Transfer, missing ca
 
 ## Layout and controls
 
-Use the existing two-row banner, input colors, table headings and currency format. Give the shared controls a full-width band. Below it, align each panel's controls with its results. The center column has **Chart by** and **Count**, while the right column has **Group** and **Category**. The left column shows the period and signed total. Use the same width for each panel, with column widths tailored to the content. [Reporting tabs](../reporting-tabs.md)
+Use the existing tracker input colors, table headings and currency format. Extend the green banner across A1:L2, including the cells behind the logo at the right edge. Place the application name and report title on the left. [Reporting tabs](../reporting-tabs.md)
 
-| Row       | Left · A:C                                          | Center · D:F                       | Right · G:J        |
-| --------- | --------------------------------------------------- | ---------------------------------- | ------------------ |
-| 1–2       | Application name and report title across the banner |                                    | Logo               |
-| 4         | Time range                                          | From                               | To                 |
-| 5         | Income or Expense                                   | Shared status across D:J           |                    |
-| 6         | Period totals                                       | Chart by                           | Group and Category |
-| 7         | Effective dates                                     | Count                              | Detail status      |
-| 8         | Period total                                        | Chart status                       | Selected total     |
-| 10        | Category, Group, Total                              | Chart heading with level and limit | Description, Total |
-| 11 onward | Category rows                                       | Embedded pie                       | Description rows   |
+Use three panels of roughly equal width. Reserve D and H as narrow vertical gutters between them. Merge the shared inputs across these columns in rows 4 and 5. Keep the gutters clear between the panel controls, totals, headings and results. Fit the pie within the center panel.
 
-Use B4:C4, E4:F4 and H4:J4 for Time range, From and To. Place Income or Expense in B5:C5, initially Expense. Use E6:F6 for Chart by, initially Group, and E7:F7 for Count, initially 25. Place the two blank detail inputs side by side at H6 and J6. Merge G10:I10 for the Description heading. Put the description in G and leave H:I empty for text overflow. Put the subtotal in J. Keep the data rows unmerged. Freeze rows 1–10. The pie scrolls with the results.
+| Row       | Left · A:C             | Center · E:G                       | Right · I:L        |
+| --------- | ---------------------- | ---------------------------------- | ------------------ |
+| 4         | Time range             | From                               | To                 |
+| 5         | Income or Expense      |                                    |                    |
+| 6         | Period totals          | Chart by                           | Group and Category |
+| 7         | Effective dates        | Count                              |                    |
+| 8         | Status across A:L      |                                    |                    |
+| 9         | Period total           |                                    | Selected total     |
+| 10        | Category, Group, Total | Chart heading with level and limit | Description, Total |
+| 11 onward | Category rows          | Embedded pie                       | Description rows   |
+
+Use B4:D4, F4:H4 and J4:L4 for Time range, From and To. Place Income or Expense in B5:D5, initially Expense. Use F6:G6 for Chart by, initially Group. Put Count in the single unmerged cell F7, initially the number 25. Place the two blank detail inputs side by side at J6 and L6.
+
+Merge A8:L8 for the status line immediately below the criteria, following Balance History Tracker. Show the shared prompt first. When the period and type are ready, show any applicable chart and detail messages on that line. Put signed totals in C9 and L9. Merge I10:K10 for the Description heading. Put descriptions in I and leave J:K empty for text overflow. Put the subtotal in L. Keep the data rows unmerged. Freeze rows 1–10. The pie scrolls with the results.
 
 Use single-select dropdowns and the existing date validation. Reuse the nine choices and boundary formulas from the shared tracker date module. Last 12 months rolls through today. Last month, quarter and year use completed calendar periods. This month, quarter and year cover the entire current period. Custom requires both dates, includes both endpoints and accepts a single day. Keep From and To visible and retain their values when switching to another range. [Shared date formulas](../../src/apps-script/server/ReportDateRangeFormulas.ts)
 
@@ -59,7 +63,7 @@ Calculate the Category list first. Derive the Group list from the same registry 
 
 **Incompatible selections.** Keep the entered values and clear the description rows and selected total while the conflict lasts. For example, selecting Dining Out while Home is selected leaves Food as the only Group option. Show **Choose Food or clear Group.** For an ungrouped category, show **Clear Group for this category.** Changing or clearing Category also resolves the conflict when the remaining selection is valid. The left table and pie continue to use the period and type.
 
-With both filters blank, show **Select a group or category to see descriptions.** Leave the description rows and selected total blank. Check Category against the type first. If it falls outside the list, show **Choose or clear Category.** With Category blank, a Group outside the type's list prompts **Choose or clear Group.** A valid selection with no activity shows **No matching transactions for these filters.** in the right panel. If the period and type have no activity, show **No matching transactions.** in the shared status. A cleared Chart by or Count prompts for that input in the center and clears only the chart source.
+With both filters blank, show **Select a group or category to see descriptions.** Leave the description rows and selected total blank. Check Category against the type first. If it falls outside the list, show **Choose or clear Category.** With Category blank, a Group outside the type's list prompts **Choose or clear Group.** A valid selection with no activity shows **No matching transactions for these filters.** If the period and type have no activity, show **No matching transactions.** in the shared status. A cleared Chart by or Count prompts for that input and clears only the chart source.
 
 ## Calculation
 
@@ -102,7 +106,7 @@ For example, two transactions of −$90 and +$30 in Dining Out yield −$60. Gro
 | J2:K26                | Chart label and absolute aggregate amount               |
 | L2:M                  | Exact description and signed subtotal                   |
 
-Each result formula expands from its own starting cell at G2, J2 or L2. Use the numeric total column to identify actual rows, preserving zero totals and blank description labels. Project the category block to A11:C and the description block to G11:G and J11:J. Sum each signed total column when its panel has rows. Leave the selected total blank when the description block is empty.
+Each result formula expands from its own starting cell at G2, J2 or L2. Use the numeric total column to identify actual rows, preserving zero totals and blank description labels. Project the category block to A11:C and the description block to I11:I and L11:L. Sum each signed total column when its panel has rows. Leave the selected total blank when the description block is empty.
 
 The helper starts with space for the category choices and 5,000 distinct descriptions. The report starts with space for 5,000 result rows. If more rows are needed, Sheets reports an expansion error. Provide a short status message identifying the affected sheet and the need for more rows. The chart's fixed range always covers the largest permitted Count. Results beyond the allocated grid must surface an error instead of silently truncating a table.
 
@@ -118,7 +122,7 @@ Declare `category-tracker` and its internal sheet `calc-category-tracker` in a n
 
 The installer writes only to the new report and its dedicated calculation sheet during clean initialization. The formulas read the owner's spreadsheet and return aggregates. Descriptions remain data, including text that resembles a formula. Keep financial values out of logs. The calculation requires no external requests, credentials or additional permissions.
 
-Use the existing bootstrap failure reporting for setup errors. Check for matching rows before filtering so a valid empty result clears prior results. Keep formula errors visible and show **Results unavailable. Check Calc:Category Tracker.** in the affected panel. A failure in the shared category totals affects both the left table and the pie.
+Use the existing bootstrap failure reporting for setup errors. Check for matching rows before filtering so a valid empty result clears prior results. Keep formula errors visible and identify the affected panel in the status line with **Results unavailable. Check Calc:Category Tracker.** A failure in the shared category totals affects both the left table and the pie.
 
 ## Approved decisions and tradeoffs
 
@@ -130,6 +134,7 @@ The split lets chart changes reuse period totals and limits detail changes to th
 
 ## Validation considerations
 
+- Open the report with its initial selections. Verify the green background behind the logo, the merged shared inputs, both gutters and a numeric 25 in F7 alone. Check that row 8 shows the time range prompt and that both totals and both tables are blank. Check for formula parse errors on load and after selecting a range and a detail filter.
 - Exercise every time range, inclusive Custom boundaries, blank Time range, explicit All dates and a switch away from Custom and back.
 - Change category Type and Group, including a group containing both Income and Expense categories. Check transfers, missing and unmatched categories, hidden categories and unassigned groups.
 - Start with both detail filters blank. Select Group alone, Category alone and both together, then clear both. Verify that the description rows and selected total appear only for the selected scope and that the left totals and chart data stay identical throughout.
