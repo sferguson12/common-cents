@@ -189,7 +189,10 @@ function installCategoryTrackerReport_(definition: WorkbookDefinition, plan: Wor
     .setOption("height", 390)
     .setOption("sliceVisibilityThreshold", 0)
     .setOption("fontName", definition.presentation.fontFamily)
-    .setOption("legend", { position: "right" })
+    .setOption("legend", {
+      position: "right",
+      textStyle: { fontName: definition.presentation.fontFamily },
+    })
     .asPieChart()
     .build();
   sheet.insertChart(chart);

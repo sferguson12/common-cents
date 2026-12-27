@@ -187,6 +187,10 @@ describe("Category Tracker report bootstrap", () => {
       ),
     ).toBe(true);
     expect(chartCalls).toContainEqual(["setOption", ["sliceVisibilityThreshold", 0]]);
+    expect(chartCalls).toContainEqual([
+      "setOption",
+      ["legend", { position: "right", textStyle: { fontName: "Overpass" } }],
+    ]);
     expect(chartCalls).toContainEqual(["setHiddenDimensionStrategy", ["SHOW_BOTH"]]);
     expect(chartCalls).toContainEqual(["setPosition", [11, 5, 0, 0]]);
     expect(reportWrites).toContainEqual(["merge", "B4:D4", []]);
