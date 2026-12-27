@@ -240,7 +240,7 @@ function categoryTrackerCategoryMatchFormula_(
 }
 
 function categoryTrackerChartFormula_(): string {
-  return `=LET(state,$B$2,IF(state<>"ready",HSTACK("",""),IF(OR('Category Tracker'!F6="",'Category Tracker'!F7=""),HSTACK("",""),IF(ISERROR(G2),G2,IF(COUNTIF(G2:G,"<>")=0,HSTACK("",""),LET(categoryNames,FILTER(G2:G,G2:G<>""),groupNames,FILTER(H2:H,G2:G<>""),categoryTotals,FILTER(I2:I,G2:G<>""),level,'Category Tracker'!F6,ranked,IF(level="Category",SORT(HSTACK(categoryNames,ABS(categoryTotals)),2,FALSE,1,TRUE),LET(groupKeys,ARRAYFORMULA(LOWER(groupNames)),keys,UNIQUE(groupKeys),labels,MAP(keys,LAMBDA(key,IF(key="","Ungrouped",INDEX(FILTER(groupNames,groupKeys=key),1)))),totals,MAP(keys,LAMBDA(key,SUM(FILTER(categoryTotals,groupKeys=key)))),SORT(HSTACK(labels,ABS(totals)),2,FALSE,1,TRUE))),ARRAY_CONSTRAIN(ranked,VALUE('Category Tracker'!F7),2)))))))`;
+  return `=LET(state,$B$2,IF(state<>"ready",HSTACK("",""),IF(OR('Category Tracker'!F6="",'Category Tracker'!F7=""),HSTACK("",""),IF(ISERROR(G2),G2,IF(COUNT(I2:I)=0,HSTACK("",""),LET(categoryNames,FILTER(G2:G,G2:G<>""),groupNames,FILTER(H2:H,G2:G<>""),categoryTotals,FILTER(I2:I,G2:G<>""),level,'Category Tracker'!F6,ranked,IF(level="Category",SORT(HSTACK(categoryNames,ABS(categoryTotals)),2,FALSE,1,TRUE),LET(groupKeys,ARRAYFORMULA(LOWER(groupNames)),keys,UNIQUE(groupKeys),labels,MAP(keys,LAMBDA(key,IF(key="","Ungrouped",INDEX(FILTER(groupNames,groupKeys=key),1)))),totals,MAP(keys,LAMBDA(key,SUM(FILTER(categoryTotals,groupKeys=key)))),SORT(HSTACK(labels,ABS(totals)),2,FALSE,1,TRUE))),ARRAY_CONSTRAIN(ranked,VALUE('Category Tracker'!F7),2)))))))`;
 }
 
 function categoryTrackerDescriptionFormula_(): string {
@@ -261,13 +261,22 @@ function categoryTrackerPeriodLabelFormula_(state: string, from: string, to: str
 function categoryTrackerSharedStatusFormula_(state: string): string {
   const chartStatus = categoryTrackerChartStatusFormula_(state).slice(1);
   const detailStatus = categoryTrackerDetailStatusFormula_(state).slice(1);
-  return `=IF(${state}="none","Select a time range.",IF(${state}="missing-custom-dates","Enter both custom dates.",IF(${state}="reversed-custom-dates","From must be on or before To.",IF(${state}="missing-type","Select Income or Expense.",IF(OR(ISERROR('Calc:Category Tracker'!G2),ISERROR('Calc:Category Tracker'!J2),ISERROR('Calc:Category Tracker'!L2),ISERROR(A11),ISERROR(I11),ISERROR(L11)),"Results unavailable. Check Calc:Category Tracker and add rows to Category Tracker if more result space is needed.",TEXTJOIN(" ",TRUE,${chartStatus},${detailStatus})))))))`;
+  const calcResults = [
+    "'Calc:Category Tracker'!G2",
+    "'Calc:Category Tracker'!J2",
+    "'Calc:Category Tracker'!L2",
+  ];
+  const reportResults = ["A11", "I11", "L11"];
+  const hasError = (cells: string[]): string => cells.map((cell) => `ISERROR(${cell})`).join(",");
+  const hasExpansionError = (cells: string[]): string =>
+    cells.map((cell) => `IFERROR(ERROR.TYPE(${cell}),0)=4`).join(",");
+  return `=IF(${state}="none","Select a time range.",IF(${state}="missing-custom-dates","Enter both custom dates.",IF(${state}="reversed-custom-dates","From must be on or before To.",IF(${state}="missing-type","Select Income or Expense.",IF(OR(${hasError(calcResults)}),IF(OR(${hasExpansionError(calcResults)}),"Results unavailable. Add rows to Calc:Category Tracker if more result space is needed.","Results unavailable. Check Calc:Category Tracker."),IF(OR(${hasError(reportResults)}),IF(OR(${hasExpansionError(reportResults)}),"Results unavailable. Add rows to Category Tracker if more result space is needed.","Results unavailable. Check Category Tracker."),TEXTJOIN(" ",TRUE,${chartStatus},${detailStatus})))))))`;
 }
 
 function categoryTrackerDetailStatusFormula_(state: string): string {
-  return `=IF(${state}<>"ready","",IF(AND(J6="",J7=""),"Select a group or category to see descriptions.",IF(AND(J7<>"",SUMPRODUCT(N(EXACT(ARRAYFORMULA(LOWER('Calc:Category Tracker'!D2:D)),LOWER(J7))))=0),"Choose or clear Category.",IF(AND(J6<>"",SUMPRODUCT(N(EXACT(ARRAYFORMULA(LOWER('Calc:Category Tracker'!E2:E)),LOWER(J6))))=0),IF(J7="","Choose or clear Group.",IFNA(IF(XLOOKUP(LOWER(J7),ARRAYFORMULA(LOWER(COLUMN_REF("categories","category"))),ARRAYFORMULA(COLUMN_REF("categories","group")),"",0)="","Clear Group for this category.","Choose "&XLOOKUP(LOWER(J7),ARRAYFORMULA(LOWER(COLUMN_REF("categories","category"))),ARRAYFORMULA(COLUMN_REF("categories","group")),"",0)&" or clear Group."),"Choose or clear Group."),IF(ISERROR('Calc:Category Tracker'!L2),"Results unavailable. Check Calc:Category Tracker; add rows there if needed.",IF(OR(ISERROR(I11),ISERROR(L11)),"Results unavailable. Add rows to Category Tracker if more result space is needed.",IF(ISNUMBER('Calc:Category Tracker'!M2),"","No matching transactions for these filters.")))))))`;
+  return `=IF(${state}<>"ready","",IF(AND(J6="",J7=""),"Select a group or category to see descriptions.",IF(AND(J7<>"",SUMPRODUCT(N(EXACT(ARRAYFORMULA(LOWER('Calc:Category Tracker'!D2:D)),LOWER(J7))))=0),"Choose or clear Category.",IF(AND(J6<>"",SUMPRODUCT(N(EXACT(ARRAYFORMULA(LOWER('Calc:Category Tracker'!E2:E)),LOWER(J6))))=0),IF(J7="","Choose or clear Group.",IFNA(IF(XLOOKUP(LOWER(J7),ARRAYFORMULA(LOWER(COLUMN_REF("categories","category"))),ARRAYFORMULA(COLUMN_REF("categories","group")),"",0)="","Clear Group for this category.","Choose "&XLOOKUP(LOWER(J7),ARRAYFORMULA(LOWER(COLUMN_REF("categories","category"))),ARRAYFORMULA(COLUMN_REF("categories","group")),"",0)&" or clear Group."),"Choose or clear Group."),IF(ISERROR('Calc:Category Tracker'!L2),"Results unavailable. Check Calc:Category Tracker.",IF(OR(ISERROR(I11),ISERROR(L11)),IF(OR(IFERROR(ERROR.TYPE(I11),0)=4,IFERROR(ERROR.TYPE(L11),0)=4),"Results unavailable. Add rows to Category Tracker if more result space is needed.","Results unavailable. Check Category Tracker."),IF(ISNUMBER('Calc:Category Tracker'!M2),"","No matching transactions for these filters.")))))))`;
 }
 
 function categoryTrackerChartStatusFormula_(state: string): string {
-  return `=IF(${state}<>"ready","",IF(OR(F6="",F7=""),"Select Chart by and Count to see the pie.",IF(ISERROR('Calc:Category Tracker'!J2),"Results unavailable. Check Calc:Category Tracker; add rows there if needed.",IF(COUNTIF('Calc:Category Tracker'!G2:G,"<>")=0,"No matching transactions.",""))))`;
+  return `=IF(${state}<>"ready","",IF(OR(F6="",F7=""),"Select Chart by and Count to see the pie.",IF(ISERROR('Calc:Category Tracker'!J2),"Results unavailable. Check Calc:Category Tracker.",IF(COUNT('Calc:Category Tracker'!I2:I)=0,"No matching transactions.",""))))`;
 }
