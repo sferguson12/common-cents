@@ -76,13 +76,13 @@
         "headerRow": 1
       }
     ],
-    "headerRow": 10,
-    "dataRows": { "start": 11 },
+    "headerRow": 9,
+    "dataRows": { "start": 10 },
     "presentation": {
-      "frozenHeaderRows": 10,
+      "frozenHeaderRows": 9,
       "frozenColumns": 0,
       "hiddenGridlines": true,
-      "banding": { "range": "A10:C", "header": true },
+      "banding": { "range": "A9:C", "header": true },
       "rangeStyles": [
         {
           "ranges": ["A1:L2"],
@@ -96,7 +96,7 @@
         { "ranges": ["A1"], "fontSize": 10 },
         { "ranges": ["A2"], "fontSize": 24 },
         {
-          "ranges": ["A4", "E4", "I4", "A5", "E6", "I6", "I7", "E7", "A9", "I9"],
+          "ranges": ["A4", "E4", "I4", "A5", "E5", "I5", "I6", "E6", "A8", "I8"],
           "background": "secondaryHeaderBackground",
           "fontColor": "headerBackground",
           "fontSize": 11,
@@ -104,19 +104,19 @@
           "verticalAlignment": "middle"
         },
         {
-          "ranges": ["B4:D4", "F4:H4", "J4:L4", "B5:D5", "F6:G6", "F7", "J6:L6", "J7:L7"],
+          "ranges": ["B4:D4", "F4:H4", "J4:L4", "B5:D5", "F5:G5", "F6", "J5:L5", "J6:L6"],
           "background": "#DCFCE7",
           "verticalAlignment": "middle"
         },
-        { "ranges": ["F7"], "horizontalAlignment": "left" },
+        { "ranges": ["F6"], "horizontalAlignment": "left" },
         {
-          "ranges": ["A8:L8", "E10:G10"],
+          "ranges": ["A7:L7", "E9:G9"],
           "fontColor": "textColor",
           "fontSize": 9,
           "verticalAlignment": "middle"
         },
         {
-          "ranges": ["A9:C9", "I9:L9"],
+          "ranges": ["A8:C8", "I8:L8"],
           "background": "secondaryAccentBackground",
           "fontColor": "headerTextColor",
           "fontSize": 11,
@@ -124,7 +124,7 @@
           "verticalAlignment": "middle"
         },
         {
-          "ranges": ["A10:C10", "I10:L10"],
+          "ranges": ["A9:C9", "I9:L9"],
           "background": "headerBackground",
           "fontColor": "headerTextColor",
           "fontSize": 11,
@@ -133,7 +133,7 @@
           "bottomBorder": "accentBorderColor"
         },
         {
-          "ranges": ["C9", "L9"],
+          "ranges": ["C8", "L8"],
           "horizontalAlignment": "right",
           "numberFormat": "$#,##0.00;-$#,##0.00"
         }
