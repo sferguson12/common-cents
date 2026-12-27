@@ -7,6 +7,7 @@ describe("Category Tracker report bootstrap", () => {
     const helperWrites: Array<[string, string, unknown[]]> = [];
     const validations: Array<[string, unknown[]]> = [];
     const chartCalls: Array<[string, unknown[]]> = [];
+    const imageCalls: unknown[][] = [];
     const operations: string[] = [];
     const makeRange = (
       address: string,
@@ -46,7 +47,8 @@ describe("Category Tracker report bootstrap", () => {
       setFrozenColumns: () => undefined,
       setHiddenGridlines: () => undefined,
       insertRowsAfter: (after: number, count: number) => operations.push(`rows:${after}:${count}`),
-      insertImage: () => {
+      insertImage: (...args: unknown[]) => {
+        imageCalls.push(args);
         const image = {
           setWidth: () => image,
           setHeight: () => image,
@@ -174,7 +176,7 @@ describe("Category Tracker report bootstrap", () => {
       reportWrites.some(([method, address]) => method === "setDataValidation" && address === "J6"),
     ).toBe(true);
     expect(
-      reportWrites.some(([method, address]) => method === "setDataValidation" && address === "L6"),
+      reportWrites.some(([method, address]) => method === "setDataValidation" && address === "J7"),
     ).toBe(true);
     expect(validations).toContainEqual(["list", [["5", "10", "15", "20", "25"]]]);
     expect(chartCalls.some(([method]) => method === "asPieChart")).toBe(true);
@@ -190,10 +192,13 @@ describe("Category Tracker report bootstrap", () => {
     expect(reportWrites).toContainEqual(["merge", "B4:D4", []]);
     expect(reportWrites).toContainEqual(["merge", "F4:H4", []]);
     expect(reportWrites).toContainEqual(["merge", "J4:L4", []]);
+    expect(reportWrites).toContainEqual(["merge", "J6:L6", []]);
+    expect(reportWrites).toContainEqual(["merge", "J7:L7", []]);
     expect(reportWrites).toContainEqual(["merge", "A8:L8", []]);
     expect(reportWrites).toContainEqual(["merge", "I10:K10", []]);
     expect(reportWrites).not.toContainEqual(["merge", "F7", []]);
     expect(reportWrites).toContainEqual(["setBackground", "A1:L2", ["#166534"]]);
+    expect(imageCalls).toContainEqual([{}, 12, 1, 72, 9]);
     expect(reportWrites).toContainEqual(["applyRowBanding", "A10:C", ["LIGHT_GREY", true, false]]);
     expect(
       reportWrites.filter(
@@ -204,6 +209,9 @@ describe("Category Tracker report bootstrap", () => {
     expect(operations).toContain("freeze:10");
     expect(
       reportWrites.some(([method, address]) => method === "setFormula" && address === "A11"),
+    ).toBe(true);
+    expect(
+      reportWrites.some(([method, address]) => method === "setFormula" && address === "A8"),
     ).toBe(true);
     expect(
       helperWrites.some(([method, address]) => method === "setFormula" && address === "B2"),

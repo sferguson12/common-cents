@@ -96,7 +96,7 @@
         { "ranges": ["A1"], "fontSize": 10 },
         { "ranges": ["A2"], "fontSize": 24 },
         {
-          "ranges": ["A4", "E4", "I4", "A5", "E6", "I6", "K6", "E7", "A9", "I9"],
+          "ranges": ["A4", "E4", "I4", "A5", "E6", "I6", "I7", "E7", "A9", "I9"],
           "background": "secondaryHeaderBackground",
           "fontColor": "headerBackground",
           "fontSize": 11,
@@ -104,10 +104,11 @@
           "verticalAlignment": "middle"
         },
         {
-          "ranges": ["B4:D4", "F4:H4", "J4:L4", "B5:D5", "F6:G6", "J6", "L6"],
+          "ranges": ["B4:D4", "F4:H4", "J4:L4", "B5:D5", "F6:G6", "F7", "J6:L6", "J7:L7"],
           "background": "#DCFCE7",
           "verticalAlignment": "middle"
         },
+        { "ranges": ["F7"], "horizontalAlignment": "left" },
         {
           "ranges": ["A8:L8", "E10:G10"],
           "fontColor": "textColor",

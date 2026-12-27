@@ -1,6 +1,6 @@
 # Category Tracker report
 
-**Status** — Approved for implementation.
+**Status** — The report behavior is approved. The proposed change to category and group aggregation requires owner review and approval before implementation.
 
 Related issue [#131 — Create the Category Tracker report](https://github.com/sferguson12/common-cents/issues/131).
 
@@ -12,7 +12,7 @@ For example, choose **Last month** and **Expense**. With **Chart by** set to **G
 
 ## Established requirements
 
-The controls follow Transaction Tracker and Balance History Tracker. Time range and custom dates occupy the first row, Income or Expense the second, separate Group and Category filters the third, and Count the fourth. The chart has its own Group or Category selector. The three panels occupy roughly equal widths. The report omits the cash flow block.
+The controls follow Transaction Tracker and Balance History Tracker. Time range and custom dates occupy the first row and Income or Expense the second. The third row pairs Chart by with the Group filter. The fourth pairs Count with the Category filter. The three panels occupy roughly equal widths. The report omits the cash flow block.
 
 The owner's clarifications supersede the filter behavior in the filed issue. Time range and Income or Expense apply to all three panels. Both detail dropdowns follow the selected type. Selecting a Category also limits Group choices to that category's configured group. Each panel then uses the following controls.
 
@@ -26,7 +26,7 @@ The category's current Type determines eligibility. Exclude Transfer, missing ca
 
 ## Layout and controls
 
-Use the existing tracker input colors, table headings and currency format. Extend the green banner across A1:L2, including the cells behind the logo at the right edge. Place the application name and report title on the left. [Reporting tabs](../reporting-tabs.md)
+Use the existing tracker input colors, table headings and currency format. Extend the green banner across A1:L2, including the cells behind the logo. Place the application name and report title on the left. Align the logo to the right edge of column L and center it vertically across the combined height of rows 1 and 2. [Reporting tabs](../reporting-tabs.md)
 
 Use three panels of roughly equal width. Reserve D and H as narrow vertical gutters between them. Merge the shared inputs across these columns in rows 4 and 5. Keep the gutters clear between the panel controls, totals, headings and results. Fit the pie within the center panel.
 
@@ -34,14 +34,14 @@ Use three panels of roughly equal width. Reserve D and H as narrow vertical gutt
 | --------- | ---------------------- | ---------------------------------- | ------------------ |
 | 4         | Time range             | From                               | To                 |
 | 5         | Income or Expense      |                                    |                    |
-| 6         | Period totals          | Chart by                           | Group and Category |
-| 7         | Effective dates        | Count                              |                    |
+| 6         | Period totals          | Chart by                           | Group              |
+| 7         | Effective dates        | Count                              | Category           |
 | 8         | Status across A:L      |                                    |                    |
 | 9         | Period total           |                                    | Selected total     |
 | 10        | Category, Group, Total | Chart heading with level and limit | Description, Total |
 | 11 onward | Category rows          | Embedded pie                       | Description rows   |
 
-Use B4:D4, F4:H4 and J4:L4 for Time range, From and To. Place Income or Expense in B5:D5, initially Expense. Use F6:G6 for Chart by, initially Group. Put Count in the single unmerged cell F7, initially the number 25. Place the two blank detail inputs side by side at J6 and L6.
+Use B4:D4, F4:H4 and J4:L4 for Time range, From and To. Place Income or Expense in B5:D5, initially Expense. Use F6:G6 for Chart by, initially Group. Put Count in the single unmerged cell F7, initially the number 25. Place the Group label in I6 and the Category label directly below it in I7. Merge J6:L6 for Group and J7:L7 for Category. Both dropdowns start blank.
 
 Merge A8:L8 for the status line immediately below the criteria, following Balance History Tracker. Show the shared prompt first. When the period and type are ready, show any applicable chart and detail messages on that line. Put signed totals in C9 and L9. Merge I10:K10 for the Description heading. Put descriptions in I and leave J:K empty for text overflow. Put the subtotal in L. Keep the data rows unmerged. Freeze rows 1–10. The pie scrolls with the results.
 
@@ -82,9 +82,11 @@ The category and description formulas use the same date and type conditions. Req
 
 ### Period totals and pie
 
-When the period and type are ready, filter the ledger to matching category keys and signed amounts. Use `QUERY` to group by the lowercase category key and sum amounts. Resolve the resulting keys to the current display names and groups from Categories. Return one row per category with activity, including categories whose total is zero. Sort by name. [QUERY](https://support.google.com/docs/answer/3093343) · [Grouping and aggregation](https://developers.google.com/chart/interactive/docs/querylanguage#groupby)
+**Proposed calculation change.** The deployed `QUERY` formula returned `AVG_SUM_ONLY_NUMERIC` even after converting amounts to numbers. Replace `QUERY` with `UNIQUE`, `MAP` and `SUM` for period totals and chart groups. This lets Sheets sum the matching numeric values directly. [UNIQUE](https://support.google.com/docs/answer/10522653) · [MAP](https://support.google.com/docs/answer/12568985) · [SUM](https://support.google.com/docs/answer/3093669)
 
-The chart formula reads only these totals, Chart by and Count. For Category, use each category's signed total. For Group, sum the signed totals by group using the same case-insensitive grouping as the dropdown. Use the first configured spelling for each group. Substitute **Ungrouped** for empty groups in the pie and keep the group cell blank in the left table.
+When the period and type are ready, use `UNIQUE` to list the lowercase category keys in the matching transactions. Use `MAP` to compute one total per key. For each key, filter the signed amounts by the same date and type conditions and the category key, then sum them. Resolve the keys to current names and groups from Categories. Return one row per category with activity, including categories whose total is zero. Sort by name.
+
+The chart formula reads only these totals, Chart by and Count. For Category, use each category's signed total. For Group, get the distinct lowercase group keys from the period totals with `UNIQUE`. Use `MAP` to sum the signed category totals for each key. Use the first configured spelling for each group. Substitute **Ungrouped** for empty groups in the pie and keep the group cell blank in the left table.
 
 Take the absolute value after aggregation. Sort by descending magnitude, then by label in ascending order, using configuration order for identical labels. Return the first Count labels and magnitudes, or all available entries if fewer. The chart input ends there.
 
@@ -130,11 +132,13 @@ The report starts with **Expense** and **Chart by Group**. Include hidden catego
 
 Category determines the available Group choices. When selections conflict, preserve both values and prompt for a correction while the detail table is blank. This lets the owner decide which selection to change.
 
-The split lets chart changes reuse period totals and limits detail changes to the right panel. With detail active, the two calculations read the ledger separately. Exact description matching compares each distinct label with the filtered descriptions, so the work increases with both the number of matches and the number of distinct labels. Measure that cost on a representative selection. If a concrete limitation emerges, first consider partial aggregations on the calculation sheet.
+The split lets chart changes reuse period totals and limits detail changes to the right panel. With detail active, the two calculations read the ledger separately. Exact description matching compares each distinct label with the filtered descriptions, so the work increases with both the number of matches and the number of distinct labels.
+
+The proposed calculation filters the ledger once per active category and the period totals once per chart group. Measure recalculation time with representative transaction and category counts.
 
 ## Validation considerations
 
-- Open the report with its initial selections. Verify the green background behind the logo, the merged shared inputs, both gutters and a numeric 25 in F7 alone. Check that row 8 shows the time range prompt and that both totals and both tables are blank. Check for formula parse errors on load and after selecting a range and a detail filter.
+- Open the report with its initial selections. Verify that the logo sits at the right edge of the green banner, centered vertically across rows 1 and 2. Check the merged shared inputs, both gutters and a numeric 25 in F7 alone. Verify that Group and Category each span J:L on separate rows, with Category below Group. Check that row 8 shows the time range prompt and that both totals and both tables are blank. Check for formula parse errors on load and after selecting a range and a detail filter.
 - Exercise every time range, inclusive Custom boundaries, blank Time range, explicit All dates and a switch away from Custom and back.
 - Change category Type and Group, including a group containing both Income and Expense categories. Check transfers, missing and unmatched categories, hidden categories and unassigned groups.
 - Start with both detail filters blank. Select Group alone, Category alone and both together, then clear both. Verify that the description rows and selected total appear only for the selected scope and that the left totals and chart data stay identical throughout.
@@ -143,6 +147,6 @@ The split lets chart changes reuse period totals and limits detail changes to th
 - Verify that chart-level and Count changes affect only the pie. Check that an incompatible detail selection clears only the right panel and that a cleared chart control leaves both tables available.
 - Verify that `UNIQUE` retains separate labels for case differences, punctuation, repeated spaces and leading and trailing spaces. Check that blank cells and empty strings yield one empty label, and that `EXACT` sums each identical description once per matching transaction.
 - Check signed sums, ranking after aggregation, ties at the cutoff, all five Count values, fewer available entries and zero totals. Confirm that the embedded chart shows small slices separately and drops stale entries when the selection shrinks.
-- Exercise empty results, invalid date inputs, an incompatible type change, source errors and grid expansion. Check that `QUERY` returns only category rows, with no extra header or subtotal. Measure recalculation with a long ledger and a selection with many distinct descriptions.
+- Exercise empty results, invalid date inputs, an incompatible type change, source errors and grid expansion. Repeat the selection that produced `AVG_SUM_ONLY_NUMERIC`. Compare the signed category and group totals with the matching transactions, including refunds and zero totals. Verify that each key produces one row. Measure recalculation with a long ledger and many distinct categories and descriptions.
 
 During implementation, use colocated Vitest specs for the aggregation and installer behavior, then run the full suite. Check actual formula recalculation, date boundaries, exact text and chart behavior in Sheets because these depend on the spreadsheet engine.

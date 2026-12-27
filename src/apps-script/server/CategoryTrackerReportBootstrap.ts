@@ -53,7 +53,7 @@ function installCategoryTrackerReport_(definition: WorkbookDefinition, plan: Wor
   sheet
     .getRange("A1")
     .setFormula(
-      '=UPPER(XLOOKUP("Application Name",COLUMN_REF("settings","setting"),COLUMN_REF("settings","value"),,0))',
+      '=UPPER(XLOOKUP("Application Name",ARRAYFORMULA(COLUMN_REF("settings","setting")),ARRAYFORMULA(COLUMN_REF("settings","value")),,0))',
     );
   sheet.getRange("A2").setValue("Category Tracker");
   const logo = Utilities.newBlob(
@@ -62,7 +62,7 @@ function installCategoryTrackerReport_(definition: WorkbookDefinition, plan: Wor
     "common-cents-logo-small.png",
   );
   sheet
-    .insertImage(logo, 12, 1, 0, 0)
+    .insertImage(logo, 12, 1, 72, 9)
     .setWidth(48)
     .setHeight(48)
     .setAltTextTitle("Common Cents logo")
@@ -109,7 +109,7 @@ function installCategoryTrackerReport_(definition: WorkbookDefinition, plan: Wor
         .build(),
     );
   sheet.getRange("I6").setValue("Group");
-  sheet.getRange("K6").setValue("Category");
+  sheet.getRange("I7").setValue("Category");
   sheet
     .getRange("J6")
     .setDataValidation(
@@ -119,7 +119,7 @@ function installCategoryTrackerReport_(definition: WorkbookDefinition, plan: Wor
         .build(),
     );
   sheet
-    .getRange("L6")
+    .getRange("J7")
     .setDataValidation(
       SpreadsheetApp.newDataValidation()
         .requireValueInRange(calc.getRange("D2:D"), true)
@@ -137,7 +137,7 @@ function installCategoryTrackerReport_(definition: WorkbookDefinition, plan: Wor
         .build(),
     );
 
-  for (const range of ["B4:D4", "F4:H4", "J4:L4", "B5:D5", "F6:G6"]) {
+  for (const range of ["B4:D4", "F4:H4", "J4:L4", "B5:D5", "F6:G6", "J6:L6", "J7:L7"]) {
     sheet.getRange(range).merge();
   }
   sheet.getRange("A7:C7").merge();
@@ -205,11 +205,11 @@ function categoryTrackerHelperFormulas_(): string[] {
 }
 
 function categoryTrackerChoiceFormulas_(): [string, string][] {
-  const categories = 'COLUMN_REF("categories","category")';
-  const groups = 'COLUMN_REF("categories","group")';
-  const types = 'COLUMN_REF("categories","type")';
-  const choices = `=LET(category,${categories},type,${types},selectedType,'Category Tracker'!$B$5,IF(selectedType="","",IF(SUM((category<>"")*(ARRAYFORMULA(LOWER(type))=LOWER(selectedType)))=0,"",LET(valid,FILTER(category,(category<>"")*(ARRAYFORMULA(LOWER(type))=LOWER(selectedType))),keys,UNIQUE(ARRAYFORMULA(LOWER(valid))),SORT(MAP(keys,LAMBDA(key,INDEX(FILTER(valid,ARRAYFORMULA(LOWER(valid))=key),1))))))))`;
-  const groupChoices = `=LET(category,${categories},group,${groups},type,${types},selectedType,'Category Tracker'!$B$5,selectedCategory,'Category Tracker'!$L$6,IF(OR(selectedType="",COUNTIF(D2:D,"<>")=0),"",IF(selectedCategory<>"",LET(key,LOWER(selectedCategory),literalKey,SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(key,"~","~~"),"*","~*"),"?","~?"),position,IFNA(MATCH(literalKey,ARRAYFORMULA(LOWER(category)),0),0),IF(OR(position=0,LOWER(INDEX(type,MAX(1,position)))<>LOWER(selectedType),INDEX(group,MAX(1,position))=""),"",INDEX(group,position))),IF(SUM((category<>"")*(group<>"")*(ARRAYFORMULA(LOWER(type))=LOWER(selectedType)))=0,"",LET(valid,FILTER(group,(category<>"")*(group<>"")*(ARRAYFORMULA(LOWER(type))=LOWER(selectedType))),keys,UNIQUE(ARRAYFORMULA(LOWER(valid))),SORT(MAP(keys,LAMBDA(key,INDEX(FILTER(valid,ARRAYFORMULA(LOWER(valid))=key),1)))))))))`;
+  const categories = 'ARRAYFORMULA(COLUMN_REF("categories","category"))';
+  const groups = 'ARRAYFORMULA(COLUMN_REF("categories","group"))';
+  const types = 'ARRAYFORMULA(COLUMN_REF("categories","type"))';
+  const choices = `=LET(category,${categories},type,${types},selectedType,'Category Tracker'!$B$5,categoryMask,ARRAYFORMULA((category<>"")*(ARRAYFORMULA(LOWER(type))=LOWER(selectedType))),IF(selectedType="","",IF(SUM(categoryMask)=0,"",LET(valid,FILTER(category,categoryMask),keys,UNIQUE(ARRAYFORMULA(LOWER(valid))),SORT(MAP(keys,LAMBDA(key,INDEX(FILTER(valid,ARRAYFORMULA(LOWER(valid)=key)),1))))))))`;
+  const groupChoices = `=LET(category,${categories},group,${groups},type,${types},selectedType,'Category Tracker'!$B$5,selectedCategory,'Category Tracker'!$J$7,groupMask,ARRAYFORMULA((category<>"")*(group<>"")*(ARRAYFORMULA(LOWER(type))=LOWER(selectedType))),IF(OR(selectedType="",COUNTIF(D2:D,"<>")=0),"",IF(selectedCategory<>"",LET(key,LOWER(selectedCategory),literalKey,SUBSTITUTE(SUBSTITUTE(SUBSTITUTE(key,"~","~~"),"*","~*"),"?","~?"),position,IFNA(MATCH(literalKey,ARRAYFORMULA(LOWER(category)),0),0),IF(OR(position=0,LOWER(INDEX(type,MAX(1,position)))<>LOWER(selectedType),INDEX(group,MAX(1,position))=""),"",INDEX(group,position))),IF(SUM(groupMask)=0,"",LET(valid,FILTER(group,groupMask),keys,UNIQUE(ARRAYFORMULA(LOWER(valid))),SORT(MAP(keys,LAMBDA(key,INDEX(FILTER(valid,ARRAYFORMULA(LOWER(valid)=key)),1)))))))))`;
   return [
     ["D2", choices],
     ["E2", groupChoices],
@@ -220,13 +220,13 @@ function categoryTrackerChoiceFormulas_(): [string, string][] {
 }
 
 function categoryTrackerPeriodTotalsFormula_(): string {
-  const dates = 'COLUMN_REF("transactions","date")';
-  const categories = 'COLUMN_REF("transactions","category")';
-  const amounts = 'COLUMN_REF("transactions","amount")';
-  const categoryNames = 'COLUMN_REF("categories","category")';
-  const groups = 'COLUMN_REF("categories","group")';
-  const types = 'COLUMN_REF("categories","type")';
-  return `=LET(state,$B$2,IF(state<>"ready","",LET(dates,${dates},transactionCategory,${categories},amount,${amounts},category,${categoryNames},group,${groups},type,${types},selectedType,'Category Tracker'!$B$5,from,$B$4,to,$B$5,eligibleCount,SUM((category<>"")*(ARRAYFORMULA(LOWER(type))=LOWER(selectedType))),eligible,IF(eligibleCount=0,"",FILTER(ARRAYFORMULA(LOWER(category)),(category<>"")*(ARRAYFORMULA(LOWER(type))=LOWER(selectedType)))),categoryMatch,IF(eligibleCount=0,0,${categoryTrackerCategoryMatchFormula_("transactionCategory", "eligible")}),mask,(dates<>"")*IF(AND(from="",to=""),1,(dates>=from)*(dates<=to))*categoryMatch,IF(SUM(mask)=0,"",LET(matches,FILTER(HSTACK(ARRAYFORMULA(LOWER(transactionCategory)),amount),mask),aggregates,QUERY(matches,"select Col1,sum(Col2) group by Col1 label sum(Col2) ''",0),keys,CHOOSECOLS(aggregates,1),names,MAP(keys,LAMBDA(key,INDEX(FILTER(category,ARRAYFORMULA(LOWER(category))=key),1))),groups,MAP(keys,LAMBDA(key,INDEX(FILTER(group,ARRAYFORMULA(LOWER(category))=key),1))),SORT(HSTACK(names,groups,CHOOSECOLS(aggregates,2)),1,TRUE))))))`;
+  const dates = 'ARRAYFORMULA(COLUMN_REF("transactions","date"))';
+  const categories = 'ARRAYFORMULA(COLUMN_REF("transactions","category"))';
+  const amounts = 'ARRAYFORMULA(COLUMN_REF("transactions","amount"))';
+  const categoryNames = 'ARRAYFORMULA(COLUMN_REF("categories","category"))';
+  const groups = 'ARRAYFORMULA(COLUMN_REF("categories","group"))';
+  const types = 'ARRAYFORMULA(COLUMN_REF("categories","type"))';
+  return `=LET(state,$B$2,IF(state<>"ready","",LET(dates,${dates},transactionCategory,${categories},rawAmount,${amounts},amount,ARRAYFORMULA(IF(ISERROR(rawAmount),rawAmount,IF(ISNUMBER(rawAmount),rawAmount,IF(rawAmount="",0,VALUE(rawAmount))))),category,${categoryNames},group,${groups},type,${types},selectedType,'Category Tracker'!$B$5,from,$B$4,to,$B$5,eligibleMask,ARRAYFORMULA((category<>"")*(ARRAYFORMULA(LOWER(type))=LOWER(selectedType))),eligibleCount,SUM(eligibleMask),eligible,IF(eligibleCount=0,"",FILTER(ARRAYFORMULA(LOWER(category)),eligibleMask)),categoryMatch,IF(eligibleCount=0,0,${categoryTrackerCategoryMatchFormula_("transactionCategory", "eligible")}),mask,ARRAYFORMULA((dates<>"")*IF(AND(from="",to=""),1,(dates>=from)*(dates<=to))*categoryMatch),IF(SUM(mask)=0,"",LET(keys,UNIQUE(FILTER(ARRAYFORMULA(LOWER(transactionCategory)),mask>0)),totals,MAP(keys,LAMBDA(key,SUM(FILTER(amount,ARRAYFORMULA((mask>0)*(ARRAYFORMULA(LOWER(transactionCategory))=key)>0))))),names,MAP(keys,LAMBDA(key,INDEX(FILTER(category,ARRAYFORMULA((category<>"")*(ARRAYFORMULA(LOWER(category))=key)>0)),1))),groups,MAP(keys,LAMBDA(key,INDEX(FILTER(group,ARRAYFORMULA((category<>"")*(ARRAYFORMULA(LOWER(category))=key)>0)),1))),SORT(HSTACK(names,groups,totals),1,TRUE))))))`;
 }
 
 function categoryTrackerCategoryMatchFormula_(
@@ -237,18 +237,18 @@ function categoryTrackerCategoryMatchFormula_(
 }
 
 function categoryTrackerChartFormula_(): string {
-  return `=IF($B$2<>"ready","",IF(OR('Category Tracker'!F6="",'Category Tracker'!F7=""),"",IF(COUNTIF(G2:G,"<>")=0,"",LET(period,FILTER(G2:I,G2:G<>""),level,'Category Tracker'!F6,chartData,IF(level="Category",HSTACK(CHOOSECOLS(period,1),CHOOSECOLS(period,3)),LET(group,CHOOSECOLS(period,2),values,CHOOSECOLS(period,3),groupKeys,ARRAYFORMULA(LOWER(group)),aggregates,QUERY(HSTACK(groupKeys,values),"select Col1,sum(Col2) group by Col1 label sum(Col2) ''",0),keys,CHOOSECOLS(aggregates,1),labels,MAP(keys,LAMBDA(key,IF(key="","Ungrouped",INDEX(FILTER(group,groupKeys=key),1)))),HSTACK(labels,CHOOSECOLS(aggregates,2)))),ranked,SORT(HSTACK(CHOOSECOLS(chartData,1),ABS(CHOOSECOLS(chartData,2))),2,FALSE,1,TRUE),ARRAY_CONSTRAIN(ranked,VALUE('Category Tracker'!F7),2)))))`;
+  return `=LET(state,$B$2,IF(state<>"ready",HSTACK("",""),IF(OR('Category Tracker'!F6="",'Category Tracker'!F7=""),HSTACK("",""),IF(ISERROR(G2),G2,IF(COUNTIF(G2:G,"<>")=0,HSTACK("",""),LET(categoryNames,FILTER(G2:G,G2:G<>""),groupNames,FILTER(H2:H,G2:G<>""),categoryTotals,FILTER(I2:I,G2:G<>""),level,'Category Tracker'!F6,ranked,IF(level="Category",SORT(HSTACK(categoryNames,ABS(categoryTotals)),2,FALSE,1,TRUE),LET(groupKeys,ARRAYFORMULA(LOWER(groupNames)),keys,UNIQUE(groupKeys),labels,MAP(keys,LAMBDA(key,IF(key="","Ungrouped",INDEX(FILTER(groupNames,groupKeys=key),1)))),totals,MAP(keys,LAMBDA(key,SUM(FILTER(categoryTotals,groupKeys=key)))),SORT(HSTACK(labels,ABS(totals)),2,FALSE,1,TRUE))),ARRAY_CONSTRAIN(ranked,VALUE('Category Tracker'!F7),2)))))))`;
 }
 
 function categoryTrackerDescriptionFormula_(): string {
-  const dates = 'COLUMN_REF("transactions","date")';
-  const transactionCategories = 'COLUMN_REF("transactions","category")';
-  const amounts = 'COLUMN_REF("transactions","amount")';
-  const descriptions = 'COLUMN_REF("transactions","description")';
-  const categories = 'COLUMN_REF("categories","category")';
-  const groups = 'COLUMN_REF("categories","group")';
-  const types = 'COLUMN_REF("categories","type")';
-  return `=LET(state,$B$2,IF(state<>"ready","",LET(dates,${dates},transactionCategory,${transactionCategories},amount,${amounts},description,${descriptions},category,${categories},group,${groups},type,${types},selectedType,'Category Tracker'!$B$5,selectedGroup,'Category Tracker'!$J$6,selectedCategory,'Category Tracker'!$L$6,from,$B$4,to,$B$5,hasCategory,IF(selectedCategory="",TRUE,SUMPRODUCT(N(EXACT(ARRAYFORMULA(LOWER('Calc:Category Tracker'!D2:D)),LOWER(selectedCategory))))>0),hasGroup,IF(selectedGroup="",TRUE,SUMPRODUCT(N(EXACT(ARRAYFORMULA(LOWER('Calc:Category Tracker'!E2:E)),LOWER(selectedGroup))))>0),IF(AND(selectedGroup="",selectedCategory=""),"",IF(OR(NOT(hasCategory),NOT(hasGroup)),"",LET(validCategory,FILTER(category,(category<>"")*(ARRAYFORMULA(LOWER(type))=LOWER(selectedType))*IF(selectedCategory="",TRUE,ARRAYFORMULA(LOWER(category))=LOWER(selectedCategory))*IF(selectedGroup="",TRUE,ARRAYFORMULA(LOWER(group))=LOWER(selectedGroup))),eligible,ARRAYFORMULA(LOWER(validCategory)),categoryMatch,${categoryTrackerCategoryMatchFormula_("transactionCategory", "eligible")},mask,(dates<>"")*IF(AND(from="",to=""),1,(dates>=from)*(dates<=to))*categoryMatch,IF(SUM(mask)=0,"",LET(matches,FILTER(HSTACK(description,amount),mask),labels,UNIQUE(CHOOSECOLS(matches,1)),totals,MAP(labels,LAMBDA(label,SUM(FILTER(CHOOSECOLS(matches,2),EXACT(CHOOSECOLS(matches,1),label))))),SORT(HSTACK(labels,totals),1,TRUE)))))))))`;
+  const dates = 'ARRAYFORMULA(COLUMN_REF("transactions","date"))';
+  const transactionCategories = 'ARRAYFORMULA(COLUMN_REF("transactions","category"))';
+  const amounts = 'ARRAYFORMULA(COLUMN_REF("transactions","amount"))';
+  const descriptions = 'ARRAYFORMULA(COLUMN_REF("transactions","description"))';
+  const categories = 'ARRAYFORMULA(COLUMN_REF("categories","category"))';
+  const groups = 'ARRAYFORMULA(COLUMN_REF("categories","group"))';
+  const types = 'ARRAYFORMULA(COLUMN_REF("categories","type"))';
+  return `=LET(state,$B$2,IF(state<>"ready","",LET(dates,${dates},transactionCategory,${transactionCategories},rawAmount,${amounts},amount,ARRAYFORMULA(IF(ISERROR(rawAmount),rawAmount,IF(ISNUMBER(rawAmount),rawAmount,IF(rawAmount="",0,VALUE(rawAmount))))),description,${descriptions},category,${categories},group,${groups},type,${types},selectedType,'Category Tracker'!$B$5,selectedGroup,'Category Tracker'!$J$6,selectedCategory,'Category Tracker'!$J$7,from,$B$4,to,$B$5,hasCategory,IF(selectedCategory="",TRUE,SUMPRODUCT(N(EXACT(ARRAYFORMULA(LOWER('Calc:Category Tracker'!D2:D)),LOWER(selectedCategory))))>0),hasGroup,IF(selectedGroup="",TRUE,SUMPRODUCT(N(EXACT(ARRAYFORMULA(LOWER('Calc:Category Tracker'!E2:E)),LOWER(selectedGroup))))>0),IF(AND(selectedGroup="",selectedCategory=""),"",IF(OR(NOT(hasCategory),NOT(hasGroup)),"",LET(validCategory,FILTER(category,ARRAYFORMULA((category<>"")*(ARRAYFORMULA(LOWER(type))=LOWER(selectedType))*IF(selectedCategory="",TRUE,ARRAYFORMULA(LOWER(category))=LOWER(selectedCategory))*IF(selectedGroup="",TRUE,ARRAYFORMULA(LOWER(group))=LOWER(selectedGroup)))),eligible,ARRAYFORMULA(LOWER(validCategory)),categoryMatch,${categoryTrackerCategoryMatchFormula_("transactionCategory", "eligible")},mask,ARRAYFORMULA((dates<>"")*IF(AND(from="",to=""),1,(dates>=from)*(dates<=to))*categoryMatch),IF(SUM(mask)=0,"",LET(filteredDescriptions,FILTER(description,mask>0),filteredAmounts,FILTER(amount,mask>0),labels,UNIQUE(filteredDescriptions),totals,MAP(labels,LAMBDA(label,SUM(FILTER(filteredAmounts,ARRAYFORMULA(EXACT(filteredDescriptions,label)))))),SORT(HSTACK(labels,totals),1,TRUE)))))))))`;
 }
 
 function categoryTrackerPeriodLabelFormula_(state: string, from: string, to: string): string {
@@ -258,11 +258,11 @@ function categoryTrackerPeriodLabelFormula_(state: string, from: string, to: str
 function categoryTrackerSharedStatusFormula_(state: string): string {
   const chartStatus = categoryTrackerChartStatusFormula_(state).slice(1);
   const detailStatus = categoryTrackerDetailStatusFormula_(state).slice(1);
-  return `=IF(${state}="none","Select a time range.",IF(${state}="missing-custom-dates","Enter both custom dates.",IF(${state}="reversed-custom-dates","From must be on or before To.",IF(${state}="missing-type","Select Income or Expense.",IF(OR(ISERROR('Calc:Category Tracker'!G2),ISERROR('Calc:Category Tracker'!J2),ISERROR('Calc:Category Tracker'!L2),ISERROR(A11),ISERROR(I11),ISERROR(L11)),"Results unavailable. Check Calc:Category Tracker and add rows to Category Tracker if more result space is needed.",TEXTJOIN(" ",TRUE,${chartStatus},${detailStatus}))))))`;
+  return `=IF(${state}="none","Select a time range.",IF(${state}="missing-custom-dates","Enter both custom dates.",IF(${state}="reversed-custom-dates","From must be on or before To.",IF(${state}="missing-type","Select Income or Expense.",IF(OR(ISERROR('Calc:Category Tracker'!G2),ISERROR('Calc:Category Tracker'!J2),ISERROR('Calc:Category Tracker'!L2),ISERROR(A11),ISERROR(I11),ISERROR(L11)),"Results unavailable. Check Calc:Category Tracker and add rows to Category Tracker if more result space is needed.",TEXTJOIN(" ",TRUE,${chartStatus},${detailStatus})))))))`;
 }
 
 function categoryTrackerDetailStatusFormula_(state: string): string {
-  return `=IF(${state}<>"ready","",IF(AND(J6="",L6=""),"Select a group or category to see descriptions.",IF(AND(L6<>"",SUMPRODUCT(N(EXACT(ARRAYFORMULA(LOWER('Calc:Category Tracker'!D2:D)),LOWER(L6))))=0),"Choose or clear Category.",IF(AND(J6<>"",SUMPRODUCT(N(EXACT(ARRAYFORMULA(LOWER('Calc:Category Tracker'!E2:E)),LOWER(J6))))=0),IF(L6="","Choose or clear Group.",IFNA(IF(XLOOKUP(LOWER(L6),ARRAYFORMULA(LOWER(COLUMN_REF("categories","category"))),COLUMN_REF("categories","group"),"",0)="","Clear Group for this category.","Choose "&XLOOKUP(LOWER(L6),ARRAYFORMULA(LOWER(COLUMN_REF("categories","category"))),COLUMN_REF("categories","group"),"",0)&" or clear Group."),"Choose or clear Group."),IF(ISERROR('Calc:Category Tracker'!L2),"Results unavailable. Check Calc:Category Tracker; add rows there if needed.",IF(OR(ISERROR(I11),ISERROR(L11)),"Results unavailable. Add rows to Category Tracker if more result space is needed.",IF(ISNUMBER('Calc:Category Tracker'!M2),"","No matching transactions for these filters.")))))))`;
+  return `=IF(${state}<>"ready","",IF(AND(J6="",J7=""),"Select a group or category to see descriptions.",IF(AND(J7<>"",SUMPRODUCT(N(EXACT(ARRAYFORMULA(LOWER('Calc:Category Tracker'!D2:D)),LOWER(J7))))=0),"Choose or clear Category.",IF(AND(J6<>"",SUMPRODUCT(N(EXACT(ARRAYFORMULA(LOWER('Calc:Category Tracker'!E2:E)),LOWER(J6))))=0),IF(J7="","Choose or clear Group.",IFNA(IF(XLOOKUP(LOWER(J7),ARRAYFORMULA(LOWER(COLUMN_REF("categories","category"))),ARRAYFORMULA(COLUMN_REF("categories","group")),"",0)="","Clear Group for this category.","Choose "&XLOOKUP(LOWER(J7),ARRAYFORMULA(LOWER(COLUMN_REF("categories","category"))),ARRAYFORMULA(COLUMN_REF("categories","group")),"",0)&" or clear Group."),"Choose or clear Group."),IF(ISERROR('Calc:Category Tracker'!L2),"Results unavailable. Check Calc:Category Tracker; add rows there if needed.",IF(OR(ISERROR(I11),ISERROR(L11)),"Results unavailable. Add rows to Category Tracker if more result space is needed.",IF(ISNUMBER('Calc:Category Tracker'!M2),"","No matching transactions for these filters.")))))))`;
 }
 
 function categoryTrackerChartStatusFormula_(state: string): string {
