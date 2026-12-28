@@ -131,3 +131,4 @@ The following objectives guide future discussions; they do not authorize impleme
 - Keep instructions concise, durable, and actionable.
 - Reference detailed project documentation rather than duplicating it.
 - Introduce directory-specific agent instructions only when materially different requirements justify them.
+- Preserve all existing `TODO.md` entries verbatim and in their current order. Never remove or edit an existing entry; edit `TODO.md` only when the user explicitly requests it.
