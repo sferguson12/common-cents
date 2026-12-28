@@ -23,6 +23,7 @@ function onOpen(): void {
 
   ui.createMenu("Common Cents")
     .addItem("Add Manual Transaction", "showManualTransactionDialog")
+    .addItem("Categorize Transactions", "showCategorizeTransactionsDialog")
     .addItem("Update Manual Balance", "showManualBalanceDialog")
     .addSeparator()
     .addSubMenu(importsMenu)

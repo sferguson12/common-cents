@@ -1,0 +1,165 @@
+{
+  "$schema": "../../schema/tab-definition.schema.json",
+  "tab": {
+    "id": "categorization-rules",
+    "name": "Categorization Rules",
+    "initialDataRows": 100,
+    "tabColorGroup": "configuration",
+    "columns": [
+      {
+        "id": "description",
+        "header": "Description",
+        "ownership": "input",
+        "widthPixels": 240,
+        "horizontalAlignment": "left",
+        "numberFormat": "@"
+      },
+      {
+        "id": "matchType",
+        "header": "Match Type",
+        "ownership": "input",
+        "widthPixels": 120,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "category",
+        "header": "Category",
+        "ownership": "input",
+        "widthPixels": 150,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "account",
+        "header": "Account",
+        "ownership": "input",
+        "widthPixels": 220,
+        "horizontalAlignment": "left",
+        "numberFormat": "@"
+      },
+      {
+        "id": "institution",
+        "header": "Institution",
+        "ownership": "input",
+        "widthPixels": 180,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "minAmount",
+        "header": "Min Amount",
+        "ownership": "input",
+        "widthPixels": 120,
+        "horizontalAlignment": "right",
+        "numberFormat": "$#,##0.00"
+      },
+      {
+        "id": "maxAmount",
+        "header": "Max Amount",
+        "ownership": "input",
+        "widthPixels": 120,
+        "horizontalAlignment": "right",
+        "numberFormat": "$#,##0.00"
+      },
+      {
+        "id": "descriptionOverride",
+        "header": "Description Override",
+        "ownership": "input",
+        "widthPixels": 240,
+        "horizontalAlignment": "left",
+        "numberFormat": "@"
+      },
+      {
+        "id": "accountId",
+        "header": "Account ID",
+        "ownership": "formula",
+        "widthPixels": 150,
+        "horizontalAlignment": "left",
+        "numberFormat": "@"
+      }
+    ],
+    "hiddenColumns": ["accountId"]
+  },
+  "formulas": [
+    {
+      "id": "categorization-rules-account-id",
+      "target": {
+        "tabId": "categorization-rules",
+        "columnId": "accountId",
+        "rows": "allocatedDataRows"
+      },
+      "formula": "=ARRAYFORMULA(IF(COLUMN_REF(\"categorization-rules\",\"account\")=\"\",\"\",XLOOKUP(COLUMN_REF(\"categorization-rules\",\"account\"),COLUMN_REF(\"accounts\",\"sortedAccount\"),COLUMN_REF(\"accounts\",\"sortedAccountId\"),\"\")))",
+      "notation": "A1",
+      "coverage": "arrayFormula"
+    }
+  ],
+  "validations": [
+    {
+      "id": "categorization-rules-match-type-list",
+      "target": {
+        "tabId": "categorization-rules",
+        "columnId": "matchType",
+        "rows": "openDataRows"
+      },
+      "criteria": "list",
+      "values": ["Contains", "Starts With", "Ends With", "Exact Match"],
+      "allowInvalid": false,
+      "helpText": "Contains is the default when this field is blank."
+    },
+    {
+      "id": "categorization-rules-category-list",
+      "target": {
+        "tabId": "categorization-rules",
+        "columnId": "category",
+        "rows": "openDataRows"
+      },
+      "criteria": "openRange",
+      "arguments": ["categories", "sortedCategory"],
+      "allowInvalid": false
+    },
+    {
+      "id": "categorization-rules-account-list",
+      "target": {
+        "tabId": "categorization-rules",
+        "columnId": "account",
+        "rows": "openDataRows"
+      },
+      "criteria": "openRange",
+      "arguments": ["accounts", "sortedAccount"],
+      "allowInvalid": true
+    },
+    {
+      "id": "categorization-rules-institution-list",
+      "target": {
+        "tabId": "categorization-rules",
+        "columnId": "institution",
+        "rows": "openDataRows"
+      },
+      "criteria": "openRange",
+      "arguments": ["accounts", "sortedInstitution"],
+      "allowInvalid": true
+    },
+    {
+      "id": "categorization-rules-minimum-help",
+      "target": {
+        "tabId": "categorization-rules",
+        "columnId": "minAmount",
+        "rows": "openDataRows"
+      },
+      "criteria": "customFormula",
+      "arguments": ["=TRUE"],
+      "allowInvalid": true,
+      "helpText": "Optional inclusive minimum amount."
+    },
+    {
+      "id": "categorization-rules-maximum-help",
+      "target": {
+        "tabId": "categorization-rules",
+        "columnId": "maxAmount",
+        "rows": "openDataRows"
+      },
+      "criteria": "customFormula",
+      "arguments": ["=TRUE"],
+      "allowInvalid": true,
+      "helpText": "Optional inclusive maximum amount."
+    }
+  ]
+}

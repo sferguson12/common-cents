@@ -57,6 +57,7 @@ describe("SpreadsheetBootstrap entry points", () => {
     expect(createMenu).toHaveBeenCalledWith("Common Cents");
     expect(menu.addItem.mock.calls).toEqual([
       ["Add Manual Transaction", "showManualTransactionDialog"],
+      ["Categorize Transactions", "showCategorizeTransactionsDialog"],
       ["Update Manual Balance", "showManualBalanceDialog"],
       ["Initialize spreadsheet", "showSpreadsheetInitializationDialog"],
     ]);

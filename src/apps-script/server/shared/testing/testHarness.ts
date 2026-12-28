@@ -24,6 +24,9 @@ export const accountColumns: AccountDefinition[] = [
   { id: "dateAdded", header: "Date Added" },
   { id: "note", header: "Note" },
   { id: "metadata", header: "Metadata" },
+  { id: "sortedAccount", header: "Sorted Account" },
+  { id: "sortedAccountId", header: "Sorted Account ID" },
+  { id: "sortedInstitution", header: "Sorted Institution" },
 ];
 
 export const physicalOrder = [
@@ -45,6 +48,9 @@ export const physicalOrder = [
   "dateAdded",
   "note",
   "metadata",
+  "sortedAccount",
+  "sortedAccountId",
+  "sortedInstitution",
 ];
 
 export class FakeRange {
@@ -366,7 +372,7 @@ export function makeAccountCreationEnvironment(dependencies: {
   formatDate: (date: Date, timezone: string, format: string) => string;
   flush: () => void;
 }): AccountCreationEnvironment {
-  const accounts = new FakeSheet("Accounts", 6, 16);
+  const accounts = new FakeSheet("Accounts", 6, physicalOrder.length);
   const paycheckSetup = new FakeSheet("Paycheck Setup", 52, 12);
   const categories = new FakeSheet("Categories", 10, 4);
   const accountTypes = new FakeSheet("Account Types", 7, 3);

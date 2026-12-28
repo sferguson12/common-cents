@@ -49,6 +49,39 @@ describe("manual Account creation", () => {
     });
   }
 
+  it("creates manual and income accounts in row 2 when only reusable list formulas occupy that row", () => {
+    const listColumns = ["sortedAccount", "sortedAccountId", "sortedInstitution"];
+    for (const id of listColumns) accounts.formulas[1][physicalOrder.indexOf(id)] = "=SORT(...)";
+
+    const account = createWithOpeningBalance({
+      name: "Checking",
+      accountNumber: "",
+      institution: "Bank",
+      type: "Checking",
+      source: "Manual",
+    });
+    expect(account.status).toBe("created");
+    expect(accounts.values[1][physicalOrder.indexOf("accountId")]).toBe("new-account-id");
+
+    const income = createIncomeSource({
+      name: "Paycheck",
+      institution: "Employer",
+      accountNumber: "",
+    });
+    expect(income.status).toBe("created");
+
+    const incomeEnvironment = makeAccountCreationEnvironment({ uuid, formatDate, flush });
+    for (const id of listColumns)
+      incomeEnvironment.accounts.formulas[1][physicalOrder.indexOf(id)] = "=SORT(...)";
+    const incomeOnly = incomeEnvironment.createIncomeSource({
+      name: "Paycheck",
+      institution: "Employer",
+      accountNumber: "",
+    });
+    expect(incomeOnly.status).toBe("created");
+    expect(incomeEnvironment.accounts.values[1][physicalOrder.indexOf("name")]).toBe("Paycheck");
+  });
+
   it("rejects an existing Paycheck employer and name pair before writing either sheet", () => {
     const account = physicalOrder;
     accounts.values[1][account.indexOf("name")] = "Paycheck";
