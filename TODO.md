@@ -14,7 +14,6 @@ Holdings for investment accounts
 
 Reports:
 Simple account register with running balance
-Automatic categorization of downloaded transactions
 Net worth over time
 Retirement planner
 
