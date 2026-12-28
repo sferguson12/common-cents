@@ -190,15 +190,6 @@ describe("Category Tracker report bootstrap", () => {
       ),
     ).toBe(true);
     expect(chartCalls).toContainEqual(["setOption", ["sliceVisibilityThreshold", 0]]);
-    const slicesOption = chartCalls.find(
-      ([method, args]) => method === "setOption" && args[0] === "slices",
-    );
-    const pieSlices = slicesOption?.[1][1] as Record<string, { color: string }> | undefined;
-    expect(Object.keys(pieSlices ?? {})).toHaveLength(25);
-    expect(pieSlices?.["0"]?.color).toBe("#164E63");
-    expect(pieSlices?.["1"]?.color).toBe("#166534");
-    expect(Object.values(pieSlices ?? {}).map((slice) => slice.color)).not.toContain("#4285F4");
-    expect(reportWrites).toContainEqual(["merge", "F5:H5", []]);
     expect(chartCalls).toContainEqual([
       "setOption",
       ["legend", { position: "right", textStyle: { fontName: "Overpass" } }],

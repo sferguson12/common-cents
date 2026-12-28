@@ -178,37 +178,6 @@ function installCategoryTrackerReport_(definition: WorkbookDefinition, plan: Wor
       `=IF(ISNUMBER('Calc:Category Tracker'!M2),FILTER('Calc:Category Tracker'!M2:M,ISNUMBER('Calc:Category Tracker'!M2:M)),"")`,
     );
 
-  const pieColors = [
-    definition.presentation.headerBackground,
-    definition.presentation.accentBackground,
-    "#648D78",
-    "#A36C5D",
-    "#B48C45",
-    "#657F9C",
-    "#8B7599",
-    "#59919B",
-    "#A87C5D",
-    "#8C9270",
-    "#B07282",
-    "#677A75",
-    "#C09972",
-    "#788CA8",
-    "#9B756C",
-    "#71884F",
-    "#6D8B8A",
-    "#A08E5A",
-    "#8A7390",
-    "#5D7D89",
-    "#AA7753",
-    "#859A84",
-    "#8A7B69",
-    "#B3816A",
-    "#6D7691",
-  ];
-  const pieSlices = pieColors.reduce<Record<number, { color: string }>>((slices, color, index) => {
-    slices[index] = { color };
-    return slices;
-  }, {});
   const chart = sheet
     .newChart()
     .addRange(calc.getRange("J2:K26"))
@@ -220,7 +189,6 @@ function installCategoryTrackerReport_(definition: WorkbookDefinition, plan: Wor
     .setOption("height", 390)
     .setOption("sliceVisibilityThreshold", 0)
     .setOption("fontName", definition.presentation.fontFamily)
-    .setOption("slices", pieSlices)
     .setOption("legend", {
       position: "right",
       textStyle: { fontName: definition.presentation.fontFamily },
