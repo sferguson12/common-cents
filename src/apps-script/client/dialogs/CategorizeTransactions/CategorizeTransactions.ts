@@ -35,6 +35,7 @@ function setRunning(value: boolean): void {
 function finish(): void {
   finished = true;
   setRunning(false);
+  cancelButton.disabled = true;
   runButton.textContent = "Done";
   runButton.type = "button";
   runButton.onclick = () => google.script.host.close();

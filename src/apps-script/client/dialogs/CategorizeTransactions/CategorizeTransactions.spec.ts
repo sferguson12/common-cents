@@ -102,7 +102,7 @@ describe("Categorize Transactions dialog", () => {
     expect(elements.runButton.disabled).toBe(false);
     expect(elements.runButton.textContent).toBe("Done");
     expect(elements.runButton.type).toBe("button");
-    expect(elements.cancelButton.disabled).toBe(false);
+    expect(elements.cancelButton.disabled).toBe(true);
 
     elements.runButton.onclick?.();
 
@@ -117,6 +117,7 @@ describe("Categorize Transactions dialog", () => {
     expect(elements.status.className).toBe("error");
     expect(elements.runButton.textContent).toBe("Done");
     expect(elements.runButton.type).toBe("button");
+    expect(elements.cancelButton.disabled).toBe(true);
 
     elements.runButton.onclick?.();
 
