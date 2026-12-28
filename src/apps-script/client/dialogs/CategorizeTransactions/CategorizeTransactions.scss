@@ -1,0 +1,23 @@
+@use "shared";
+
+.categorize-transactions-dialog {
+  height: 100%;
+  padding: 1rem;
+
+  .categorize-transactions-form {
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+    gap: 1rem;
+  }
+
+  .categorize-transactions-actions {
+    margin-top: auto;
+    padding-top: 0.5rem;
+  }
+
+  #status {
+    flex: 1;
+    font-size: 0.85rem;
+  }
+}

@@ -1,0 +1,24 @@
+<!doctype html>
+<html>
+  <head>
+    <base target="_top" />
+    <!-- SHARED_FONT_LINKS -->
+    <!-- CATEGORIZE_TRANSACTIONS_STYLES -->
+  </head>
+  <body class="categorize-transactions-dialog">
+    <form id="categorizeForm" class="categorize-transactions-form">
+      <div class="field">
+        <label for="rows">Rows to scan</label>
+        <input id="rows" name="rows" type="number" min="1" step="1" value="100" required />
+        <span class="field-help">Categorized and blank rows count toward this limit.</span>
+      </div>
+
+      <div class="actions categorize-transactions-actions">
+        <span id="status" role="status" aria-live="polite"></span>
+        <button id="cancelButton" type="button">Cancel</button>
+        <button id="runButton" type="submit" class="primary">Run</button>
+      </div>
+    </form>
+    <!-- CATEGORIZE_TRANSACTIONS_SCRIPT -->
+  </body>
+</html>

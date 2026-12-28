@@ -62,12 +62,21 @@ const ACCOUNT_COLUMN_IDS = [
   "openingBalance",
   "visibility",
   "dateAdded",
+  "sortedAccount",
+  "sortedAccountId",
+  "sortedInstitution",
 ];
 const PLAID_ACCOUNT_COLUMN_IDS = [
   ...ACCOUNT_COLUMN_IDS,
   "sourceConnectionId",
   "sourceAccountId",
   "sourceAccountType",
+];
+const ACCOUNT_ROW_IGNORED_COLUMN_IDS = [
+  "class",
+  "sortedAccount",
+  "sortedAccountId",
+  "sortedInstitution",
 ];
 
 const ACCOUNT_CLASS_FORMULA_R1C1 =
@@ -478,7 +487,7 @@ function createIncomeSource(data: IncomeSourceInput): IncomeSourceResult {
           "A paycheck income source already exists for this employer and account name. Choose a different account name.",
       };
     }
-    accountRow = nextAvailableRow_(accounts, ["class"]);
+    accountRow = nextAvailableRow_(accounts, ACCOUNT_ROW_IGNORED_COLUMN_IDS);
     setupStart = nextSetupBlock_(setup);
     const id = Utilities.getUuid();
     const accountValues: Array<[string, string | number]> = [
@@ -795,15 +804,18 @@ function nextAccountRow_(resolved: ResolvedTabLayoutTab): number {
     const range = resolved.sheet.getRange(2, 1, rowCount, lastColumn);
     const values = range.getValues();
     const formulas = range.getFormulas();
-    const classColumn = resolved.columns.class - 1;
+    const ignoredColumns = new Set(
+      ACCOUNT_ROW_IGNORED_COLUMN_IDS.map((id) => resolved.columns[id] - 1),
+    );
     for (let index = 0; index < rowCount; index++) {
-      const hasContentOutsideClass = values[index].some(
-        (value, column) => column !== classColumn && value !== "" && value !== null,
+      const hasContentOutsideIgnoredColumns = values[index].some(
+        (value, column) => !ignoredColumns.has(column) && value !== "" && value !== null,
       );
-      const hasFormulaOutsideClass = formulas[index].some(
-        (formula, column) => column !== classColumn && formula !== "",
+      const hasFormulaOutsideIgnoredColumns = formulas[index].some(
+        (formula, column) => !ignoredColumns.has(column) && formula !== "",
       );
-      if (hasContentOutsideClass || hasFormulaOutsideClass) lastOccupiedRow = index + 2;
+      if (hasContentOutsideIgnoredColumns || hasFormulaOutsideIgnoredColumns)
+        lastOccupiedRow = index + 2;
     }
   }
   const row = Math.max(2, lastOccupiedRow + 1);

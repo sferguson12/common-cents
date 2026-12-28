@@ -1,7 +1,7 @@
 {
   "$schema": "../schema/workbook-manifest.schema.json",
   "formatVersion": 1,
-  "revision": "initial-45",
+  "revision": "initial-46",
   "applicationName": "Common Cents",
   "presentation": {
     "fontFamily": "Overpass",
@@ -44,6 +44,7 @@
     "accounts",
     "account-types",
     "categories",
+    "categorization-rules",
     "csv-imports",
     "paycheck-setup",
     "settings",
@@ -57,6 +58,7 @@
     "balance-history",
     "reconciliation-history",
     "categories",
+    "categorization-rules",
     "csv-imports",
     "paycheck-setup",
     "settings"
