@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createAppsScriptContext } from "./shared/testing/testHarness";
 
 type Cell = string | number | boolean | Date;
@@ -246,6 +246,15 @@ function makeApplyRequest(result: SearchResult, decisions: Decision[]): ApplyReq
 }
 
 describe("transaction matching", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-27T12:00:00.000Z"));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("counts flagged manual rows, searches the global date range, and applies an approval", () => {
     const app = makeEnvironment();
     app.row(transaction());
