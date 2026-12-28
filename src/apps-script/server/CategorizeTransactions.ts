@@ -35,6 +35,17 @@ type CategorizationResult =
       categorizedTransactions: number;
       descriptionsReplaced: number;
     };
+type CategorizationProgress = {
+  scannedRows: number;
+  categorizedTransactions: number;
+  descriptionsReplaced: number;
+  writesStarted: boolean;
+  affectedRows: number[];
+};
+type CategorizationWrites = {
+  categoryWrites: CategorizationCellWrite[];
+  descriptionWrites: CategorizationCellWrite[];
+};
 
 const CATEGORIZATION_RULES_TAB_ID = "categorization-rules";
 const CATEGORIZATION_RULE_COLUMN_IDS = [
@@ -67,105 +78,148 @@ function showCategorizeTransactionsDialog(): void {
 
 // oxlint-disable-next-line no-unused-vars -- Called from the categorization dialog.
 function categorizeTransactions(rowCount: number): CategorizationResult {
-  let scannedRows = 0;
-  let categorizedTransactions = 0;
-  let descriptionsReplaced = 0;
-  let writesStarted = false;
-  const affectedRows: number[] = [];
+  const progress: CategorizationProgress = {
+    scannedRows: 0,
+    categorizedTransactions: 0,
+    descriptionsReplaced: 0,
+    writesStarted: false,
+    affectedRows: [],
+  };
   try {
-    if (typeof rowCount !== "number" || !Number.isInteger(rowCount) || rowCount < 1) {
-      throw new Error("Rows to scan must be a positive whole number.");
-    }
-    const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
-    if (!spreadsheet) throw new Error("The active spreadsheet is unavailable.");
-    const tabs = resolveTabLayout_(spreadsheet, [
-      { id: CATEGORIZATION_RULES_TAB_ID, columns: CATEGORIZATION_RULE_COLUMN_IDS },
-      { id: "transactions", columns: CATEGORIZATION_TRANSACTION_COLUMN_IDS },
-    ]);
-    const ruleRecords = readCategorizationRules_(tabs[CATEGORIZATION_RULES_TAB_ID]);
-    if (ruleRecords.length === 0) {
-      return completedCategorization_("No categorization rules are configured.", 0, 0, 0);
-    }
-    const accountListNeeded = ruleRecords.some((record) => !isBlankCategorizationCell_(record[3]));
-    const accountIds = accountListNeeded
-      ? readCategorizationAccountIds_(
-          resolveTabLayout_(spreadsheet, [
-            { id: "accounts", columns: ["sortedAccount", "sortedAccountId"] },
-          ]).accounts,
-        )
-      : new Map<string, string>();
-    const rules = parseCategorizationRules_(ruleRecords, accountIds);
-    if (rules.length === 0) {
-      return completedCategorization_("No categorization rules are configured.", 0, 0, 0);
-    }
-    const transactionsTab = tabs.transactions;
-    scannedRows = Math.min(rowCount, Math.max(0, transactionsTab.sheet.getLastRow() - 1));
-    if (scannedRows === 0) {
-      return completedCategorization_("No transaction rows were available to scan.", 0, 0, 0);
-    }
-    const transactions = readCategorizationTransactions_(transactionsTab, scannedRows);
-    const categoryWrites: CategorizationCellWrite[] = [];
-    const descriptionWrites: CategorizationCellWrite[] = [];
-    for (const transaction of transactions) {
-      if (!isBlankCategorizationCell_(transaction.category)) continue;
-      if (typeof transaction.description !== "string" || transaction.description === "") continue;
-      const match = rules.find((rule) => categorizationRuleMatches_(rule, transaction));
-      if (!match) continue;
-      categoryWrites.push({ row: transaction.row, value: match.category });
-      if (
-        match.descriptionOverride !== "" &&
-        match.descriptionOverride !== transaction.description
-      ) {
-        descriptionWrites.push({ row: transaction.row, value: match.descriptionOverride });
-      }
-    }
-    categorizedTransactions = categoryWrites.length;
-    descriptionsReplaced = descriptionWrites.length;
-    if (categorizedTransactions === 0) {
-      return completedCategorization_(
-        `Scanned ${scannedRows} rows. No uncategorized transactions matched a rule.`,
-        scannedRows,
-        0,
-        0,
-      );
-    }
-
-    const descriptionColumn = transactionsTab.columns.description;
-    const categoryColumn = transactionsTab.columns.category;
-    for (const run of categorizationWriteRuns_(descriptionWrites)) {
-      affectedRows.push(...run.map(({ row }) => row));
-      writesStarted = true;
-      transactionsTab.sheet
-        .getRange(run[0].row, descriptionColumn, run.length, 1)
-        .setValues(run.map(({ value }) => [literalValue_(value)]));
-    }
-    for (const run of categorizationWriteRuns_(categoryWrites)) {
-      affectedRows.push(...run.map(({ row }) => row));
-      writesStarted = true;
-      transactionsTab.sheet
-        .getRange(run[0].row, categoryColumn, run.length, 1)
-        .setValues(run.map(({ value }) => [literalValue_(value)]));
-    }
-    SpreadsheetApp.flush();
-    return completedCategorization_(
-      `Scanned ${scannedRows} rows. Categorized ${categorizedTransactions} transactions; replaced ${descriptionsReplaced} descriptions.`,
-      scannedRows,
-      categorizedTransactions,
-      descriptionsReplaced,
-    );
+    return runCategorization_(rowCount, progress);
   } catch (error) {
-    return {
-      status: writesStarted ? "partial" : "failed",
-      message: writesStarted
-        ? `Some changes may have been applied. Review Transactions rows ${categorizationRowRanges_(affectedRows)} before continuing.`
-        : error instanceof Error
-          ? error.message
-          : "Could not categorize transactions.",
-      scannedRows,
-      categorizedTransactions,
-      descriptionsReplaced,
-    };
+    return failedCategorization_(error, progress);
   }
+}
+
+function runCategorization_(
+  rowCount: number,
+  progress: CategorizationProgress,
+): CategorizationResult {
+  validateCategorizationRowCount_(rowCount);
+  const spreadsheet = SpreadsheetApp.getActiveSpreadsheet();
+  if (!spreadsheet) throw new Error("The active spreadsheet is unavailable.");
+  const tabs = resolveTabLayout_(spreadsheet, [
+    { id: CATEGORIZATION_RULES_TAB_ID, columns: CATEGORIZATION_RULE_COLUMN_IDS },
+    { id: "transactions", columns: CATEGORIZATION_TRANSACTION_COLUMN_IDS },
+  ]);
+  const rules = readCategorizationRulesForRun_(spreadsheet, tabs[CATEGORIZATION_RULES_TAB_ID]);
+  if (rules.length === 0) {
+    return completedCategorization_("No categorization rules are configured.", 0, 0, 0);
+  }
+
+  const transactionsTab = tabs.transactions;
+  progress.scannedRows = Math.min(rowCount, Math.max(0, transactionsTab.sheet.getLastRow() - 1));
+  if (progress.scannedRows === 0) {
+    return completedCategorization_("No transaction rows were available to scan.", 0, 0, 0);
+  }
+
+  const writes = planCategorizationWrites_(
+    readCategorizationTransactions_(transactionsTab, progress.scannedRows),
+    rules,
+  );
+  progress.categorizedTransactions = writes.categoryWrites.length;
+  progress.descriptionsReplaced = writes.descriptionWrites.length;
+  if (progress.categorizedTransactions === 0) {
+    return completedCategorization_(
+      `Scanned ${progress.scannedRows} rows. No uncategorized transactions matched a rule.`,
+      progress.scannedRows,
+      0,
+      0,
+    );
+  }
+
+  writeCategorizationPlan_(transactionsTab, writes, progress);
+  SpreadsheetApp.flush();
+  return completedCategorization_(
+    `Scanned ${progress.scannedRows} rows. Categorized ${progress.categorizedTransactions} transactions; replaced ${progress.descriptionsReplaced} descriptions.`,
+    progress.scannedRows,
+    progress.categorizedTransactions,
+    progress.descriptionsReplaced,
+  );
+}
+
+function validateCategorizationRowCount_(rowCount: number): void {
+  if (typeof rowCount !== "number" || !Number.isInteger(rowCount) || rowCount < 1) {
+    throw new Error("Rows to scan must be a positive whole number.");
+  }
+}
+
+function readCategorizationRulesForRun_(
+  spreadsheet: GoogleAppsScript.Spreadsheet.Spreadsheet,
+  tab: ResolvedTabLayoutTab,
+): CategorizationRule[] {
+  const records = readCategorizationRules_(tab);
+  if (records.length === 0) return [];
+  const accountListNeeded = records.some((record) => !isBlankCategorizationCell_(record[3]));
+  const accountIds = accountListNeeded
+    ? readCategorizationAccountIds_(
+        resolveTabLayout_(spreadsheet, [
+          { id: "accounts", columns: ["sortedAccount", "sortedAccountId"] },
+        ]).accounts,
+      )
+    : new Map<string, string>();
+  return parseCategorizationRules_(records, accountIds);
+}
+
+function planCategorizationWrites_(
+  transactions: CategorizationTransaction[],
+  rules: CategorizationRule[],
+): CategorizationWrites {
+  const categoryWrites: CategorizationCellWrite[] = [];
+  const descriptionWrites: CategorizationCellWrite[] = [];
+  for (const transaction of transactions) {
+    if (!isBlankCategorizationCell_(transaction.category)) continue;
+    if (typeof transaction.description !== "string" || transaction.description === "") continue;
+    const match = rules.find((rule) => categorizationRuleMatches_(rule, transaction));
+    if (!match) continue;
+    categoryWrites.push({ row: transaction.row, value: match.category });
+    if (match.descriptionOverride !== "" && match.descriptionOverride !== transaction.description) {
+      descriptionWrites.push({ row: transaction.row, value: match.descriptionOverride });
+    }
+  }
+  return { categoryWrites, descriptionWrites };
+}
+
+function writeCategorizationPlan_(
+  tab: ResolvedTabLayoutTab,
+  writes: CategorizationWrites,
+  progress: CategorizationProgress,
+): void {
+  writeCategorizationColumn_(tab, tab.columns.description, writes.descriptionWrites, progress);
+  writeCategorizationColumn_(tab, tab.columns.category, writes.categoryWrites, progress);
+}
+
+function writeCategorizationColumn_(
+  tab: ResolvedTabLayoutTab,
+  column: number,
+  writes: CategorizationCellWrite[],
+  progress: CategorizationProgress,
+): void {
+  for (const run of categorizationWriteRuns_(writes)) {
+    progress.affectedRows.push(...run.map(({ row }) => row));
+    progress.writesStarted = true;
+    tab.sheet
+      .getRange(run[0].row, column, run.length, 1)
+      .setValues(run.map(({ value }) => [literalValue_(value)]));
+  }
+}
+
+function failedCategorization_(
+  error: unknown,
+  progress: CategorizationProgress,
+): CategorizationResult {
+  return {
+    status: progress.writesStarted ? "partial" : "failed",
+    message: progress.writesStarted
+      ? `Some changes may have been applied. Review Transactions rows ${categorizationRowRanges_(progress.affectedRows)} before continuing.`
+      : error instanceof Error
+        ? error.message
+        : "Could not categorize transactions.",
+    scannedRows: progress.scannedRows,
+    categorizedTransactions: progress.categorizedTransactions,
+    descriptionsReplaced: progress.descriptionsReplaced,
+  };
 }
 
 function readCategorizationRules_(tab: ResolvedTabLayoutTab): CategorizationCell[][] {

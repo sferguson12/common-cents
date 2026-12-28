@@ -5,6 +5,8 @@ type FakeElement = {
   disabled: boolean;
   textContent: string | null;
   className: string;
+  type: string;
+  onclick: (() => void) | null;
   listeners: Record<string, (...args: unknown[]) => void>;
   addEventListener: (type: string, listener: (...args: unknown[]) => void) => void;
 };
@@ -21,6 +23,8 @@ function makeElement(value = ""): FakeElement {
     disabled: false,
     textContent: "",
     className: "",
+    type: "submit",
+    onclick: null,
     listeners: {},
     addEventListener(type, listener) {
       this.listeners[type] = listener;
@@ -83,7 +87,7 @@ describe("Categorize Transactions dialog", () => {
     expect(elements.status.textContent).toBe("Scanning transactions…");
   });
 
-  it("displays the completed result and allows another run", () => {
+  it("changes Run to Done after completion and closes the dialog", () => {
     submit();
     calls[0].success?.({
       status: "completed",
@@ -96,7 +100,28 @@ describe("Categorize Transactions dialog", () => {
     expect(elements.status.textContent).toContain("Categorized 2 transactions");
     expect(elements.status.className).toBe("success");
     expect(elements.runButton.disabled).toBe(false);
+    expect(elements.runButton.textContent).toBe("Done");
+    expect(elements.runButton.type).toBe("button");
     expect(elements.cancelButton.disabled).toBe(false);
+
+    elements.runButton.onclick?.();
+
+    expect(close).toHaveBeenCalledOnce();
+    expect(calls).toHaveLength(1);
+  });
+
+  it("changes Run to Done after a failed request and closes the dialog", () => {
+    submit();
+    calls[0].failure?.(new Error("request failed"));
+
+    expect(elements.status.className).toBe("error");
+    expect(elements.runButton.textContent).toBe("Done");
+    expect(elements.runButton.type).toBe("button");
+
+    elements.runButton.onclick?.();
+
+    expect(close).toHaveBeenCalledOnce();
+    expect(calls).toHaveLength(1);
   });
 
   it("does not submit when native validation fails", () => {

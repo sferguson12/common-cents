@@ -19,6 +19,7 @@ const cancelButton = document.getElementById("cancelButton") as HTMLButtonElemen
 const status = document.getElementById("status") as HTMLElement;
 const runner = google.script.run as CategorizationRunner;
 let running = false;
+let finished = false;
 
 function showMessage(message: string, isError = false): void {
   status.textContent = message;
@@ -31,11 +32,19 @@ function setRunning(value: boolean): void {
   cancelButton.disabled = running;
 }
 
+function finish(): void {
+  finished = true;
+  setRunning(false);
+  runButton.textContent = "Done";
+  runButton.type = "button";
+  runButton.onclick = () => google.script.host.close();
+}
+
 cancelButton.addEventListener("click", () => google.script.host.close());
 
 form.addEventListener("submit", (event) => {
   event.preventDefault();
-  if (running || !form.reportValidity()) return;
+  if (running || finished || !form.reportValidity()) return;
   const rowCount = Number(rowsInput.value);
   if (!Number.isInteger(rowCount) || rowCount < 1) {
     showMessage("Enter a positive whole number of rows to scan.", true);
@@ -46,15 +55,15 @@ form.addEventListener("submit", (event) => {
   showMessage("Scanning transactions…");
   runner
     .withSuccessHandler<CategorizationResult>((result) => {
-      setRunning(false);
       showMessage(result.message, result.status !== "completed");
+      finish();
     })
     .withFailureHandler(() => {
-      setRunning(false);
       showMessage(
         "Categorization may be incomplete. Review Transactions before running again.",
         true,
       );
+      finish();
     })
     .categorizeTransactions(rowCount);
 });
