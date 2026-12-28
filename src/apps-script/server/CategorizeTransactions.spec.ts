@@ -68,9 +68,20 @@ function makeEnvironment() {
       "Min Amount",
       "Max Amount",
       "Description Override",
+      "Account ID",
     ],
-    ["Market", "", "Groceries", "Everyday — Example Bank", "", "", -0.01, "Neighborhood Market"],
-    ["Market", "Contains", "Other Income", "", "", 0.01, "", ""],
+    [
+      "Market",
+      "",
+      "Groceries",
+      "Everyday — Example Bank",
+      "",
+      "",
+      -0.01,
+      "Neighborhood Market",
+      "account-1",
+    ],
+    ["Market", "Contains", "Other Income", "", "", 0.01, "", "", ""],
   ]);
   const accounts = makeSheet([
     ["Sorted Account", "Sorted Account ID", "Sorted Institution"],
@@ -92,6 +103,7 @@ function makeEnvironment() {
     ["categorization-rules", "Categorization Rules", "minAmount", 6],
     ["categorization-rules", "Categorization Rules", "maxAmount", 7],
     ["categorization-rules", "Categorization Rules", "descriptionOverride", 8],
+    ["categorization-rules", "Categorization Rules", "accountId", 9],
     ["accounts", "Accounts", "sortedAccount", 1],
     ["accounts", "Accounts", "sortedAccountId", 2],
     ["accounts", "Accounts", "sortedInstitution", 3],
@@ -167,6 +179,28 @@ describe("manual transaction categorization", () => {
       [6, 2, 2],
     ]);
     expect(app.flushes).toHaveLength(1);
+    expect(app.accounts.reads).toHaveLength(0);
+  });
+
+  it("stops when a selected account has no usable computed ID", () => {
+    for (const accountId of ["", "#N/A"]) {
+      const app = makeEnvironment();
+      app.rules.values[1][8] = accountId;
+      const categorize = app.globals.categorizeTransactions as (rows: number) => {
+        status: string;
+        message: string;
+      };
+
+      const result = categorize(100);
+
+      expect(result).toMatchObject({
+        status: "failed",
+        message: "Rule row 2: Account could not be resolved to an ID.",
+      });
+      expect(app.transactions.reads).toHaveLength(0);
+      expect(app.transactions.writes).toHaveLength(0);
+      expect(app.accounts.reads).toHaveLength(0);
+    }
   });
 
   it("rejects an invalid row count before reading spreadsheet data", () => {
@@ -322,8 +356,8 @@ describe("manual transaction categorization", () => {
 
   it("treats allocated but empty rule rows as an empty rules sheet", () => {
     const app = makeEnvironment();
-    app.rules.values[1] = Array<Cell>(8).fill("");
-    app.rules.values[2] = Array<Cell>(8).fill("");
+    app.rules.values[1] = Array<Cell>(9).fill("");
+    app.rules.values[2] = Array<Cell>(9).fill("");
     const categorize = app.globals.categorizeTransactions as (rows: number) => {
       message: string;
     };
@@ -331,6 +365,25 @@ describe("manual transaction categorization", () => {
     const result = categorize(100);
 
     expect(result.message).toBe("No categorization rules are configured.");
+    expect(app.transactions.reads).toHaveLength(0);
+    expect(app.transactions.writes).toHaveLength(0);
+  });
+
+  it("ignores formula errors in the computed ID column of a blank rule", () => {
+    const app = makeEnvironment();
+    app.rules.values.splice(1);
+    app.rules.values.push(["", "", "", "", "", "", "", "", "#N/A"]);
+    const categorize = app.globals.categorizeTransactions as (rows: number) => {
+      status: string;
+      message: string;
+    };
+
+    const result = categorize(100);
+
+    expect(result).toMatchObject({
+      status: "completed",
+      message: "No categorization rules are configured.",
+    });
     expect(app.transactions.reads).toHaveLength(0);
     expect(app.transactions.writes).toHaveLength(0);
   });

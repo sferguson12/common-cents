@@ -191,7 +191,7 @@
         "columnId": "sortedAccount",
         "rows": "allocatedDataRows"
       },
-      "formula": "=LET(names,COLUMN_REF(\"accounts\",\"name\"),institutions,COLUMN_REF(\"accounts\",\"institution\"),ids,COLUMN_REF(\"accounts\",\"accountId\"),labels,IF(institutions=\"\",names,names&\" — \"&institutions),eligible,(names<>\"\")*(ids<>\"\"),records,IF(SUM(eligible)=0,{\"\",\"\"},SORT(FILTER({labels,ids},eligible),1,TRUE)),records)",
+      "formula": "=LET(names,COLUMN_REF(\"accounts\",\"name\"),institutions,COLUMN_REF(\"accounts\",\"institution\"),ids,COLUMN_REF(\"accounts\",\"accountId\"),labels,ARRAYFORMULA(IF(institutions=\"\",names,names&\" — \"&institutions)),eligible,ARRAYFORMULA((names<>\"\")*(ids<>\"\")),records,IF(SUM(eligible)=0,{\"\",\"\"},SORT(FILTER(HSTACK(labels,ids),eligible),1,TRUE)),records)",
       "notation": "A1",
       "coverage": "arrayFormula"
     },

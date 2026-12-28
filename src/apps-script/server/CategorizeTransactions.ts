@@ -57,6 +57,7 @@ const CATEGORIZATION_RULE_COLUMN_IDS = [
   "minAmount",
   "maxAmount",
   "descriptionOverride",
+  "accountId",
 ];
 const CATEGORIZATION_TRANSACTION_COLUMN_IDS = [
   "description",
@@ -103,7 +104,7 @@ function runCategorization_(
     { id: CATEGORIZATION_RULES_TAB_ID, columns: CATEGORIZATION_RULE_COLUMN_IDS },
     { id: "transactions", columns: CATEGORIZATION_TRANSACTION_COLUMN_IDS },
   ]);
-  const rules = readCategorizationRulesForRun_(spreadsheet, tabs[CATEGORIZATION_RULES_TAB_ID]);
+  const rules = readCategorizationRules_(tabs[CATEGORIZATION_RULES_TAB_ID]);
   if (rules.length === 0) {
     return completedCategorization_("No categorization rules are configured.", 0, 0, 0);
   }
@@ -143,23 +144,6 @@ function validateCategorizationRowCount_(rowCount: number): void {
   if (typeof rowCount !== "number" || !Number.isInteger(rowCount) || rowCount < 1) {
     throw new Error("Rows to scan must be a positive whole number.");
   }
-}
-
-function readCategorizationRulesForRun_(
-  spreadsheet: GoogleAppsScript.Spreadsheet.Spreadsheet,
-  tab: ResolvedTabLayoutTab,
-): CategorizationRule[] {
-  const records = readCategorizationRules_(tab);
-  if (records.length === 0) return [];
-  const accountListNeeded = records.some((record) => !isBlankCategorizationCell_(record[3]));
-  const accountIds = accountListNeeded
-    ? readCategorizationAccountIds_(
-        resolveTabLayout_(spreadsheet, [
-          { id: "accounts", columns: ["sortedAccount", "sortedAccountId"] },
-        ]).accounts,
-      )
-    : new Map<string, string>();
-  return parseCategorizationRules_(records, accountIds);
 }
 
 function planCategorizationWrites_(
@@ -222,7 +206,7 @@ function failedCategorization_(
   };
 }
 
-function readCategorizationRules_(tab: ResolvedTabLayoutTab): CategorizationCell[][] {
+function readCategorizationRules_(tab: ResolvedTabLayoutTab): CategorizationRule[] {
   const rowCount = Math.max(0, tab.sheet.getLastRow() - 1);
   if (rowCount === 0) return [];
   const columns = CATEGORIZATION_RULE_COLUMN_IDS.map((id) =>
@@ -231,35 +215,15 @@ function readCategorizationRules_(tab: ResolvedTabLayoutTab): CategorizationCell
       .getValues()
       .map(([value]) => value as CategorizationCell),
   );
-  return Array.from({ length: rowCount }, (_, index) => columns.map((column) => column[index]));
+  return parseCategorizationRules_(
+    Array.from({ length: rowCount }, (_, index) => columns.map((column) => column[index])),
+  );
 }
 
-function readCategorizationAccountIds_(tab: ResolvedTabLayoutTab): Map<string, string> {
-  const rowCount = Math.max(0, tab.sheet.getLastRow() - 1);
-  if (rowCount === 0) return new Map();
-  const labels = tab.sheet
-    .getRange(2, tab.columns.sortedAccount, rowCount, 1)
-    .getValues()
-    .map(([value]) => value as CategorizationCell);
-  const ids = tab.sheet
-    .getRange(2, tab.columns.sortedAccountId, rowCount, 1)
-    .getValues()
-    .map(([value]) => value as CategorizationCell);
-  const result = new Map<string, string>();
-  labels.forEach((label, index) => {
-    if (typeof label === "string" && label !== "" && typeof ids[index] === "string")
-      result.set(label, ids[index] as string);
-  });
-  return result;
-}
-
-function parseCategorizationRules_(
-  records: CategorizationCell[][],
-  accountIds: Map<string, string>,
-): CategorizationRule[] {
+function parseCategorizationRules_(records: CategorizationCell[][]): CategorizationRule[] {
   const rules: CategorizationRule[] = [];
   records.forEach((record, index) => {
-    if (record.every(isBlankCategorizationCell_)) return;
+    if (record.slice(0, 8).every(isBlankCategorizationCell_)) return;
     const row = index + 2;
     const description = categorizationRuleText_(record[0], row, "Description", true);
     const matchValue = categorizationRuleText_(record[1], row, "Match Type", false);
@@ -286,16 +250,21 @@ function parseCategorizationRules_(
       "Description Override",
       false,
     );
-    const accountId = accountLabel === "" ? "" : accountIds.get(accountLabel);
-    if (accountLabel !== "" && !accountId) {
-      throw new Error(`Rule row ${row}: Account is not in the current account list.`);
+    const resolvedAccountId = record[8];
+    if (
+      accountLabel !== "" &&
+      (typeof resolvedAccountId !== "string" ||
+        resolvedAccountId === "" ||
+        resolvedAccountId.startsWith("#"))
+    ) {
+      throw new Error(`Rule row ${row}: Account could not be resolved to an ID.`);
     }
     rules.push({
       row,
       description,
       matchType,
       category,
-      accountId: accountId ?? "",
+      accountId: accountLabel === "" ? "" : (resolvedAccountId as string),
       institution,
       minAmount,
       maxAmount,

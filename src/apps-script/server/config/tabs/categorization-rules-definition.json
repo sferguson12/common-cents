@@ -66,9 +66,31 @@
         "widthPixels": 240,
         "horizontalAlignment": "left",
         "numberFormat": "@"
+      },
+      {
+        "id": "accountId",
+        "header": "Account ID",
+        "ownership": "formula",
+        "widthPixels": 150,
+        "horizontalAlignment": "left",
+        "numberFormat": "@"
       }
-    ]
+    ],
+    "hiddenColumns": ["accountId"]
   },
+  "formulas": [
+    {
+      "id": "categorization-rules-account-id",
+      "target": {
+        "tabId": "categorization-rules",
+        "columnId": "accountId",
+        "rows": "allocatedDataRows"
+      },
+      "formula": "=ARRAYFORMULA(IF(COLUMN_REF(\"categorization-rules\",\"account\")=\"\",\"\",XLOOKUP(COLUMN_REF(\"categorization-rules\",\"account\"),COLUMN_REF(\"accounts\",\"sortedAccount\"),COLUMN_REF(\"accounts\",\"sortedAccountId\"),\"\")))",
+      "notation": "A1",
+      "coverage": "arrayFormula"
+    }
+  ],
   "validations": [
     {
       "id": "categorization-rules-match-type-list",
