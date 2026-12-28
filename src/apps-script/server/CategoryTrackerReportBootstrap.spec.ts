@@ -190,14 +190,15 @@ describe("Category Tracker report bootstrap", () => {
       ),
     ).toBe(true);
     expect(chartCalls).toContainEqual(["setOption", ["sliceVisibilityThreshold", 0]]);
-    const colorsOption = chartCalls.find(
-      ([method, args]) => method === "setOption" && args[0] === "colors",
+    const slicesOption = chartCalls.find(
+      ([method, args]) => method === "setOption" && args[0] === "slices",
     );
-    const pieColors = colorsOption?.[1][1] as string[] | undefined;
-    expect(pieColors).toHaveLength(25);
-    expect(new Set(pieColors).size).toBe(25);
-    expect(pieColors?.slice(0, 2)).toEqual(["#164E63", "#166534"]);
-    expect(pieColors).not.toContain("#4285F4");
+    const pieSlices = slicesOption?.[1][1] as Record<string, { color: string }> | undefined;
+    expect(Object.keys(pieSlices ?? {})).toHaveLength(25);
+    expect(pieSlices?.["0"]?.color).toBe("#164E63");
+    expect(pieSlices?.["1"]?.color).toBe("#166534");
+    expect(Object.values(pieSlices ?? {}).map((slice) => slice.color)).not.toContain("#4285F4");
+    expect(reportWrites).toContainEqual(["merge", "F5:H5", []]);
     expect(chartCalls).toContainEqual([
       "setOption",
       ["legend", { position: "right", textStyle: { fontName: "Overpass" } }],
@@ -207,7 +208,7 @@ describe("Category Tracker report bootstrap", () => {
     expect(reportWrites).toContainEqual(["merge", "B4:D4", []]);
     expect(reportWrites).toContainEqual(["merge", "F4:H4", []]);
     expect(reportWrites).toContainEqual(["merge", "J4:L4", []]);
-    expect(reportWrites).toContainEqual(["merge", "F5:G5", []]);
+    expect(reportWrites).toContainEqual(["merge", "F5:H5", []]);
     expect(reportWrites).toContainEqual(["merge", "J5:L5", []]);
     expect(reportWrites).toContainEqual(["merge", "J6:L6", []]);
     expect(reportWrites).toContainEqual(["merge", "A6:C6", []]);

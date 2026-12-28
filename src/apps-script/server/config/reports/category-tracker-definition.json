@@ -104,7 +104,7 @@
           "verticalAlignment": "middle"
         },
         {
-          "ranges": ["B4:D4", "F4:H4", "J4:L4", "B5:D5", "F5:G5", "F6", "J5:L5", "J6:L6"],
+          "ranges": ["B4:D4", "F4:H4", "J4:L4", "B5:D5", "F5:H5", "F6", "J5:L5", "J6:L6"],
           "background": "#DCFCE7",
           "verticalAlignment": "middle"
         },

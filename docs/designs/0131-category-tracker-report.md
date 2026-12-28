@@ -28,7 +28,7 @@ The category's current Type determines eligibility. Exclude Transfer, missing ca
 
 Use the existing tracker input colors, table headings and currency format. Extend the green banner across A1:L2, including the cells behind the logo. Place the application name and report title on the left. Align the logo to the right edge of column L and center it vertically across the combined height of rows 1 and 2. [Reporting tabs](../reporting-tabs.md)
 
-Use three panels of roughly equal width. Reserve D and H as narrow vertical gutters between them. Merge the shared inputs across these columns in rows 4 and 5. Keep the gutters clear between the panel controls, totals, headings and results. Fit the pie within the center panel.
+Use three panels of roughly equal width. In rows 4 and 5, extend the left selector through D and the center selector through H. Keep D and H clear as vertical gutters between the panels from row 6 onward, except for the full-width status line. Fit the pie within the center panel.
 
 | Row       | Left · A:C             | Center · E:G                       | Right · I:L        |
 | --------- | ---------------------- | ---------------------------------- | ------------------ |
@@ -40,7 +40,7 @@ Use three panels of roughly equal width. Reserve D and H as narrow vertical gutt
 | 9         | Category, Group, Total | Chart heading with level and limit | Description, Total |
 | 10 onward | Category rows          | Embedded pie                       | Description rows   |
 
-Use B4:D4, F4:H4 and J4:L4 for Time range, From and To. Place Income or Expense in B5:D5, initially Expense. Directly below From, place Chart by in E5 with its selector in F5:G5, initially Group. Place Count in E6 with the numeric selector in the single unmerged cell F6, initially 25. Directly below To, place Group in I5 and Category in I6. Merge J5:L5 for Group and J6:L6 for Category. Both detail dropdowns start blank.
+Use B4:D4, F4:H4 and J4:L4 for Time range, From and To. Place Income or Expense in B5:D5, initially Expense. Directly below From, place Chart by in E5 and merge F5:H5 for its selector, initially Group. Place Count in E6 with the numeric selector in the single unmerged cell F6, initially 25. Directly below To, place Group in I5 and Category in I6. Merge J5:L5 for Group and J6:L6 for Category. Both detail dropdowns start blank.
 
 Show the effective dates directly below Income or Expense in merged A6:C6. The dates stand alone without a separate label. Merge A7:L7 for the status line below the criteria, following Balance History Tracker. Show the shared prompt first. When the period and type are ready, show any applicable chart and detail messages on that line.
 
@@ -115,6 +115,8 @@ The helper starts with space for the category choices and 5,000 distinct descrip
 
 ## Pie chart behavior
 
+Use 25 distinct muted colors, one for each possible rank. Start with the report's teal table header color and green banner color. Assign the remaining colors in ranked order. A category or group can change color when its rank changes. The legend markers should match their slices. [Pie slice colors](https://developers.google.com/chart/interactive/docs/gallery/piechart#configuration-options)
+
 Create one embedded pie through the report installer. Use J2:K26 with zero header rows, one label and one value per entry. Set the hidden-dimension strategy to show both rows and columns. Set `sliceVisibilityThreshold` to zero to prevent automatic merging of small slices into an Other slice. Verify the option in an embedded Sheets chart because the builder accepts options without validating them. [Embedded chart builder](https://developers.google.com/apps-script/reference/spreadsheet/embedded-chart-builder) · [Hidden dimensions](https://developers.google.com/apps-script/reference/charts/chart-hidden-dimension-strategy) · [Pie chart options](https://developers.google.com/chart/interactive/docs/gallery/piechart)
 
 Percentages describe the displayed entries only. When Count falls from 25 to 5, the unused chart cells become blank. The table totals continue to cover their full respective scopes. A zero aggregate retains its ranking and table row. Sheets draws no area for zero, so the number of visible slices can be smaller than the number of selected entries. [Sheets pie charts](https://support.google.com/docs/answer/9143036)
@@ -139,7 +141,7 @@ The calculation filters the ledger once per active category and the period total
 
 ## Validation considerations
 
-- Open the report with its initial selections. Verify that the logo sits at the right edge of the green banner, centered vertically across rows 1 and 2. Check the merged shared inputs and both gutters. Verify that Chart by in F5:G5 and Group in J5:L5 sit immediately below From and To. Check for a numeric 25 in F6 alone and Category in J6:L6. Verify that A6:C6 is blank, A7:L7 prompts for a time range, and both totals and tables are blank. Check for formula parse errors on load and after selecting a range and a detail filter.
+- Open the report with its initial selections. Verify that the logo sits at the right edge of the green banner, centered vertically across rows 1 and 2. Check the merged shared inputs and both gutters. Verify that Chart by spans F5:H5 directly below From and Group spans J5:L5 directly below To. Check for a numeric 25 in F6 alone and Category in J6:L6. Verify that A6:C6 is blank, A7:L7 prompts for a time range, and both totals and tables are blank. Check for formula parse errors on load and after selecting a range and a detail filter.
 - Select a period with activity and a matching detail filter. Check that A6:C6 shows the effective dates without a label, the signed totals appear in C8 and L8, and both tables start on row 10. Verify that banding begins at the row 9 headings and the pie starts at E10. Scroll down to confirm that rows 1–9 stay frozen while the chart and results scroll.
 - Exercise every time range, inclusive Custom boundaries, blank Time range, explicit All dates and a switch away from Custom and back.
 - Change category Type and Group, including a group containing both Income and Expense categories. Check transfers, missing and unmatched categories, hidden categories and unassigned groups.
@@ -149,6 +151,7 @@ The calculation filters the ledger once per active category and the period total
 - Verify that chart-level and Count changes affect only the pie. Check that an incompatible detail selection clears only the right panel and that a cleared chart control leaves both tables available.
 - Verify that `UNIQUE` retains separate labels for case differences, punctuation, repeated spaces and leading and trailing spaces. Check that blank cells and empty strings yield one empty label, and that `EXACT` sums each identical description once per matching transaction.
 - Check signed sums, ranking after aggregation, ties at the cutoff, all five Count values, fewer available entries and zero totals. Confirm that the embedded chart shows small slices separately and drops stale entries when the selection shrinks.
+- In the embedded Sheets chart, check that the largest two slices and their legend markers use the report's teal and green. With 25 positive entries, verify that all 25 colors appear. Change the period to reorder the entries and verify that the colors follow the new ranks.
 - Exercise empty results, invalid date inputs, an incompatible type change, source errors and grid expansion. Repeat the selection that produced `AVG_SUM_ONLY_NUMERIC`. Compare the signed category and group totals with the matching transactions, including refunds and zero totals. Verify that each key produces one row. Measure recalculation with a long ledger and many distinct categories and descriptions.
 
 During implementation, use colocated Vitest specs for the aggregation and installer behavior, then run the full suite. Check actual formula recalculation, date boundaries, exact text and chart behavior in Sheets because these depend on the spreadsheet engine.
