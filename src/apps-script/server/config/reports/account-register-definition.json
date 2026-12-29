@@ -19,7 +19,7 @@
         "widthPixels": 300,
         "horizontalAlignment": "left"
       },
-      { "id": "descriptionSpacer", "widthPixels": 80 },
+      { "id": "descriptionSpacer", "widthPixels": 110 },
       {
         "id": "category",
         "header": "Category",
@@ -89,14 +89,14 @@
         { "ranges": ["A1"], "fontSize": 10, "fontWeight": "bold" },
         { "ranges": ["A2"], "fontSize": 24, "fontWeight": "bold" },
         {
-          "ranges": ["A4", "C4", "E4", "A5"],
+          "ranges": ["A4", "C4", "E4", "A5", "C5"],
           "background": "secondaryHeaderBackground",
           "fontColor": "headerBackground",
           "fontSize": 11,
           "fontWeight": "bold",
           "verticalAlignment": "middle"
         },
-        { "ranges": ["B4", "D4", "F4", "B5"], "background": "#DCFCE7" },
+        { "ranges": ["B4", "D4", "F4", "B5", "D5"], "background": "#DCFCE7" },
         {
           "ranges": ["A7:F7"],
           "background": "headerBackground",

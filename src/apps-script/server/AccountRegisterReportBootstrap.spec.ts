@@ -158,7 +158,7 @@ describe("Account Register report bootstrap", () => {
             columns: [
               { id: "date", header: "Date", widthPixels: 100, numberFormat: "m/d/yyyy" },
               { id: "description", header: "Description", widthPixels: 300 },
-              { id: "description-spacer", widthPixels: 80 },
+              { id: "description-spacer", widthPixels: 110 },
               { id: "category", header: "Category", widthPixels: 150 },
               {
                 id: "amount",
@@ -201,6 +201,13 @@ describe("Account Register report bootstrap", () => {
 
     expect(operations).toContainEqual(["setValue", "A4", ["Time range"]]);
     expect(operations).toContainEqual(["setValue", "A5", ["Account"]]);
+    expect(operations).toContainEqual(["setColumnWidth", "3", [110]]);
+    expect(operations).toContainEqual(["setValue", "C5", ["Date order"]]);
+    expect(operations).toContainEqual(["setValue", "D5", ["Newest first"]]);
+    expect(operations).toContainEqual(["setVerticalAlignment", "D5", ["middle"]]);
+    expect(
+      operations.some(([method, address]) => method === "setDataValidation" && address === "D5"),
+    ).toBe(true);
     expect(operations).toContainEqual(["merge", "A6:F6", []]);
     expect(
       operations.some(([method, address]) => method === "setValues" && address === "A2:B12"),
@@ -218,6 +225,7 @@ describe("Account Register report bootstrap", () => {
         "All dates",
       ],
     });
+    expect(validations).toContainEqual({ values: ["Newest first", "Oldest first"] });
     expect(validations).toContainEqual({ range: "S2:S" });
     expect(
       operations.some(([method, address]) => method === "setFormula" && address === "A8"),

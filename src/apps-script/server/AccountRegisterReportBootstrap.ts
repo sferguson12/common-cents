@@ -98,6 +98,7 @@ function installAccountRegisterReport_(definition: WorkbookDefinition, plan: Wor
   sheet.getRange("C4").setValue("From");
   sheet.getRange("E4").setValue("To");
   sheet.getRange("A5").setValue("Account");
+  sheet.getRange("C5").setValue("Date order");
   sheet
     .getRange("B5")
     .setDataValidation(
@@ -107,8 +108,18 @@ function installAccountRegisterReport_(definition: WorkbookDefinition, plan: Wor
         .build(),
     )
     .setNumberFormat("@");
+  sheet
+    .getRange("D5")
+    .setValue("Newest first")
+    .setDataValidation(
+      SpreadsheetApp.newDataValidation()
+        .requireValueInList(["Newest first", "Oldest first"])
+        .setAllowInvalid(false)
+        .build(),
+    );
   sheet.getRange("B4:B5").setVerticalAlignment("middle");
   sheet.getRange("D4").setVerticalAlignment("middle");
+  sheet.getRange("D5").setVerticalAlignment("middle");
   sheet.getRange("F4").setVerticalAlignment("middle");
   for (const cell of ["D4", "F4"]) {
     sheet
@@ -206,5 +217,5 @@ function accountRegisterFormula_(
   amounts: string,
   accountIds: string,
 ): string {
-  return `=LET(state,'Calc:Account Register'!$B$10,from,'Calc:Account Register'!$B$4,to,'Calc:Account Register'!$B$5,selectedId,'Calc:Account Register'!$B$6,selectedClass,'Calc:Account Register'!$B$7,startDate,'Calc:Account Register'!$B$8,startBalance,'Calc:Account Register'!$B$9,allDates,'Account Register'!$B$4="All dates",IF(state<>"ready","",LET(dates,${dates},description,${descriptions},category,${categories},amount,${amounts},accountId,${accountIds},visibleCategory,ARRAYFORMULA(IF(category="","",category)),source,HSTACK(dates,description,visibleCategory,amount,ARRAYFORMULA(ROW(dates))),mask,MAP(dates,accountId,LAMBDA(date,id,N(AND(date<>"",id=selectedId,IF(allDates,date>startDate,AND(date>=from,date<=to)))))),matches,SUM(mask),IF(matches=0,"",LET(ordered,SORT(FILTER(source,mask),1,TRUE,5,TRUE),deltas,IF(selectedClass="Asset",CHOOSECOLS(ordered,4),-CHOOSECOLS(ordered,4)),balances,SCAN(startBalance,deltas,LAMBDA(balance,change,balance+change)),HSTACK(CHOOSECOLS(ordered,1,2),ARRAYFORMULA(IF(CHOOSECOLS(ordered,1)<>"","","")),CHOOSECOLS(ordered,3,4),balances))))))`;
+  return `=LET(state,'Calc:Account Register'!$B$10,from,'Calc:Account Register'!$B$4,to,'Calc:Account Register'!$B$5,selectedId,'Calc:Account Register'!$B$6,selectedClass,'Calc:Account Register'!$B$7,startDate,'Calc:Account Register'!$B$8,startBalance,'Calc:Account Register'!$B$9,dateOrder,'Account Register'!$D$5,allDates,'Account Register'!$B$4="All dates",IF(state<>"ready","",LET(dates,${dates},description,${descriptions},category,${categories},amount,${amounts},accountId,${accountIds},visibleCategory,ARRAYFORMULA(IF(category="","",category)),source,HSTACK(dates,description,visibleCategory,amount,ARRAYFORMULA(ROW(dates))),mask,MAP(dates,accountId,LAMBDA(date,id,N(AND(date<>"",id=selectedId,IF(allDates,date>startDate,AND(date>=from,date<=to)))))),matches,SUM(mask),IF(matches=0,"",LET(ordered,SORT(FILTER(source,mask),1,TRUE,5,TRUE),deltas,IF(selectedClass="Asset",CHOOSECOLS(ordered,4),-CHOOSECOLS(ordered,4)),balances,SCAN(startBalance,deltas,LAMBDA(balance,change,balance+change)),completed,HSTACK(ordered,balances),displayed,IF(OR(dateOrder="",dateOrder="Newest first"),SORT(completed,1,FALSE,5,TRUE),completed),HSTACK(CHOOSECOLS(displayed,1,2),ARRAYFORMULA(IF(CHOOSECOLS(displayed,1)<>"","","")),CHOOSECOLS(displayed,3,4,6)))))))`;
 }
