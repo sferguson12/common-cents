@@ -68,6 +68,7 @@ function runSpreadsheetBootstrap_(
     installCashFlowForecastReport_(definition, plan);
     installTransactionTrackerReport_(definition, plan);
     installBalanceHistoryTrackerReport_(definition, plan);
+    installAccountRegisterReport_(definition, plan);
     installCategoryTrackerReport_(definition, plan);
 
     activeOperation = "validation installation";

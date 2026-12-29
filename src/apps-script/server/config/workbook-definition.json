@@ -39,6 +39,7 @@
     "transaction-tracker",
     "balance-history",
     "balance-history-tracker",
+    "account-register",
     "category-tracker",
     "reconciliation-history",
     "accounts",
@@ -68,6 +69,7 @@
     "cash-flow-forecast",
     "transaction-tracker",
     "balance-history-tracker",
+    "account-register",
     "category-tracker"
   ]
 }
