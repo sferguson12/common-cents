@@ -1,0 +1,154 @@
+{
+  "$schema": "../../schema/report-definition.schema.json",
+  "report": {
+    "id": "net-worth-tracker",
+    "name": "Net Worth Tracker",
+    "tabColorGroup": "report",
+    "rows": 30,
+    "columns": [
+      { "id": "label", "widthPixels": 260, "horizontalAlignment": "left" },
+      { "id": "period1", "widthPixels": 120 },
+      { "id": "period2", "widthPixels": 120 },
+      { "id": "period3", "widthPixels": 120 },
+      { "id": "period4", "widthPixels": 120 },
+      { "id": "period5", "widthPixels": 120 },
+      { "id": "period6", "widthPixels": 120 },
+      { "id": "period7", "widthPixels": 120 },
+      { "id": "period8", "widthPixels": 120 },
+      { "id": "period9", "widthPixels": 120 },
+      { "id": "period10", "widthPixels": 120 },
+      { "id": "period11", "widthPixels": 120 },
+      { "id": "period12", "widthPixels": 120 },
+      { "id": "rowType", "widthPixels": 1 }
+    ],
+    "internalSheets": [
+      {
+        "id": "calc-net-worth-tracker",
+        "name": "Calc:Net Worth Tracker",
+        "tabColorGroup": "internal",
+        "rows": 30,
+        "columns": [
+          { "id": "accountId", "widthPixels": 150 },
+          { "id": "accountName", "widthPixels": 220 },
+          { "id": "class", "widthPixels": 100 },
+          { "id": "group", "widthPixels": 150 },
+          { "id": "balance1", "widthPixels": 100 },
+          { "id": "balance2", "widthPixels": 100 },
+          { "id": "balance3", "widthPixels": 100 },
+          { "id": "balance4", "widthPixels": 100 },
+          { "id": "balance5", "widthPixels": 100 },
+          { "id": "balance6", "widthPixels": 100 },
+          { "id": "balance7", "widthPixels": 100 },
+          { "id": "balance8", "widthPixels": 100 },
+          { "id": "balance9", "widthPixels": 100 },
+          { "id": "balance10", "widthPixels": 100 },
+          { "id": "balance11", "widthPixels": 100 },
+          { "id": "balance12", "widthPixels": 100 }
+        ],
+        "presentation": {
+          "frozenHeaderRows": 0,
+          "frozenColumns": 0,
+          "hiddenGridlines": true,
+          "rangeStyles": [
+            {
+              "ranges": ["A1:P1"],
+              "background": "headerBackground",
+              "fontColor": "headerTextColor",
+              "fontSize": 11,
+              "fontWeight": "bold",
+              "verticalAlignment": "middle",
+              "wrap": true
+            }
+          ]
+        },
+        "headerRow": 1
+      }
+    ],
+    "headerRow": 25,
+    "dataRows": { "start": 28 },
+    "hiddenColumns": ["rowType"],
+    "presentation": {
+      "frozenHeaderRows": 5,
+      "frozenColumns": 0,
+      "hiddenGridlines": true,
+      "rowHeights": [
+        { "rows": [1], "heightPixels": 24 },
+        { "rows": [2], "heightPixels": 42 },
+        { "rows": [3, 5, 8, 24], "heightPixels": 10 },
+        { "rows": [4, 25], "heightPixels": 30 },
+        { "rows": [6], "heightPixels": 24 },
+        { "rows": [7], "heightPixels": 32 },
+        {
+          "rows": [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23],
+          "heightPixels": 22
+        }
+      ],
+      "rangeStyles": [
+        {
+          "ranges": ["A1:N2"],
+          "background": "accentBackground",
+          "fontColor": "headerTextColor",
+          "fontSize": 11,
+          "fontWeight": "bold",
+          "verticalAlignment": "middle",
+          "bottomBorder": "accentBorderColor"
+        },
+        { "ranges": ["A1"], "fontSize": 10, "fontWeight": "bold" },
+        { "ranges": ["A2"], "fontSize": 24, "fontWeight": "bold" },
+        {
+          "ranges": ["A4", "C4"],
+          "background": "secondaryHeaderBackground",
+          "fontColor": "headerBackground",
+          "fontSize": 11,
+          "fontWeight": "bold",
+          "verticalAlignment": "middle"
+        },
+        {
+          "ranges": ["H4:M4"],
+          "background": "secondaryAccentBackground",
+          "fontColor": "headerTextColor",
+          "fontSize": 10,
+          "fontWeight": "bold",
+          "horizontalAlignment": "right",
+          "verticalAlignment": "middle"
+        },
+        {
+          "ranges": ["B4", "D4"],
+          "background": "#DCFCE7",
+          "verticalAlignment": "middle"
+        },
+        {
+          "ranges": ["A6:M7"],
+          "background": "secondaryAccentBackground",
+          "fontColor": "headerTextColor",
+          "fontWeight": "bold",
+          "verticalAlignment": "middle",
+          "bottomBorder": "accentBorderColor"
+        },
+        { "ranges": ["A6"], "fontSize": 12 },
+        { "ranges": ["H6"], "fontSize": 18, "horizontalAlignment": "right" },
+        {
+          "ranges": ["A25:M25"],
+          "background": "headerBackground",
+          "fontColor": "headerTextColor",
+          "fontSize": 11,
+          "fontWeight": "bold",
+          "verticalAlignment": "middle",
+          "bottomBorder": "accentBorderColor"
+        },
+        {
+          "ranges": ["A26:M27"],
+          "background": "secondaryHeaderBackground",
+          "fontWeight": "bold"
+        },
+        {
+          "ranges": ["B26:M26", "B28:M"],
+          "horizontalAlignment": "right",
+          "numberFormat": "$#,##0;-$#,##0"
+        },
+        { "ranges": ["B25:M25"], "horizontalAlignment": "right", "numberFormat": "m/d/yyyy" },
+        { "ranges": ["B27:M27"], "horizontalAlignment": "right", "numberFormat": "0.0%;-0.0%" }
+      ]
+    }
+  }
+}
