@@ -202,6 +202,9 @@ describe("Account Register report bootstrap", () => {
     expect(operations).toContainEqual(["setValue", "A4", ["Time range"]]);
     expect(operations).toContainEqual(["setValue", "A5", ["Account"]]);
     expect(operations).toContainEqual(["merge", "A6:F6", []]);
+    expect(
+      operations.some(([method, address]) => method === "setValues" && address === "A2:B12"),
+    ).toBe(true);
     expect(validations).toContainEqual({
       values: [
         "Last 12 months",
@@ -221,6 +224,9 @@ describe("Account Register report bootstrap", () => {
     ).toBe(true);
     expect(
       operations.some(([method, address]) => method === "setFormula" && address === "A6"),
+    ).toBe(true);
+    expect(
+      operations.some(([method, address]) => method === "setFormula" && address === "B12"),
     ).toBe(true);
     expect(operations.some(([method]) => method === "setConditionalFormatRules")).toBe(true);
   });

@@ -46,7 +46,7 @@
         "id": "calc-account-register",
         "name": "Calc:Account Register",
         "tabColorGroup": "internal",
-        "rows": 11,
+        "rows": 12,
         "columns": [
           { "id": "calculation", "widthPixels": 160, "header": "Calculation" },
           { "id": "value", "widthPixels": 300, "header": "Value" }

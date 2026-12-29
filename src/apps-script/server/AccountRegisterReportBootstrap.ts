@@ -27,7 +27,7 @@ function installAccountRegisterReport_(definition: WorkbookDefinition, plan: Wor
         hiddenColumns: helper.hiddenColumns,
       },
     );
-    calc.getRange("A2:B11").setValues([
+    calc.getRange("A2:B12").setValues([
       ["Criteria state", ""],
       ["Today", ""],
       ["Effective From", ""],
@@ -38,6 +38,7 @@ function installAccountRegisterReport_(definition: WorkbookDefinition, plan: Wor
       ["Starting Balance", ""],
       ["Calculation state", ""],
       ["Status", ""],
+      ["Oldest matching transaction date", ""],
     ]);
     accountRegisterHelperFormulas_().forEach((formula, index) =>
       calc.getRange(`B${index + 2}`).setFormula(formula),
@@ -161,6 +162,8 @@ function accountRegisterHelperFormulas_(): string[] {
   const report = "'Account Register'!";
   const accountIds = 'COLUMN_REF("accounts","accountId")';
   const accountClasses = 'COLUMN_REF("accounts","class")';
+  const transactionDates = 'COLUMN_REF("transactions","date")';
+  const transactionAccountIds = 'COLUMN_REF("transactions","accountId")';
   const dates = 'COLUMN_REF("balance-history","date")';
   const times = 'COLUMN_REF("balance-history","time")';
   const balances = 'COLUMN_REF("balance-history","balance")';
@@ -170,18 +173,29 @@ function accountRegisterHelperFormulas_(): string[] {
     const values = `COLUMN_REF("accounts","${column}")`;
     return `IF($B$6="","",LET(accountRow,MATCH($B$6,${accountIds},0),openingValues,${values},IF(ISBLANK(INDEX(openingValues,accountRow)),"",INDEX(openingValues,accountRow))))`;
   };
-  const priorBalance = (column: number) =>
-    `IF(${report}$B$4="All dates",${openingValue(column === 1 ? "openingBalanceDate" : "openingBalance")},LET(balanceDates,${dates},balanceTimes,${times},balanceAmounts,${balances},balanceAccountIds,${balanceAccountIds},sourceRows,HSTACK(balanceDates,balanceTimes,balanceAmounts,${rows}),mask,MAP(balanceDates,balanceAccountIds,LAMBDA(date,id,N(AND(date<>"",id=$B$6,date<$B$4)))),matches,SUM(mask),IF(matches=0,"",INDEX(SORT(FILTER(sourceRows,mask),1,FALSE,2,FALSE,4,TRUE),1,${column}))))`;
+  const openingBeforeTransaction = (column: string) => {
+    const openingDate = openingValue("openingBalanceDate");
+    const value = openingValue(column);
+    return `LET(openingDate,${openingDate},openingValue,${value},IF(OR(openingDate="",openingDate>=$B$12,openingValue=""),"",openingValue))`;
+  };
+  const startingBalance = (column: number) => {
+    const openingField = column === 1 ? "openingBalanceDate" : "openingBalance";
+    return `IF($B$2<>"ready","",IF($B$6="","",IF(${report}$B$4="All dates",${openingValue(openingField)},IF($B$12="","",LET(balanceDates,${dates},balanceTimes,${times},balanceAmounts,${balances},balanceAccountIds,${balanceAccountIds},sourceRows,HSTACK(balanceDates,balanceTimes,balanceAmounts,${rows}),mask,MAP(balanceDates,balanceAccountIds,LAMBDA(date,id,N(AND(date<>"",id=$B$6,date<$B$12)))),matches,SUM(mask),IF(matches=0,${openingBeforeTransaction(openingField)},INDEX(SORT(FILTER(sourceRows,mask),1,FALSE,2,FALSE,4,TRUE),1,${column})))))))`;
+  };
+  const boundedOldestTransaction = `LET(transactionDates,${transactionDates},transactionIds,${transactionAccountIds},mask,MAP(transactionDates,transactionIds,LAMBDA(date,id,N(AND(date<>"",id=$B$6,date>=$B$4,date<=$B$5)))),matches,SUM(mask),IF(matches=0,"",MIN(FILTER(transactionDates,mask))))`;
+  const allDatesOldestTransaction = `LET(openingDate,${openingValue("openingBalanceDate")},transactionDates,${transactionDates},transactionIds,${transactionAccountIds},mask,MAP(transactionDates,transactionIds,LAMBDA(date,id,N(AND(date<>"",id=$B$6,openingDate<>"",date>openingDate)))),matches,SUM(mask),IF(OR(openingDate="",matches=0),"",MIN(FILTER(transactionDates,mask))))`;
+  const allDatesActivityState = `LET(activityDates,${transactionDates},activityIds,${transactionAccountIds},activityCount,SUM(MAP(activityDates,activityIds,LAMBDA(date,id,N(AND(date<>"",id=$B$6))))),IF(ISERROR(activityCount),"calculation-error",IF(activityCount=0,"no-matching-transactions",IF(OR($B$8="",$B$9=""),"missing-opening-balance",IF($B$12="","no-matching-transactions",IF($B$7="","missing-account-class","ready"))))))`;
   return [
     `=IF(${report}$B$4="","missing-time-range",IF(AND(${report}$B$4="Custom",OR(${report}$D$4="",${report}$F$4="")),"missing-custom-dates",IF(AND(${report}$B$4="Custom",${report}$D$4>${report}$F$4),"reversed-custom-dates",IF(${report}$B$5="","missing-account","ready"))))`,
     "=TODAY()",
     ...reportDateBoundaryFormulas_("Account Register", "$B$2", "$B$3", "$B$4", "$D$4", "$F$4"),
     `=IF($B$2<>"ready","",XLOOKUP(${report}$B$5,COLUMN_REF("accounts","sortedAccount"),COLUMN_REF("accounts","sortedAccountId"),"",0))`,
     `=IF($B$6="","",XLOOKUP($B$6,${accountIds},${accountClasses},"",0))`,
-    `=IF($B$2<>"ready","",${priorBalance(1)})`,
-    `=IF($B$2<>"ready","",${priorBalance(3)})`,
-    `=IF($B$2<>"ready",$B$2,IF(OR(ISERROR($B$6),ISERROR($B$7),ISERROR($B$8),ISERROR($B$9)),"calculation-error",IF($B$6="","missing-account",IF(OR($B$8="",$B$9=""),IF(${report}$B$4="All dates","missing-opening-balance","missing-prior-balance"),IF($B$7="","missing-account-class","ready")))))`,
-    `=IF($B$10="calculation-error","Results unavailable. Check the results table and Calc:Account Register.",IF($B$10="missing-time-range","Select a time range.",IF($B$10="missing-custom-dates","Enter both custom dates.",IF($B$10="reversed-custom-dates","From must be on or before To.",IF($B$10="missing-account","Select an account.",IF($B$10="missing-opening-balance","Error: Account opening balance or date is missing.",IF($B$10="missing-prior-balance","Error: No balance recorded before "&TEXT($B$4,"m/d/yyyy")&".",IF($B$10="missing-account-class","Account class unavailable.",IF(ISERROR(${report}$A$8),"Results unavailable. Check the results table and Calc:Account Register.",IF(COUNT(${report}$A$8:$A)=0,"No matching transactions.",IF(${report}$B$4="All dates","Account opening balance as of "&TEXT($B$8,"m/d/yyyy")&".","Starting balance from "&TEXT($B$8,"m/d/yyyy")&".")))))))))))`,
+    `=${startingBalance(1)}`,
+    `=${startingBalance(3)}`,
+    `=IF($B$2<>"ready",$B$2,IF(OR(ISERROR($B$6),ISERROR($B$7),ISERROR($B$8),ISERROR($B$9),ISERROR($B$12)),"calculation-error",IF($B$6="","missing-account",IF(${report}$B$4="All dates",${allDatesActivityState},IF($B$12="","no-matching-transactions",IF(OR($B$8="",$B$9=""),"missing-prior-balance",IF($B$7="","missing-account-class","ready")))))))`,
+    `=IF($B$10="calculation-error","Results unavailable. Check the results table and Calc:Account Register.",IF($B$10="missing-time-range","Select a time range.",IF($B$10="missing-custom-dates","Enter both custom dates.",IF($B$10="reversed-custom-dates","From must be on or before To.",IF($B$10="missing-account","Select an account.",IF($B$10="no-matching-transactions","No matching transactions.",IF($B$10="missing-opening-balance","Error: Account opening balance or date is missing.",IF($B$10="missing-prior-balance","Error: No balance recorded before "&TEXT($B$12,"m/d/yyyy")&".",IF($B$10="missing-account-class","Account class unavailable.",IF(ISERROR(${report}$A$8),"Results unavailable. Check the results table and Calc:Account Register.",IF(${report}$B$4="All dates","Account opening balance as of "&TEXT($B$8,"m/d/yyyy")&".","Starting balance from "&TEXT($B$8,"m/d/yyyy")&".")))))))))))`,
+    `=IF($B$2<>"ready","",IF($B$6="","",IF(${report}$B$4="All dates",${allDatesOldestTransaction},${boundedOldestTransaction})))`,
   ];
 }
 
