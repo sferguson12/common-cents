@@ -13,7 +13,6 @@ Holdings for investment accounts
 - Incorporate target allocation and rebalance figures
 
 Reports:
-Net worth over time
 Retirement planner
 
 Small:
