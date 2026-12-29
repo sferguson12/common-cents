@@ -35,6 +35,7 @@ describe("workbook definition reports", () => {
     const definition = {
       formatVersion: 1,
       revision: "report-1",
+      logoPath: "assets/images/common-cents-logo-small.png",
       presentation: {
         fontFamily: "Overpass",
         fontSize: 10,

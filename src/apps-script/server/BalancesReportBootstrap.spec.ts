@@ -36,7 +36,7 @@ describe("Balances report bootstrap formulas", () => {
         newConditionalFormatRule: () => conditionalRuleBuilder,
       },
     },
-    ["bootstrap/Presentation.ts", "BalancesReportBootstrap.ts"],
+    ["bootstrap/Presentation.ts", "ReportLogo.ts", "BalancesReportBootstrap.ts"],
   );
 
   it("styles the report and calculation sheet for inspection", () => {
@@ -209,6 +209,7 @@ describe("Balances report bootstrap formulas", () => {
           headerTextColor: string;
           rowColors: string[];
         };
+        logoPath: string;
         reports: Array<{
           id: string;
           rows: number;
@@ -258,6 +259,7 @@ describe("Balances report bootstrap formulas", () => {
           headerTextColor: "#FDFDFD",
           rowColors: ["#FFFFFF", "#F1F5F9"],
         },
+        logoPath: "assets/images/common-cents-logo-small.png",
         reports: [
           {
             id: "balances",
@@ -493,6 +495,7 @@ describe("Balances report bootstrap formulas", () => {
           frozenHeaderRows: 0,
           frozenColumns: 0,
         },
+        logoPath: "assets/images/common-cents-logo-small.png",
         reports: [
           {
             id: "balances",

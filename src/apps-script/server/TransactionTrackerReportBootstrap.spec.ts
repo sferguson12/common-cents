@@ -236,6 +236,7 @@ describe("Transaction Tracker report bootstrap", () => {
       [
         "ReportDateRangeFormulas.ts",
         "bootstrap/Presentation.ts",
+        "ReportLogo.ts",
         "TransactionTrackerReportBootstrap.ts",
       ],
     );
@@ -250,6 +251,7 @@ describe("Transaction Tracker report bootstrap", () => {
     ) => void;
     install(
       {
+        logoPath: "assets/images/common-cents-logo-small.png",
         reports: [
           {
             id: "transaction-tracker",
@@ -571,6 +573,7 @@ describe("Transaction Tracker report bootstrap", () => {
     helperWrites.length = 0;
     install(
       {
+        logoPath: "assets/images/common-cents-logo-small.png",
         reports: [
           {
             id: "transaction-tracker",
@@ -621,6 +624,7 @@ describe("Transaction Tracker report bootstrap", () => {
     helperWrites.length = 0;
     install(
       {
+        logoPath: "assets/images/common-cents-logo-small.png",
         reports: [
           {
             id: "transaction-tracker",

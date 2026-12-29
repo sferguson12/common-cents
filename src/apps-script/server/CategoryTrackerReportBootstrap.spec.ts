@@ -88,6 +88,7 @@ describe("Category Tracker report bootstrap", () => {
       [
         "bootstrap/Presentation.ts",
         "ReportDateRangeFormulas.ts",
+        "ReportLogo.ts",
         "CategoryTrackerReportBootstrap.ts",
       ],
     );
@@ -110,6 +111,7 @@ describe("Category Tracker report bootstrap", () => {
           rowColors: ["#FFFFFF", "#F1F5F9"],
           tabColors: { activity: "#2563EB" },
         },
+        logoPath: "assets/images/common-cents-logo-small.png",
         reports: [
           {
             id: "category-tracker",
