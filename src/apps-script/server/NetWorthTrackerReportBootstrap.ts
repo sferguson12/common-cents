@@ -61,7 +61,7 @@ function installNetWorthTrackerReport_(definition: WorkbookDefinition, plan: Wor
     "common-cents-logo-small.png",
   );
   sheet
-    .insertImage(logo, 13, 1, 102, 9)
+    .insertImage(logo, 13, 1, 66, 9)
     .setWidth(48)
     .setHeight(48)
     .setAltTextTitle("Common Cents logo")

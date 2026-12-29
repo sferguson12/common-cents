@@ -6,6 +6,7 @@ describe("Net Worth Tracker report bootstrap", () => {
     const operations: Array<[string, unknown[], ...unknown[]]> = [];
     const chartOperations: Array<[string, ...unknown[]]> = [];
     const validations: string[][] = [];
+    const imageInsertions: Array<number[]> = [];
     const banding = {
       setHeaderRowColor: () => banding,
       setFirstRowColor: () => banding,
@@ -67,13 +68,22 @@ describe("Net Worth Tracker report bootstrap", () => {
         operations.push(["setConditionalFormatRules", [], rules]),
       insertChart: () => operations.push(["insertChart", []]),
       newChart: () => chartBuilder,
-      insertImage: () => ({
-        setWidth: () => ({
-          setHeight: () => ({
-            setAltTextTitle: () => ({ setAltTextDescription: () => undefined }),
+      insertImage: (
+        _blob: unknown,
+        column: number,
+        row: number,
+        offsetX: number,
+        offsetY: number,
+      ) => {
+        imageInsertions.push([column, row, offsetX, offsetY]);
+        return {
+          setWidth: () => ({
+            setHeight: () => ({
+              setAltTextTitle: () => ({ setAltTextDescription: () => undefined }),
+            }),
           }),
-        }),
-      }),
+        };
+      },
     };
     const validationBuilder = {
       requireValueInList: (values: string[]) => {
@@ -180,6 +190,7 @@ describe("Net Worth Tracker report bootstrap", () => {
     expect(operations).toContainEqual(["setFormula", ["B26"], expect.any(String)]);
     expect(operations).toContainEqual(["setFormula", ["B27"], expect.any(String)]);
     expect(operations).toContainEqual(["setFormula", ["J2"], expect.any(String)]);
+    expect(imageInsertions).toEqual([[13, 1, 66, 9]]);
     expect(operations).toContainEqual(["setNumberFormat", ["D2:D13"], "m/d/yyyy"]);
     expect(operations).toContainEqual(["setNumberFormat", ["J2:J13"], "m/d/yy"]);
     expect(chartOperations.filter(([operation]) => operation === "addRange")).toHaveLength(1);
