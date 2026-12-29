@@ -13,7 +13,6 @@ Holdings for investment accounts
 - Incorporate target allocation and rebalance figures
 
 Reports:
-Simple account register with running balance
 Net worth over time
 Retirement planner
 

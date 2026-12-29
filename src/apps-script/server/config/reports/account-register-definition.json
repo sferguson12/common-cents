@@ -1,0 +1,119 @@
+{
+  "$schema": "../../schema/report-definition.schema.json",
+  "report": {
+    "id": "account-register",
+    "name": "Account Register",
+    "tabColorGroup": "report",
+    "rows": 5007,
+    "columns": [
+      {
+        "id": "date",
+        "header": "Date",
+        "widthPixels": 100,
+        "horizontalAlignment": "left",
+        "numberFormat": "m/d/yyyy"
+      },
+      {
+        "id": "description",
+        "header": "Description",
+        "widthPixels": 300,
+        "horizontalAlignment": "left"
+      },
+      { "id": "descriptionSpacer", "widthPixels": 110 },
+      {
+        "id": "category",
+        "header": "Category",
+        "widthPixels": 150,
+        "horizontalAlignment": "left"
+      },
+      {
+        "id": "amount",
+        "header": "Amount",
+        "widthPixels": 110,
+        "horizontalAlignment": "right",
+        "numberFormat": "$#,##0.00;-$#,##0.00"
+      },
+      {
+        "id": "accountBalance",
+        "header": "Account Balance",
+        "widthPixels": 160,
+        "horizontalAlignment": "right",
+        "numberFormat": "$#,##0.00;-$#,##0.00"
+      }
+    ],
+    "internalSheets": [
+      {
+        "id": "calc-account-register",
+        "name": "Calc:Account Register",
+        "tabColorGroup": "internal",
+        "rows": 12,
+        "columns": [
+          { "id": "calculation", "widthPixels": 160, "header": "Calculation" },
+          { "id": "value", "widthPixels": 300, "header": "Value" }
+        ],
+        "presentation": {
+          "frozenHeaderRows": 0,
+          "frozenColumns": 0,
+          "hiddenGridlines": true,
+          "rangeStyles": [
+            {
+              "ranges": ["A1:B1"],
+              "background": "headerBackground",
+              "fontColor": "headerTextColor",
+              "fontSize": 11,
+              "fontWeight": "bold",
+              "verticalAlignment": "middle",
+              "wrap": true
+            }
+          ]
+        },
+        "headerRow": 1
+      }
+    ],
+    "headerRow": 7,
+    "dataRows": { "start": 8 },
+    "presentation": {
+      "frozenHeaderRows": 7,
+      "frozenColumns": 0,
+      "hiddenGridlines": true,
+      "rangeStyles": [
+        {
+          "ranges": ["A1:F2"],
+          "background": "accentBackground",
+          "fontColor": "headerTextColor",
+          "fontSize": 11,
+          "fontWeight": "bold",
+          "verticalAlignment": "middle",
+          "bottomBorder": "accentBorderColor"
+        },
+        { "ranges": ["A1"], "fontSize": 10, "fontWeight": "bold" },
+        { "ranges": ["A2"], "fontSize": 24, "fontWeight": "bold" },
+        {
+          "ranges": ["A4", "C4", "E4", "A5", "C5"],
+          "background": "secondaryHeaderBackground",
+          "fontColor": "headerBackground",
+          "fontSize": 11,
+          "fontWeight": "bold",
+          "verticalAlignment": "middle"
+        },
+        { "ranges": ["B4", "D4", "F4", "B5", "D5"], "background": "#DCFCE7" },
+        {
+          "ranges": ["A7:F7"],
+          "background": "headerBackground",
+          "fontColor": "headerTextColor",
+          "fontSize": 11,
+          "fontWeight": "bold",
+          "verticalAlignment": "middle",
+          "bottomBorder": "accentBorderColor"
+        }
+      ],
+      "rowHeights": [
+        { "rows": [1], "heightPixels": 24 },
+        { "rows": [2], "heightPixels": 42 },
+        { "rows": [3], "heightPixels": 10 },
+        { "rows": [4, 5, 6, 7], "heightPixels": 30 }
+      ],
+      "banding": { "range": "A7:F", "header": true }
+    }
+  }
+}
