@@ -16,7 +16,6 @@ const tabSchemaPath = resolve(schemaDirectory, "tab-definition.schema.json");
 const reportSchemaPath = resolve(schemaDirectory, "report-definition.schema.json");
 const definitionSchemaPath = resolve(schemaDirectory, "workbook-definition.schema.json");
 const outputPath = resolve(projectRoot, "dist/apps-script/server/WorkbookDefinition.js");
-const balancesLogoPath = resolve(projectRoot, "assets/images/common-cents-logo-small.png");
 const defaultDefinitionSchema = JSON.parse(readFileSync(definitionSchemaPath, "utf8"));
 
 function validateValue(value, schema, label, ajv = new Ajv({ allErrors: true, strict: true })) {
@@ -90,6 +89,7 @@ export async function buildWorkbookDefinition() {
   const assembled = {
     formatVersion: manifest.formatVersion,
     revision: manifest.revision,
+    logoPath: manifest.logoPath,
     presentation: manifest.presentation,
     tabOrder: manifest.tabOrder,
     tabs: [],
@@ -168,7 +168,8 @@ export async function buildWorkbookDefinition() {
 
   assembled.settings = seedManifestApplicationName(assembled.settings, manifest.applicationName);
   const source = `${JSON.stringify(assembled, null, 2)}\n`;
-  const logoBase64 = (await readFile(balancesLogoPath)).toString("base64");
+  const logoAssetPath = resolve(projectRoot, manifest.logoPath);
+  const logoBase64 = (await readFile(logoAssetPath)).toString("base64");
   const artifact = validateAndEmbedDefinition(source, definitionSchema, logoBase64);
   await mkdir(dirname(outputPath), { recursive: true });
   await writeFile(outputPath, artifact);

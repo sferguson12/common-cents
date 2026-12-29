@@ -88,11 +88,7 @@ function installBalancesReport_(definition: WorkbookDefinition, plan: WorkbookPl
       '=UPPER(XLOOKUP("Application Name",COLUMN_REF("settings","setting"),COLUMN_REF("settings","value"),,0))',
     );
   write("A2", "Account Balances");
-  const logo = Utilities.newBlob(
-    Utilities.base64Decode(LOGO_PNG_BASE64),
-    "image/png",
-    "common-cents-logo-small.png",
-  );
+  const logo = createReportLogoBlob_(definition.logoPath);
   reportSheet
     .insertImage(logo, 9, 1, 72, 9)
     .setWidth(48)

@@ -56,11 +56,7 @@ function installCategoryTrackerReport_(definition: WorkbookDefinition, plan: Wor
       '=UPPER(XLOOKUP("Application Name",ARRAYFORMULA(COLUMN_REF("settings","setting")),ARRAYFORMULA(COLUMN_REF("settings","value")),,0))',
     );
   sheet.getRange("A2").setValue("Category Tracker");
-  const logo = Utilities.newBlob(
-    Utilities.base64Decode(LOGO_PNG_BASE64),
-    "image/png",
-    "common-cents-logo-small.png",
-  );
+  const logo = createReportLogoBlob_(definition.logoPath);
   sheet
     .insertImage(logo, 12, 1, 72, 9)
     .setWidth(48)

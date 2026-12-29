@@ -141,6 +141,7 @@ type WorkbookWarningDefinition = {
 type WorkbookDefinition = {
   formatVersion: number;
   revision: string;
+  logoPath: string;
   presentation: WorkbookPresentation;
   tabOrder: string[];
   tabs: WorkbookTabDefinition[];

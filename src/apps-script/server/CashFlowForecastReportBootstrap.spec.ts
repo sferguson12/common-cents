@@ -4,6 +4,7 @@ import { loadAppsScriptGlobals } from "./shared/testing/testHarness";
 describe("single-sheet Cash Flow Forecast bootstrap", () => {
   const globals = loadAppsScriptGlobals({}, [
     "bootstrap/Presentation.ts",
+    "ReportLogo.ts",
     "CashFlowForecastReportBootstrap.ts",
   ]);
 
@@ -225,7 +226,12 @@ describe("single-sheet Cash Flow Forecast bootstrap", () => {
           },
         },
       },
-      ["bootstrap/Presentation.ts", "bootstrap/Tabs.ts", "CashFlowForecastReportBootstrap.ts"],
+      [
+        "bootstrap/Presentation.ts",
+        "bootstrap/Tabs.ts",
+        "ReportLogo.ts",
+        "CashFlowForecastReportBootstrap.ts",
+      ],
     );
     const install = globals.installCashFlowForecastReport_ as (
       definition: Record<string, unknown>,
@@ -235,6 +241,7 @@ describe("single-sheet Cash Flow Forecast bootstrap", () => {
 
     install(
       {
+        logoPath: "assets/images/common-cents-logo-small.png",
         reports: [
           {
             id: "cash-flow-forecast",
@@ -435,9 +442,10 @@ describe("single-sheet Cash Flow Forecast bootstrap", () => {
   });
 
   it("writes the editable application name and forecast title without a header date", () => {
-    const install = globals.installCashFlowForecastHeader_ as (sheet: {
-      getRange: (address: string) => Record<string, unknown>;
-    }) => void;
+    const install = globals.installCashFlowForecastHeader_ as (
+      sheet: { getRange: (address: string) => Record<string, unknown> },
+      logoPath: string,
+    ) => void;
     const operations: Array<[string, string, unknown[]]> = [];
     const sheet = {
       getRange: (address: string) => {
@@ -499,7 +507,7 @@ describe("single-sheet Cash Flow Forecast bootstrap", () => {
       base64Decode: (encoded: string) => encoded,
       newBlob: (bytes: unknown) => bytes,
     };
-    install(sheet);
+    install(sheet, "assets/images/common-cents-logo-small.png");
 
     expect(operations).toContainEqual([
       "setFormula",

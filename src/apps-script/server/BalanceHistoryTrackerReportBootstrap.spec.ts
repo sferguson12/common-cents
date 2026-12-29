@@ -74,6 +74,7 @@ describe("Balance History Tracker report bootstrap", () => {
       [
         "bootstrap/Presentation.ts",
         "ReportDateRangeFormulas.ts",
+        "ReportLogo.ts",
         "BalanceHistoryTrackerReportBootstrap.ts",
       ],
     );
@@ -84,6 +85,7 @@ describe("Balance History Tracker report bootstrap", () => {
     scriptGlobals.LOGO_PNG_BASE64 = "cG5n";
     install(
       {
+        logoPath: "assets/images/common-cents-logo-small.png",
         reports: [
           {
             id: "balance-history-tracker",
@@ -275,6 +277,7 @@ describe("Balance History Tracker report bootstrap", () => {
       [
         "bootstrap/Presentation.ts",
         "ReportDateRangeFormulas.ts",
+        "ReportLogo.ts",
         "BalanceHistoryTrackerReportBootstrap.ts",
       ],
     );
@@ -285,6 +288,7 @@ describe("Balance History Tracker report bootstrap", () => {
     scriptGlobals.LOGO_PNG_BASE64 = "cG5n";
     install(
       {
+        logoPath: "assets/images/common-cents-logo-small.png",
         reports: [
           {
             id: "balance-history-tracker",

@@ -114,7 +114,12 @@ describe("Net Worth Tracker report bootstrap", () => {
         Charts: { ChartHiddenDimensionStrategy: { SHOW_BOTH: "SHOW_BOTH" } },
         Utilities: { base64Decode: () => new Uint8Array([1]), newBlob: () => ({}) },
       },
-      ["bootstrap/Tabs.ts", "bootstrap/Presentation.ts", "NetWorthTrackerReportBootstrap.ts"],
+      [
+        "bootstrap/Tabs.ts",
+        "bootstrap/Presentation.ts",
+        "ReportLogo.ts",
+        "NetWorthTrackerReportBootstrap.ts",
+      ],
     );
     globals.LOGO_PNG_BASE64 = "cG5n";
     const install = globals.installNetWorthTrackerReport_ as (
@@ -123,6 +128,7 @@ describe("Net Worth Tracker report bootstrap", () => {
     ) => void;
     install(
       {
+        logoPath: "assets/images/common-cents-logo-small.png",
         reports: [
           {
             id: "net-worth-tracker",

@@ -110,11 +110,7 @@ function installTransactionTrackerReport_(
       '=UPPER(XLOOKUP("Application Name",COLUMN_REF("settings","setting"),COLUMN_REF("settings","value"),,0))',
     );
   reportSheet.getRange("A2").setValue("Transaction Tracker");
-  const logo = Utilities.newBlob(
-    Utilities.base64Decode(LOGO_PNG_BASE64),
-    "image/png",
-    "common-cents-logo-small.png",
-  );
+  const logo = createReportLogoBlob_(definition.logoPath);
   reportSheet
     .insertImage(logo, 9, 1, 192, 9)
     .setWidth(48)

@@ -120,6 +120,7 @@ describe("Account Register report bootstrap", () => {
         "shared/TabLayout.ts",
         "bootstrap/Presentation.ts",
         "ReportDateRangeFormulas.ts",
+        "ReportLogo.ts",
         "AccountRegisterReportBootstrap.ts",
       ],
     );
@@ -152,6 +153,7 @@ describe("Account Register report bootstrap", () => {
           rowColors: ["#FFFFFF", "#F1F5F9"],
           transactionColors: { positiveAmountText: "#15803D", negativeAmountText: "#DC2626" },
         },
+        logoPath: "assets/images/common-cents-logo-small.png",
         reports: [
           {
             id: "account-register",

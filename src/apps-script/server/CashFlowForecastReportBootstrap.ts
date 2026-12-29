@@ -63,7 +63,7 @@ function installCashFlowForecastReport_(definition: WorkbookDefinition, plan: Wo
         .build(),
     );
 
-  installCashFlowForecastHeader_(sheet);
+  installCashFlowForecastHeader_(sheet, definition.logoPath);
   sheet.setConditionalFormatRules([
     SpreadsheetApp.newConditionalFormatRule()
       .whenNumberLessThan(0)
@@ -94,7 +94,10 @@ function installCashFlowForecastReport_(definition: WorkbookDefinition, plan: Wo
   );
 }
 
-function installCashFlowForecastHeader_(sheet: GoogleAppsScript.Spreadsheet.Sheet): void {
+function installCashFlowForecastHeader_(
+  sheet: GoogleAppsScript.Spreadsheet.Sheet,
+  logoPath: string,
+): void {
   sheet.getRange("A1:N1").merge();
   sheet.getRange("A2:N2").merge();
   sheet
@@ -103,11 +106,7 @@ function installCashFlowForecastHeader_(sheet: GoogleAppsScript.Spreadsheet.Shee
       '=UPPER(XLOOKUP("Application Name",COLUMN_REF("settings","setting"),COLUMN_REF("settings","value"),,0))',
     );
   sheet.getRange("A2").setValue("Cash Flow Forecast");
-  const logo = Utilities.newBlob(
-    Utilities.base64Decode(LOGO_PNG_BASE64),
-    "image/png",
-    "common-cents-logo-small.png",
-  );
+  const logo = createReportLogoBlob_(logoPath);
   sheet
     .insertImage(logo, 14, 1, 42, 9)
     .setWidth(48)

@@ -3,6 +3,7 @@
   "formatVersion": 1,
   "revision": "initial-47",
   "applicationName": "Common Cents",
+  "logoPath": "assets/images/common-cents-logo-small.png",
   "presentation": {
     "fontFamily": "Overpass",
     "fontSize": 10,

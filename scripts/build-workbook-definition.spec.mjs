@@ -22,10 +22,10 @@ describe("Apps Script workbook definition build", () => {
     ]);
   });
 
-  it("embeds logo bytes so the Apps Script bundle can decode the original PNG", () => {
+  it("embeds the logo bytes separately from the workbook JSON", () => {
     const logoBytes = Buffer.from([137, 80, 78, 71, 0, 1, 2, 255]);
     const artifact = validateAndEmbedDefinition(
-      '{"formatVersion":1}',
+      '{"formatVersion":1,"logoPath":"assets/images/report.png"}',
       { type: "object" },
       logoBytes.toString("base64"),
     );
@@ -33,6 +33,10 @@ describe("Apps Script workbook definition build", () => {
 
     runInNewContext(artifact, appsScriptGlobals);
 
+    expect(appsScriptGlobals.WORKBOOK_DEFINITION_JSON).toContain(
+      '"logoPath":"assets/images/report.png"',
+    );
+    expect(appsScriptGlobals.WORKBOOK_DEFINITION_JSON).not.toContain(logoBytes.toString("base64"));
     expect(Buffer.from(appsScriptGlobals.LOGO_PNG_BASE64, "base64")).toEqual(logoBytes);
   });
 });
