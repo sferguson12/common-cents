@@ -81,6 +81,7 @@ function installNetWorthTrackerReport_(definition: WorkbookDefinition, plan: Wor
         .setAllowInvalid(false)
         .build(),
     );
+  sheet.getRange("A4:D4").setVerticalAlignment("middle");
   sheet.getRange("H4:M4").merge();
   sheet.getRange("H4").setFormula(netWorthTrackerPeriodCountFormula_());
 

@@ -372,6 +372,7 @@ describe("Balance History Tracker report bootstrap", () => {
       },
     );
     expect(alignments).toContain("A1:F2:middle");
+    expect(alignments).toContain("A4:F7:middle");
     expect(alignments).toContain("A12:F12:middle");
     expect(backgrounds).toContain("A1:F2:#166534");
     expect(backgrounds).toContain("A12:F12:#164E63");

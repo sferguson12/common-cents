@@ -113,10 +113,7 @@ function installAccountRegisterReport_(definition: WorkbookDefinition, plan: Wor
         .setAllowInvalid(false)
         .build(),
     );
-  sheet.getRange("B4:B5").setVerticalAlignment("middle");
-  sheet.getRange("D4").setVerticalAlignment("middle");
-  sheet.getRange("D5").setVerticalAlignment("middle");
-  sheet.getRange("F4").setVerticalAlignment("middle");
+  sheet.getRange("A4:F5").setVerticalAlignment("middle");
   for (const cell of ["D4", "F4"]) {
     sheet
       .getRange(cell)

@@ -62,6 +62,7 @@ function installCashFlowForecastReport_(definition: WorkbookDefinition, plan: Wo
         .setAllowInvalid(false)
         .build(),
     );
+  sheet.getRange("A4:C7").setVerticalAlignment("middle");
 
   installCashFlowForecastHeader_(sheet, definition.logoPath);
   sheet.setConditionalFormatRules([

@@ -176,6 +176,7 @@ describe("Category Tracker report bootstrap", () => {
     expect(reportWrites).toContainEqual(["setValue", "I5", ["Group"]]);
     expect(reportWrites).toContainEqual(["setValue", "I6", ["Category"]]);
     expect(reportWrites).toContainEqual(["setValue", "F6", [25]]);
+    expect(reportWrites).toContainEqual(["setVerticalAlignment", "A4:L6", ["middle"]]);
     expect(reportWrites).toContainEqual(["setValue", "E6", ["Count"]]);
     expect(
       reportWrites.some(([method, address]) => method === "setDataValidation" && address === "J5"),

@@ -116,6 +116,7 @@ function installBalanceHistoryTrackerReport_(
         SpreadsheetApp.newDataValidation().requireDate().setAllowInvalid(false).build(),
       )
       .setNumberFormat(dateFormat);
+  sheet.getRange("A4:F7").setVerticalAlignment("middle");
   sheet.getRange("A8:F8").merge();
   sheet.getRange("A9:E9").merge();
   sheet.getRange("A10:E10").merge();
