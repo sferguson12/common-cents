@@ -487,6 +487,7 @@ describe("Transaction Tracker report bootstrap", () => {
     }
     expect(writes).toContainEqual(["setBackground", ["H7:I7"], "#DCFCE7"]);
     expect(operations).toContainEqual(["setFrozenRows", 0]);
+    expect(operations).toContainEqual(["setFrozenRows", 12]);
     expect(operations).toContainEqual(["setFrozenColumns", 0]);
     expect(operations).toContainEqual(["setHiddenGridlines", true]);
     expect(operations).toContainEqual(["insertRowsAfter", 5005, 7]);

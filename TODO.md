@@ -16,7 +16,6 @@ Reports:
 Retirement planner
 
 Small:
-Freeze top of Transaction Tracker?
 Can we put focus into the first input after a form loads?
 Can we store all durable auth tokens in one secret to save cost?
 Alternate light/dark gray rows? Default light gray background?

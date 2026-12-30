@@ -80,6 +80,7 @@ function installTransactionTrackerReport_(
       hiddenColumns: report.hiddenColumns,
     },
   );
+  reportSheet.setFrozenRows(12);
 
   const range = (table: string, field: string) => `COLUMN_REF("${table}","${field}")`;
   const formula = transactionTrackerFormula_(
