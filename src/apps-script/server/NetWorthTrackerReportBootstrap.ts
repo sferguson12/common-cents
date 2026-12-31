@@ -70,7 +70,8 @@ function installNetWorthTrackerReport_(definition: WorkbookDefinition, plan: Wor
     .setDataValidation(
       SpreadsheetApp.newDataValidation().requireDate().setAllowInvalid(false).build(),
     )
-    .setNumberFormat("m/d/yyyy");
+    .setNumberFormat("m/d/yyyy")
+    .setHorizontalAlignment("left");
   sheet.getRange("C4").setValue("Period Unit");
   sheet
     .getRange("D4")
@@ -81,6 +82,7 @@ function installNetWorthTrackerReport_(definition: WorkbookDefinition, plan: Wor
         .setAllowInvalid(false)
         .build(),
     );
+  sheet.getRange("A4:D4").setVerticalAlignment("middle");
   sheet.getRange("H4:M4").merge();
   sheet.getRange("H4").setFormula(netWorthTrackerPeriodCountFormula_());
 

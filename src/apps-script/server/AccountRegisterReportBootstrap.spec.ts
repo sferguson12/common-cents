@@ -206,7 +206,7 @@ describe("Account Register report bootstrap", () => {
     expect(operations).toContainEqual(["setColumnWidth", "3", [110]]);
     expect(operations).toContainEqual(["setValue", "C5", ["Date order"]]);
     expect(operations).toContainEqual(["setValue", "D5", ["Newest first"]]);
-    expect(operations).toContainEqual(["setVerticalAlignment", "D5", ["middle"]]);
+    expect(operations).toContainEqual(["setVerticalAlignment", "A4:F5", ["middle"]]);
     expect(
       operations.some(([method, address]) => method === "setDataValidation" && address === "D5"),
     ).toBe(true);

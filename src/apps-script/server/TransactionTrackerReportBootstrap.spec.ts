@@ -447,6 +447,7 @@ describe("Transaction Tracker report bootstrap", () => {
     ]);
     expect(writes).toContainEqual(["setFormula", ["G10"], expect.stringContaining("SUM(G13:G)")]);
     expect(writes).toContainEqual(["setValue", ["A5"], "Group"]);
+    expect(writes).toContainEqual(["setVerticalAlignment", ["A4:I7"], "middle"]);
     expect(writes).toContainEqual(["setValue", ["A6"], "Description"]);
     expect(writes).toContainEqual(["setValue", ["C6"], "Note"]);
     expect(writes).toContainEqual(["setValue", ["G6"], "Has Note"]);
@@ -486,6 +487,7 @@ describe("Transaction Tracker report bootstrap", () => {
     }
     expect(writes).toContainEqual(["setBackground", ["H7:I7"], "#DCFCE7"]);
     expect(operations).toContainEqual(["setFrozenRows", 0]);
+    expect(operations).toContainEqual(["setFrozenRows", 12]);
     expect(operations).toContainEqual(["setFrozenColumns", 0]);
     expect(operations).toContainEqual(["setHiddenGridlines", true]);
     expect(operations).toContainEqual(["insertRowsAfter", 5005, 7]);

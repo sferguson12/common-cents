@@ -80,6 +80,7 @@ function installTransactionTrackerReport_(
       hiddenColumns: report.hiddenColumns,
     },
   );
+  reportSheet.setFrozenRows(12);
 
   const range = (table: string, field: string) => `COLUMN_REF("${table}","${field}")`;
   const formula = transactionTrackerFormula_(
@@ -178,6 +179,7 @@ function installTransactionTrackerReport_(
         .setAllowInvalid(false)
         .build(),
     );
+  reportSheet.getRange("A4:I7").setVerticalAlignment("middle");
   reportSheet.getRange("D6:F6").merge();
   reportSheet.getRange("B6").setNumberFormat("@");
   reportSheet.getRange("D6:F6").setNumberFormat("@");

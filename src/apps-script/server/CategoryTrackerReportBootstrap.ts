@@ -136,6 +136,7 @@ function installCategoryTrackerReport_(definition: WorkbookDefinition, plan: Wor
   for (const range of ["B4:D4", "F4:H4", "J4:L4", "B5:D5", "F5:H5", "J5:L5", "J6:L6"]) {
     sheet.getRange(range).merge();
   }
+  sheet.getRange("A4:L6").setVerticalAlignment("middle");
   sheet.getRange("A7:L7").merge();
   sheet.getRange("A8:B8").merge().setValue("Period total");
   sheet.getRange("I8:K8").merge().setValue("Selected total");

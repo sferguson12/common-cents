@@ -370,6 +370,7 @@ describe("single-sheet Cash Flow Forecast bootstrap", () => {
     expect(operations).toContainEqual(["setDataValidation", ["B5"], { validation: true }]);
     expect(operations).toContainEqual(["setDataValidation", ["B6"], { validation: true }]);
     expect(operations).toContainEqual(["setDataValidation", ["B7"], { validation: true }]);
+    expect(operations).toContainEqual(["setVerticalAlignment", ["A4:C7"], "middle"]);
     expect(validations).toContainEqual([
       "requireValueInRange",
       expect.objectContaining({ address: ["O2:O"] }),
