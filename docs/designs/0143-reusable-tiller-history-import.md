@@ -21,6 +21,7 @@ The owner's latest direction adds Categories to the three tables in issue #143 a
 - The owner selects four distinct unmanaged tabs. Their names have no special meaning. Check the required headers before writing.
 - Preserve every field with a corresponding meaning in Common Cents, subject to the explicit exceptions below. Use new account and transaction IDs. Use Tiller's Account ID only to connect Accounts, Balance History and Transactions. Set every imported account and transaction source to `Manual`.
 - Preserve positive balances for assets and liabilities. Keep transaction amounts signed and each line independent, including both sides of payments and separate lines that resemble splits.
+- Convert each Tiller Balance History timestamp from GMT/UTC to the time zone configured in the destination Common Cents spreadsheet.
 - Carry over requests to match manual transactions. Leave Statement Date for the owner to complete separately.
 - **Import Tiller's categories automatically.** Keep transaction category text as recorded. After import the owner can revise configuration and set account types, opening dates and balances from old statements, automatic categorization mappings, Paycheck Setup and CSV import configuration. The owner handles reconciliation, later Plaid linking and any source changes.
 - Scope ends with loading the copied data. Ongoing synchronization, service cutover, report comparisons and the owner's criteria for switching are outside the import.
@@ -31,7 +32,7 @@ If Accounts, Balance History and Transactions are already present as copies, use
 
 The script reads the four selected tabs in the destination. Any formula that supplies a required value must resolve there. For example, Tiller's Accounts list can depend on Balance History. The account list must contain the full IDs and account details used for the import. The script reads evaluated values and leaves the copies untouched. [Tiller Accounts](https://help.tiller.com/en/articles/3250970-reviewing-balances-customizing-accounts) · [Reading cell values](<https://developers.google.com/apps-script/reference/spreadsheet/range#getValues()>)
 
-Use the same spreadsheet time zone as the source and configure the script time zone as described in setup. Keep the source data and row order fixed for the duration of an import, including any interruption. A fresh destination contains only the copies and any other unmanaged tabs. An import in progress belongs to the same clean initialization, even after the setup step has created the destination tabs.
+Set the intended reporting time zone in the Common Cents spreadsheet under **File → Settings**. Configure the script as described in setup. The destination spreadsheet's time zone controls balance conversion. Keep the source data and row order fixed for the duration of an import, including any interruption. A fresh destination contains only the copies and any other unmanaged tabs. An import in progress belongs to the same clean initialization, even after the setup step has created the destination tabs.
 
 ## Source selection and preflight
 
@@ -55,7 +56,7 @@ Before setup, stop if a populated activity row has no account key or its key can
 
 Read typed cell values in bulk. Write dates as Sheets calendar dates, amounts as numbers, and identifiers, account and check numbers as text. Retain leading zeros, masking and blanks. Use the displayed text for a number formatted with leading zeros. Preserve descriptive text literally, including a leading `=`, which Sheets would otherwise interpret as a formula. Use Tab Layout to resolve destination fields and write only mapped record columns. [Range values](https://developers.google.com/apps-script/reference/spreadsheet/range) · [Literal text helper](../../src/apps-script/server/shared/SpreadsheetValues.ts) · [Tab Layout](../../src/apps-script/server/shared/TabLayout.ts)
 
-For both history tables, derive Month as the first day of the event month and Week as the Sunday on or before the event date. For balances, also derive Quarter as the first day of the calendar quarter and Year as January 1. For example, December 31, 2026 gives December 1, December 27, October 1 and January 1 of 2026, respectively. Use Date for these fields, independent of Date Added. [Balance calendar fields](../../src/apps-script/server/BalanceHistory.ts) · [Transaction calendar fields](../../src/apps-script/server/shared/ManualTransactionRows.ts)
+For both history tables, derive Month as the first day of the event month and Week as the Sunday on or before the event date. For balances, also derive Quarter as the first day of the calendar quarter and Year as January 1. For example, December 31, 2026 gives December 1, December 27, October 1 and January 1 of 2026, respectively. For Balance History, use the converted local Date. For Transactions, use the original transaction Date. Neither calculation uses Date Added. [Balance calendar fields](../../src/apps-script/server/BalanceHistory.ts) · [Transaction calendar fields](../../src/apps-script/server/shared/ManualTransactionRows.ts)
 
 ### Categories
 
@@ -68,7 +69,7 @@ Import every named category in source order, including hidden and unused categor
 | Type              | Type         | Copy `Income`, `Expense` or `Transfer` directly.                        |
 | Hide From Reports | Visibility   | Map `Hide` to `Hide` and a blank to `Show`.                             |
 
-Tiller documents the `Hide` marker. The proposal assumes a blank means the category is visible. Leave Note blank and retain the Sorted formula for dropdowns. Ignore Tiller's budget columns. Future budgeting will use a separate tab.
+The owner confirmed that a blank Hide From Reports cell means `Show`. Leave Note blank and retain the Sorted formula for dropdowns. Ignore Tiller's budget columns. Future budgeting will use a separate tab.
 
 ### Accounts
 
@@ -90,7 +91,8 @@ Set Source to `Manual` and Date Added to the spreadsheet date when the import st
 
 | Tiller Balance History          | Common Cents Balance History                                                                                         |
 | ------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Date, Time, Date Added          | Preserve the recorded date, time of day and original addition date.                                                  |
+| Date, Time                      | Convert the combined GMT/UTC timestamp to the destination spreadsheet's local Date and Time.                         |
+| Date Added                      | Preserve the original calendar date.                                                                                 |
 | Account, Account #, Institution | Copy the row's historical values, including a blank Account #.                                                       |
 | Account ID                      | Look up the new Account ID using the saved pair.                                                                     |
 | Balance ID                      | Generate a new Balance ID for each reading.                                                                          |
@@ -99,9 +101,15 @@ Set Source to `Manual` and Date Added to the spreadsheet date when the import st
 | Type, Class                     | Copy the recorded Type and Class as historical text, preserving blanks. These values belong only to Balance History. |
 | Account Status                  | Map `ACTIVE` to `Active`. Preserve a blank as blank.                                                                 |
 
-Preserve the stored Date and Time pair, including precision beyond the displayed minute. Tiller describes feed times as UTC. This proposal preserves the source sheet's clock values for comparison, without shifting dates across midnight. Store Time as a fraction of a day and distinguish midnight from an empty cell. [Tiller Balance History](https://help.tiller.com/en/articles/821562-understanding-the-balance-history-sheet) · [Sheets date and time representation](https://developers.google.com/workspace/sheets/api/guides/formats)
+The owner manually synced the accounts shown at about the same time. The recorded times were ahead of local time and appear to be the upstream provider's GMT/UTC sync timestamps. Treat each source Date and Time pair as one UTC instant for this import.
 
-Keep every reading. Order by Date descending, then Time descending, then original source row ascending. Balances uses the first reading for each account. Balance History Tracker selects the latest time and breaks ties by the first row. Net Worth Tracker subtracts liabilities from assets. [Balances](../../src/apps-script/server/BalancesReportBootstrap.ts) · [Balance History Tracker](0089-balance-history-tracker-report.md) · [Net Worth Tracker](0137-net-worth-tracker.md)
+Read the calendar date and clock time from the copied cells before combining them. For numeric Sheets values, use the day number and fraction of a day. For Apps Script Date values, use the copied sheet's time zone to recover the calendar and clock components displayed in the cells. Interpret those components together as UTC. This keeps a time-only cell's underlying date out of the calculation. [Range values](<https://developers.google.com/apps-script/reference/spreadsheet/range#getValues()>) · [Sheets date and time representation](https://developers.google.com/workspace/sheets/api/guides/formats)
+
+Use the destination's `getSpreadsheetTimeZone()` and the existing balance timestamp conversion to format the instant in that zone. Apply the offset for the instant, including daylight saving time. Store the resulting local Date as a whole day and Time as a fraction of a day, retaining milliseconds. If conversion crosses midnight, use the resulting local day for all calendar fields. [Spreadsheet time zone](<https://developers.google.com/apps-script/reference/spreadsheet/spreadsheet#getSpreadsheetTimeZone()>) · [Apps Script date formatting](<https://developers.google.com/apps-script/reference/utilities/utilities#formatDate(Date,String,String)>) · [Balance History writer](../../src/apps-script/server/BalanceHistory.ts)
+
+Reports compare the stored local Date and Time and use Sheets' `TODAY()` for relative periods. They use the spreadsheet's calendar. During the repeated hour when daylight saving time ends, two UTC instants can have the same local Date and Time. Sheets stores no offset in these fields. Keep both readings and use the source row order to break a tie. [Balance History Tracker](0089-balance-history-tracker-report.md) · [Balance History ordering](0047-balance-history-tab.md)
+
+Keep every reading. Order by converted Date descending, then converted Time descending, then original source row ascending. Balances uses the first reading for each account. Balance History Tracker selects the latest time and breaks ties by the first row. Net Worth Tracker subtracts liabilities from assets. [Balances](../../src/apps-script/server/BalancesReportBootstrap.ts) · [Balance History Tracker](0089-balance-history-tracker-report.md) · [Net Worth Tracker](0137-net-worth-tracker.md)
 
 ### Transactions
 
@@ -193,7 +201,6 @@ The bound script reads and writes within the active spreadsheet using the existi
 
 The owner can review the following proposed choices together with the workflow.
 
-- **Preserve source clock values.** This keeps Tiller calendar dates and comparisons intact. Feed times described as UTC can differ from the local time used for later Common Cents readings.
 - **Copy the tabs directly.** The owner chooses the destination in Sheets. The script needs access only to that spreadsheet, and a rebuild uses the data copied from Tiller at that time.
 - **Use fixed destination ranges and saved progress.** This permits an interrupted batch to run again without adding a second row. It relies on one owner session and an unchanged source during the import.
 
@@ -204,8 +211,9 @@ The capacity run will determine the practical batch size and time margin.
 Use synthetic data in a fresh disposable spreadsheet. Exercise the actual initialization and reports, including the following cases.
 
 - Copy all four tabs using Sheets and select the copies by name. Include hidden tabs and a working formula that supplies a required value. Verify that an unresolved required value blocks setup with the source location. Confirm that managed names are excluded, repeated tab choices prevent writes, and the two Accounts tables can have different row orders. Reorder source fields and verify the same mapping. Remove or change several required headers, including case and whitespace variations. Verify the error lists each exact missing name by selected tab before any write. Keep the source copies intact.
-- Import accounts with Type unset. Include hidden accounts, a renamed account, zero balances, positive liabilities, multiple readings on one day and exact ties. Verify that Hide affects only Visibility, hidden accounts retain all their history and `ACTIVE` becomes `Active`. Check ID links, historical text, date boundaries and latest balance selection. Verify that the existing Class formula remains in place.
-- Import a category list with an unused category, a hidden category and a name shared with a starter category. Verify the imported list is the sole source of category rows, the Sorted formula is intact and the script proceeds to transactions without owner input. Check that Category, Group and Type carry over, Hide From Reports maps to Visibility, budget columns are ignored and transaction category text stays unchanged, including blanks.
+- Import accounts with Type unset. Include hidden accounts, a renamed account, zero balances, positive liabilities, multiple readings on one day and exact ties. Verify that Hide affects only Visibility, hidden accounts retain all their history and `ACTIVE` becomes `Active`. Check ID links, historical text and latest balance selection. Verify local Date and Time, including midnight and subminute precision. Verify that the existing Class formula remains in place.
+- Run the same UTC readings with two different destination spreadsheet time zones. Check local date rollover across a week, month, quarter and year boundary and verify that Date Added stays unchanged. In a zone with daylight saving time, check the spring clock jump and both occurrences of the repeated hour in autumn. Verify that tied readings retain their source order.
+- Import a category list with an unused category, a hidden category and a name shared with a starter category. Verify the imported list is the sole source of category rows, the Sorted formula is intact and the script proceeds to transactions without owner input. Check that Category, Group and Type carry over, Hide From Reports maps a blank to `Show` and `Hide` to `Hide`, budget columns are ignored and transaction category text stays unchanged, including blanks.
 - Include separate transactions with the same details, both sides of a card payment, a future date, a blank category, a leading-zero check number and distinct descriptions. Verify the Manual source, original dates and amounts, and deferred fields.
 - Import the sample Metadata above and a flagged row with a nonempty `ignoredIds` list. Verify that both produce exactly `{"flaggedForMatching":true}`, with no rejected IDs. Confirm the matching dialog counts them and excludes rows with a false or absent flag. Include a populated Reconcile Date and verify that Statement Date remains blank in every case.
 - Interrupt a batch before writing, after writing but before saving progress, and after saving progress but before the response. Verify the owner can continue at the correct offset, with exactly one destination row per original record. Copy the same four source tabs into a second clean spreadsheet and repeat the import. Confirm that new IDs link the same records.
