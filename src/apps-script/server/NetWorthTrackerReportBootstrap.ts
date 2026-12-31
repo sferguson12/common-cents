@@ -70,7 +70,8 @@ function installNetWorthTrackerReport_(definition: WorkbookDefinition, plan: Wor
     .setDataValidation(
       SpreadsheetApp.newDataValidation().requireDate().setAllowInvalid(false).build(),
     )
-    .setNumberFormat("m/d/yyyy");
+    .setNumberFormat("m/d/yyyy")
+    .setHorizontalAlignment("left");
   sheet.getRange("C4").setValue("Period Unit");
   sheet
     .getRange("D4")

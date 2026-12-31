@@ -27,6 +27,8 @@ describe("Net Worth Tracker report bootstrap", () => {
               if (property === "setDataValidation") operations.push(["setDataValidation", address]);
               if (property === "setVerticalAlignment")
                 operations.push(["setVerticalAlignment", address, args[0]]);
+              if (property === "setHorizontalAlignment")
+                operations.push(["setHorizontalAlignment", address, args[0]]);
               if (property === "applyRowBanding") return banding;
               return makeRange(address);
             },
@@ -186,6 +188,7 @@ describe("Net Worth Tracker report bootstrap", () => {
       operations.some(([operation, address]) => operation === "setValue" && address[0] === "B4"),
     ).toBe(true);
     expect(operations).toContainEqual(["setValue", ["D4"], "Month"]);
+    expect(operations).toContainEqual(["setHorizontalAlignment", ["B4"], "left"]);
     expect(operations).toContainEqual(["setVerticalAlignment", ["A4:D4"], "middle"]);
     expect(validations).toContainEqual(["Week", "Month", "Quarter", "Year"]);
     expect(operations).toContainEqual(["setFormula", ["A28"], expect.any(String)]);
