@@ -14,6 +14,8 @@ The project owner is the only user and expects to remain the only user for a ver
 
 Assume the owner operates one spreadsheet session at a time. Do not add multi-user concurrency controls such as locks, optimistic snapshot checks, competing-run IDs, or duplicate checks for UUIDs unless an explicit requirement calls for them. Keep operation-specific checks that prevent overwriting owner data outside the operation's scope and surface ordinary service failures. These protections do not require auditing, preventing, or repairing the owner's spreadsheet edits.
 
+Assume account names are unique within an institution. Do not ask the owner to verify this or design account handling around duplicate account names within the same institution unless the owner explicitly changes this requirement.
+
 There are no previous users or previously initialized user spreadsheets. Backward compatibility is not required at this phase. Do not complicate changes with compatibility layers, legacy fallbacks, or migrations for earlier versions. Change the current design and implementation directly to satisfy current requirements.
 
 ## Architectural principles

@@ -4,7 +4,6 @@ Feature toggle for GCP if not using Plaid?
 Create a help file pointing to a persistent repository file and link to it on the menu
 Landing page with insights
 Review for other tabs to provision
-Migrate Tiller spreadsheet data
 Update repo documentation for present state, not changes
 
 Holdings for investment accounts
@@ -16,6 +15,7 @@ Reports:
 Retirement planner
 
 Small:
+The Accounts -> Class column should be an array formula
 Can we put focus into the first input after a form loads?
 Can we store all durable auth tokens in one secret to save cost?
 Alternate light/dark gray rows? Default light gray background?
