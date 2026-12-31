@@ -15,6 +15,8 @@ Reports:
 Retirement planner
 
 Small:
+Limit category tracker to Top N results
+Category tracker currently allocates 5000 rows
 The Accounts -> Class column should be an array formula
 Can we put focus into the first input after a form loads?
 Can we store all durable auth tokens in one secret to save cost?
