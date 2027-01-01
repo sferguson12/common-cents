@@ -183,7 +183,7 @@ Apps Script runs each server call separately. The dialog waits for a response be
 | Transactions    | Write the ordered rows with converted matching flags. After the last successful batch, mark the import complete.                                                                                                                                                                                   |
 | Complete        | Show counts for each table and clear temporary mappings and progress. The normal initialization record remains.                                                                                                                                                                                    |
 
-While an import is pending, reserve its destination rows for the importer. Keep other data entry and import commands unavailable until completion. The dialog advances automatically after each saved stage. The importer writes literal values using Tab Layout, so `COLUMN_REF` is needed for formulas and reports after import. [Named function setup](../../GETTING_STARTED.md)
+The modal dialog requests the next batch or stage automatically until the import finishes. The importer writes literal values using Tab Layout. The owner creates `COLUMN_REF` after import for formulas and reports. [Named function setup](../../GETTING_STARTED.md)
 
 ### Batches and failures
 
@@ -202,7 +202,7 @@ The bound script reads and writes within the active spreadsheet using the existi
 The owner can review the following proposed choices together with the workflow.
 
 - **Copy the tabs directly.** The owner chooses the destination in Sheets. The script needs access only to that spreadsheet, and a rebuild uses the data copied from Tiller at that time.
-- **Use fixed destination ranges and saved progress.** This permits an interrupted batch to run again without adding a second row. It relies on one owner session and an unchanged source during the import.
+- **Use fixed destination ranges and saved progress.** This permits an interrupted batch to run again without adding a second row. The workflow assumes one spreadsheet session and unchanged source tabs during the import.
 
 The capacity run will determine the practical batch size and time margin.
 
